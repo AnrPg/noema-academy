@@ -23,6 +23,7 @@ const programme = (id: string, code: string): Programme => ({
   ects: 180,
   maxTermEcts: 30,
   courses: [],
+  groups: [],
   status: 'active',
   updatedBy: 's',
   updatedAt: T0,
@@ -71,12 +72,22 @@ const transcript = (id: string, person: string, over: Partial<Transcript> = {}):
   personId: person,
   programmeId: 'pg_000001',
   unitId: null,
-  snapshot: { format: 1, personId: person } as unknown as Transcript['snapshot'],
+  snapshot: {
+    format: 1,
+    personId: person,
+    institution: 'School',
+    learnerName: 'Lena Ivanova',
+    programme: { name: 'Physics' },
+    words: { title: 'Transcript' },
+  } as unknown as Transcript['snapshot'],
   digest: 'a'.repeat(64),
   signature: { alg: 'EdDSA', kid: 'k1', value: 'sig' },
   pdfDigest: 'b'.repeat(64),
   issuedBy: 's',
   issuedAt: T0,
+  status: { list: 1, index: Number(id.slice(-3)) },
+  revoked: null,
+  supersededBy: null,
   ...over,
 });
 
@@ -201,9 +212,72 @@ export function graduationContract(name: string, make: TenancyFactory): void {
       assert.equal((await run('s', tx => tx.graduation.transcripts(TN, { programmeId: 'pg_000001' }))).length, 3);
       const t = (await run('l', tx => tx.graduation.transcripts(TN, { ids: ['tr_000001'] })))[0];
       assert.deepEqual(
-        [t?.signature, t?.snapshot.personId, t?.pdfDigest],
-        [{ alg: 'EdDSA', kid: 'k1', value: 'sig' }, 'l', 'b'.repeat(64)],
+        [t?.signature, t?.snapshot.personId, t?.pdfDigest, t?.status, t?.revoked, t?.supersededBy],
+        [{ alg: 'EdDSA', kid: 'k1', value: 'sig' }, 'l', 'b'.repeat(64), { list: 1, index: 1 }, null, null],
       );
+    });
+
+    test('transcripts: a place in the status list once, shared with the credentials; revoked once by the office (S1-09)', async () => {
+      const run = await school();
+      await run('s', tx => tx.graduation.issue(transcript('tr_000001', 'l')));
+      await assert.rejects(run('s', tx => tx.graduation.issue(transcript('tr_000002', 'l', { status: { list: 1, index: 1 } }))));
+      await run('s', tx => tx.graduation.issue(transcript('tr_000002', 'l', { issuedAt: T0 + 1 })));
+      // the credentials take places from the same list
+      for (let i = 0; i < 10; i++) assert.ok(![1, 2].includes((await run('s', tx => tx.credentials.takePlace(TN))).index));
+      const r = { at: T0 + 5, by: 's', reason: 'replaced' as const, note: 'grade corrected' };
+      assert.equal(await run('l', tx => tx.graduation.revokeTranscript(TN, 'tr_000001', { ...r, by: 'l' }, null)), false);
+      assert.equal(await run('t', tx => tx.graduation.revokeTranscript(TN, 'tr_000001', { ...r, by: 't' }, null)), false);
+      await assert.rejects(
+        run('s', tx => tx.graduation.revokeTranscript(TN, 'tr_000001', { ...r, by: 'o' }, null)),
+        'in its own name',
+      );
+      assert.equal(await run('s', tx => tx.graduation.revokeTranscript(TN, 'tr_000001', r, 'tr_000002')), true);
+      assert.equal(await run('s', tx => tx.graduation.revokeTranscript(TN, 'tr_000001', r, null)), false, 'once');
+      assert.equal(await run('s', tx => tx.graduation.revokeTranscript(TN, 'tr_zzzzzz', r, null)), false);
+      const t = (await run('l', tx => tx.graduation.transcripts(TN, { ids: ['tr_000001'] })))[0];
+      assert.deepEqual([t?.revoked, t?.supersededBy], [r, 'tr_000002']);
+      const f = await run('p', tx => tx.credentials.publicFacts('tr_000001'));
+      assert.deepEqual(
+        [f?.kind, f?.title, f?.holderName, f?.revokedAt, f?.revokeReason, f?.supersededBy],
+        ['transcript', 'Transcript · Physics', 'Lena Ivanova', T0 + 5, 'replaced', 'tr_000002'],
+      );
+      assert.deepEqual(await run('p', tx => tx.credentials.revokedIndexes(TN, 1)), [1]);
+      assert.deepEqual(await run('p', tx => tx.credentials.issuer(TN)), { name: `Tenant ${TN}`, timeZone: null, country: 'GR' });
+    });
+
+    test('the erasure of a learner revokes and empties their transcripts, keeping the places (S1-09)', async () => {
+      const run = await school();
+      await run('s', tx => tx.graduation.issue(transcript('tr_000001', 'l')));
+      await run('s', tx => tx.graduation.issue(transcript('tr_000002', 'l', { issuedAt: T0 + 1 })));
+      const r = { at: T0 + 2, by: 's', reason: 'replaced' as const, note: 'a note' };
+      assert.equal(await run('s', tx => tx.graduation.revokeTranscript(TN, 'tr_000001', r, 'tr_000002')), true);
+      const ask = {
+        id: 'er_000001',
+        tenantId: TN,
+        subjectId: 'l',
+        requestedBy: 'l',
+        status: 'requested' as const,
+        createdAt: T0,
+        finishedAt: null,
+      };
+      assert.equal(await run('l', tx => tx.retention.requestErasure(ask)), true);
+      const step = await run('l', tx => tx.retention.eraseStep('er_000001', 'enrolment', T0 + 9));
+      assert.equal(step?.anonymised['transcripts_holder'], 2);
+      assert.ok(!Object.keys(step.erased).includes('transcripts'), 'nothing is deleted');
+      assert.deepEqual(
+        await run('s', tx => tx.graduation.transcripts(TN, { programmeId: 'pg_000001' })),
+        [],
+        'no one reads what is emptied',
+      );
+      const a = await run('p', tx => tx.credentials.publicFacts('tr_000001'));
+      const b = await run('p', tx => tx.credentials.publicFacts('tr_000002'));
+      assert.deepEqual(
+        [a?.revokedAt, a?.revokeReason, a?.supersededBy, a?.holderName, a?.title],
+        [T0 + 2, 'replaced', 'tr_000002', '', ''],
+        'a revocation made before stays',
+      );
+      assert.deepEqual([b?.revokedAt, b?.revokeReason, b?.holderName, b?.issuer], [T0 + 9, 'withdrawn', '', `Tenant ${TN}`]);
+      assert.deepEqual(await run('p', tx => tx.credentials.revokedIndexes(TN, 1)), [1, 2]);
     });
   });
 }

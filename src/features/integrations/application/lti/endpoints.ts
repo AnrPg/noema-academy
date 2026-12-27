@@ -31,10 +31,47 @@ import {
 import { message, type Catalogs } from '../../../communication/application/deliver.ts';
 import type { LtiAdvantage, LtiToolKeys } from '../../../../ports/lti.ts';
 import type { AuthAdmin } from '../../../../ports/sso.ts';
+import type { RateLimiter } from '../../../../ports/rate-limit.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
 import { authRedirect, httpsUrl, launchFacts, loginRequest, readState, stateClaims } from '../../domain/lti/launch.ts';
 import { RETURN_CLAIM } from '../../domain/lti/messages.ts';
 import { ensureMember, registrarHolds, safeId, toolConfig } from './lti.ts';
+
+/** the field our storage page posts the launch again with: the binding read from the platform's storage */
+const STORAGE_FIELD = 'lti_storage_value';
+const storageKey = (cookie: string): string => `noema_lti_${cookie}`;
+/** a value written into a script: JSON with nothing that could close the script element */
+const js = (v: unknown): string =>
+  JSON.stringify(v)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028|\u2029/g, c => (c === '\u2028' ? '\\u2028' : '\\u2029'));
+
+/**
+ * The script of LTI's client-side OIDC login (1EdTech "LTI OIDC Login with LTI Client Side postMessages" 1.0): `put`
+ * keeps the login's binding in the platform's storage frame, then goes on to the platform's authorisation (after the
+ * answer, or two seconds without one: the cookie may still come back); `get` reads it at the launch and posts the launch
+ * again with it (an empty value when the platform has none: the launch is then refused as `browser`). Messages go to the
+ * origin of the platform's OIDC authorisation endpoint only, and only its answers are read.
+ */
+function storageScript(
+  kind: 'put' | 'get',
+  o: { target: string; origin: string; key: string; id: string; value?: string; next?: string },
+): string {
+  const head =
+    `var o=${js(o.origin)},t=${js(o.target)},k=${js(o.key)},id=${js(o.id)},done=false;` +
+    `var w=t==='_parent'?window.parent:(window.parent.frames[t]||window.parent);`;
+  if (kind === 'put')
+    return (
+      `(function(){${head}var go=${js(o.next ?? '')};function next(){if(done)return;done=true;location.replace(go);}` +
+      `window.addEventListener('message',function(e){var d=e.data||{};if(e.origin===o&&d.subject==='lti.put_data.response'&&d.message_id===id)next();});` +
+      `try{w.postMessage({subject:'lti.put_data',message_id:id,key:k,value:${js(o.value ?? '')}},o);}catch(x){next();}setTimeout(next,2000);})();`
+    );
+  return (
+    `(function(){${head}function send(v){if(done)return;done=true;document.getElementById('v').value=v||'';document.getElementById('f').submit();}` +
+    `window.addEventListener('message',function(e){var d=e.data||{};if(e.origin===o&&d.subject==='lti.get_data.response'&&d.message_id===id)send(typeof d.value==='string'?d.value:'');});` +
+    `try{w.postMessage({subject:'lti.get_data',message_id:id,key:k},o);}catch(x){send('');}setTimeout(function(){send('');},2000);})();`
+  );
+}
 
 /** a caller who is nobody yet (a login, a launch): only the database's own functions answer them */
 const NOBODY = 'anonymous';
@@ -52,6 +89,8 @@ export interface LtiEndpointDeps {
   readonly appUrl: string;
   /** the launch pages' words (i18n/inst-lti) */
   readonly words: Catalogs;
+  /** the logins of one platform a minute (LTI_LIMITS.loginsPerPlatformMinute), keyed by the platform's id; null: none */
+  readonly loginLimiter: RateLimiter | null;
 }
 
 const b64url = (b: Uint8Array): string => Buffer.from(b).toString('base64url');
@@ -95,20 +134,30 @@ function page(status: number, title: string, body: string, nonce: string, formAc
   });
 }
 
-/** The tool's LTI endpoints; null for any other path. */
-export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Response> {
-  const tool = toolConfig(d.apiBase, d.keys !== null);
-  const word = (lang: string, key: string, params: Record<string, string> = {}): string => message(d.words, lang, key, params);
+/**
+ * The body cap of an LTI path (phase-5 review S1-01): the forms a browser posts carry at most an id_token and its state.
+ * No LTI path takes from a per-address limit (phase-5 review 2 S1-R2-02: a campus is one address behind its NAT, and a
+ * lecture hall clicks the link at once); the login counts per platform instead (`loginLimiter`).
+ */
+export function ltiRoute(path: string, method: string): { maxBodyBytes: number; limited: boolean } | null {
+  if (path === LTI_PATHS.login || path === LTI_PATHS.launch || path === LTI_PATHS.deepLinkReturn)
+    return { maxBodyBytes: L.maxFormBytes, limited: false };
+  return method === 'GET' || method === 'HEAD' ? null : { maxBodyBytes: 0, limited: false };
+}
 
-  const refused = (
-    req: Request,
-    rule: LaunchRule,
-    status = 400,
-    locale: string | null = null,
-    extra: Record<string, string> = {},
-  ): Response => {
-    const lang = pageLocale(d.words, [locale, req.headers.get('accept-language')]);
-    const nonce = b64url(d.random(16));
+/**
+ * The page of a refused launch, in the person's language (the launch's locale, else the browser's): what the LMS's frame
+ * shows instead of the tool, with the rule in `x-noema-lti-rule`. Also the answer of src/interfaces/public-body.ts when a
+ * body is too large or the process is busy (phase-5 review 2 S1-R2-02: never a JSON problem inside the LMS).
+ */
+export function ltiRefusal(
+  words: Catalogs,
+  random: (n: number) => Uint8Array,
+): (req: Request, rule: LaunchRule, status?: number, locale?: string | null, extra?: Record<string, string>) => Response {
+  const word = (lang: string, key: string): string => message(words, lang, key, {});
+  return (req, rule, status = 400, locale = null, extra = {}) => {
+    const lang = pageLocale(words, [locale, req.headers.get('accept-language')]);
+    const nonce = b64url(random(16));
     const title = word(lang, 'inst.lti.page.refused_title');
     const reason = word(lang, `inst.lti.launch.${rule}`);
     const res = page(
@@ -123,12 +172,20 @@ export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Resp
     for (const [k, v] of Object.entries(extra)) res.headers.append(k, v);
     return res;
   };
+}
+
+/** The tool's LTI endpoints; null for any other path. */
+export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Response> {
+  const tool = toolConfig(d.apiBase, d.keys !== null);
+  const word = (lang: string, key: string, params: Record<string, string> = {}): string => message(d.words, lang, key, params);
+
+  const refused = ltiRefusal(d.words, d.random);
 
   const formOf = async (req: Request): Promise<URLSearchParams | null> => {
     const type = (req.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
     if (type !== 'application/x-www-form-urlencoded') return null;
-    const text = await req.text();
-    return text.length > L.maxIdTokenBytes * 2 ? null : new URLSearchParams(text);
+    // the body was read under its cap before it reached us (ltiRoute, src/interfaces/public-body.ts)
+    return new URLSearchParams(await req.text());
   };
 
   const cookieOf = (req: Request, name: string): string | null => {
@@ -147,6 +204,9 @@ export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Resp
     if (!d.keys) return refused(req, 'unavailable', 503);
     const found = await d.transact(NOBODY, tx => tx.lti.findPlatform(r.issuer, r.clientId));
     if (!found) return refused(req, 'no_platform', 404);
+    // per platform, never per address (phase-5 review 2 S1-R2-02)
+    const turn = d.loginLimiter ? await d.loginLimiter.take(found.platform.id) : null;
+    if (turn && !turn.allowed) return refused(req, 'busy', 429, null, { 'retry-after': String(Math.max(1, turn.resetSec)) });
     if (r.deploymentId !== null && !found.deploymentIds.includes(r.deploymentId)) return refused(req, 'deployment');
     // the launch must come back to us (a platform may add a query; the address itself is ours)
     const target = httpsUrl(r.targetLinkUri);
@@ -165,38 +225,84 @@ export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Resp
           nonce,
           binding: sha256Hex(cookieValue),
           cookie,
+          storage: r.storageTarget,
           expiresAt: now + L.stateMs,
         },
         now,
       ),
     );
-    return new Response(null, {
-      status: 302,
-      headers: {
-        location: authRedirect(found.platform, r, tool.launchUrl, state, nonce),
-        'set-cookie': `${COOKIE}${cookie}=${cookieValue}; Path=${LTI_PATHS.launch}; Max-Age=${String(L.stateMs / 1000)}; HttpOnly; Secure; SameSite=None`,
-        ...SECURE_HEADERS,
-      },
-    });
+    const location = authRedirect(found.platform, r, tool.launchUrl, state, nonce);
+    // partitioned (CHIPS): the login and the launch both run under the platform's site, so the cookie comes back in an
+    // iframe of a browser that blocks third-party cookies (review S1-04)
+    const setCookie = `${COOKIE}${cookie}=${cookieValue}; Path=${LTI_PATHS.launch}; Max-Age=${String(L.stateMs / 1000)}; HttpOnly; Secure; SameSite=None; Partitioned`;
+    if (!r.storageTarget) return new Response(null, { status: 302, headers: { location, 'set-cookie': setCookie, ...SECURE_HEADERS } });
+    // the client-side login: the binding is also put in the platform's storage frame, then the browser goes on
+    const lang = pageLocale(d.words, [req.headers.get('accept-language')]);
+    const pageNonce = b64url(d.random(16));
+    const res = page(
+      200,
+      word(lang, 'inst.lti.page.storage_title'),
+      `<p>${esc(word(lang, 'inst.lti.page.storage_title'))}</p>` +
+        `<script nonce="${pageNonce}">${storageScript('put', {
+          target: r.storageTarget,
+          origin: new URL(found.platform.authLoginUrl).origin,
+          key: storageKey(cookie),
+          value: cookieValue,
+          next: location,
+          id: b64url(d.random(12)),
+        })}</script>`,
+      pageNonce,
+      null,
+      lang,
+    );
+    res.headers.set('set-cookie', setCookie);
+    return res;
   };
 
   /** the platform's user's person: linked before, else an account (an address the tenant proved, or one of its own) */
+  /**
+   * Whose account a launch's person is (phase-5 review S1-13). A platform is whatever its owner typed, so the address it
+   * sends stands for an account only when that account is no one else's to protect: one made now, one an LTI launch of
+   * this tenant made before that still signs in no other way (review 2 S1-R2-10), or one that signs in only through this
+   * tenant's own SSO on the address's proved domain.
+   * Any other account (a password, a sign-in elsewhere) is never handed to a platform: the person gets the tenant's
+   * own account for this platform and subject, with no address.
+   */
   const personOf = async (platform: LtiPlatform, f: LaunchFacts): Promise<{ personId: string; linked: boolean } | LaunchRule> => {
     const first = await d.transact(platform.registeredBy, async tx => {
       if (!(await registrarHolds(tx, platform.tenantId))) return 'registrar_gone' as const;
       const had = await tx.lti.user(platform.id, f.sub);
-      if (had) return { personId: had.personId, email: null };
+      if (had) return { personId: had.personId, email: null, route: null };
       const domain = f.email?.split('@')[1] ?? null;
       const route = domain ? await tx.sso.routeDomain(domain) : null;
-      const email =
-        f.email && route?.tenantId === platform.tenantId
-          ? f.email
-          : `lti-${sha256Hex(`${platform.id}|${f.sub}`).slice(0, 32)}@${NO_MAIL_DOMAIN}`;
-      return { personId: null, email };
+      return { personId: null, email: f.email && route?.tenantId === platform.tenantId ? f.email : null, route };
     });
     if (typeof first === 'string') return first;
     if (first.personId !== null) return { personId: first.personId, linked: true };
-    const account = await d.auth.ensureAccount({ email: first.email, name: f.name ?? f.email ?? f.sub.slice(0, 120) });
+    const name = f.name ?? f.email ?? f.sub.slice(0, 120);
+    const origin = `lti:${platform.tenantId}`;
+    if (first.email !== null && first.route) {
+      const r = first.route;
+      const tenantSso =
+        r.kind === 'saml' && r.providerId
+          ? [`sso:${r.providerId}`]
+          : r.kind === 'google'
+            ? ['google']
+            : r.kind === 'microsoft'
+              ? ['azure']
+              : [];
+      const account = await d.auth.ensureAccount({ email: first.email, name, origin });
+      // made by a launch of this tenant counts only while it signs in no other way than an address (the one it was made
+      // with) or the tenant's own SSO: once its person adds a sign-in of their own (Supabase links a Google or Microsoft
+      // identity of that address to it), it is theirs, never a platform's to hand out (phase-5 review 2 S1-R2-10)
+      const ours =
+        account.created ||
+        (account.origin === origin && account.providers.every(p => p === 'email' || tenantSso.includes(p))) ||
+        (account.providers.length > 0 && account.providers.every(p => tenantSso.includes(p)));
+      if (ours) return { personId: account.personId, linked: false };
+    }
+    const local = `lti-${sha256Hex(`${platform.id}|${f.sub}`).slice(0, 32)}@${NO_MAIL_DOMAIN}`;
+    const account = await d.auth.ensureAccount({ email: local, name, origin });
     return { personId: account.personId, linked: false };
   };
 
@@ -211,8 +317,35 @@ export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Resp
     if (!state.ok) return refused(req, state.rule);
     const s = state.value;
     const cookieName = `${COOKIE}${s.cookie}`;
-    const clear = { 'set-cookie': `${cookieName}=; Path=${LTI_PATHS.launch}; Max-Age=0; HttpOnly; Secure; SameSite=None` };
-    const bound = cookieOf(req, cookieName);
+    const clear = { 'set-cookie': `${cookieName}=; Path=${LTI_PATHS.launch}; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned` };
+    const cookie = cookieOf(req, cookieName);
+    const stored = form.get(STORAGE_FIELD);
+    const bound = cookie !== null && sha256Hex(cookie) === s.binding ? cookie : stored;
+    if (bound === null && s.storage && form.get('id_token')) {
+      // no cookie came back: the page reads the binding from the platform's storage and posts the launch again with it
+      const found = await d.transact(NOBODY, tx => tx.lti.findPlatform(s.issuer, s.clientId));
+      if (!found || found.platform.id !== s.platformId) return refused(req, 'no_platform', 404, null, clear);
+      const lang = pageLocale(d.words, [req.headers.get('accept-language')]);
+      const pageNonce = b64url(d.random(16));
+      return page(
+        200,
+        word(lang, 'inst.lti.page.storage_title'),
+        `<form id="f" method="post" action="${esc(tool.launchUrl)}">` +
+          `<input type="hidden" name="id_token" value="${esc(form.get('id_token') ?? '')}">` +
+          `<input type="hidden" name="state" value="${esc(form.get('state') ?? '')}">` +
+          `<input type="hidden" id="v" name="${STORAGE_FIELD}" value=""></form>` +
+          `<p>${esc(word(lang, 'inst.lti.page.storage_title'))}</p>` +
+          `<script nonce="${pageNonce}">${storageScript('get', {
+            target: s.storage,
+            origin: new URL(found.platform.authLoginUrl).origin,
+            key: storageKey(s.cookie),
+            id: b64url(d.random(12)),
+          })}</script>`,
+        pageNonce,
+        new URL(tool.launchUrl).origin,
+        lang,
+      );
+    }
     if (bound === null || sha256Hex(bound) !== s.binding) return refused(req, 'browser', 400, null, clear);
     // the platform answered the authorisation request with an error (OIDC: login_required, …)
     if (form.get('error') !== null && !form.get('id_token')) return refused(req, 'unavailable', 400, null, clear);

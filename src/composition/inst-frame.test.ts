@@ -7,7 +7,7 @@ import { afterEach, before, describe, test } from 'node:test';
 import type { NoemaOpsClient } from '../contracts/generated/ops-sdk.ts';
 import { instPeople, PEOPLE_BATCH, tenantMembers, type NoemaInstArea } from '../ui/screens/inst/index.ts';
 import type { InstContext } from '../ui/screens/inst/registry.ts';
-import type { InstPageDeps, InstSpaceReport } from './inst-door.ts';
+import type { InstChrome, InstPageDeps, InstSpaceReport } from './inst-door.ts';
 import { DEMO, fakeInstitutions, seedDemoSchool, type DemoSchool, type FakeInstitutions } from './inst-fake.ts';
 import { instRoot } from './inst-root.ts';
 import { instServices, until } from './inst-test-kit.ts';
@@ -45,13 +45,13 @@ function shell(person: string, tenantId?: string) {
   };
   const piece = instRoot({ services: instServices(), transport: () => fake.transport(person), loadArea: loadInstArea });
   let host = document.createElement('div');
-  const move = (hash: string): void => {
+  const move = (hash: string): InstChrome => {
     (document.activeElement as HTMLElement | null)?.blur();
     const next = document.createElement('div');
     host.replaceWith(next);
     if (!next.isConnected) document.body.append(next);
     host = next;
-    piece.mount(hash, host, deps);
+    return piece.mount(hash, host, deps);
   };
   const area = (): NoemaInstArea => host.querySelector('noema-inst-area') as NoemaInstArea;
   /** what the area told the frame last (docs/adr/073): its space, sections and the one shown */
@@ -109,6 +109,29 @@ describe('the frame (phase-2 review S3, round 2)', () => {
     await until(() => p.space()?.tab === 'inst:messages');
     await new Promise(r => setTimeout(r, 50));
     assert.equal(p.host().querySelector('nav.ia-sub'), null);
+  });
+
+  test('review 1 S2-04: the frame’s tab of a nested screen is its section, never Today, also when the area says nothing new', async () => {
+    const p = shell(DEMO.owner, demo.school.id);
+    p.move('#/inst/admin/settings');
+    await until(() => p.space()?.tab === 'inst:org');
+    // the same section again: the area tells the frame nothing new, so the tab must come with the chrome
+    for (const hash of [
+      '#/inst/school/rooms',
+      '#/inst/lms',
+      '#/inst/lms/connect',
+      '#/inst/grad/transcripts',
+      '#/inst/cred/issued',
+      '#/inst/prog/programme/X',
+    ])
+      assert.equal(p.move(hash).tab, 'inst:org', hash);
+    assert.equal(p.move(`#/inst/class/${demo.classId}`).tab, 'inst:classes');
+    assert.equal(p.move('#/inst').tab, 'inst:today');
+    const l = shell(DEMO.learners[0] ?? '', demo.school.id);
+    l.move('#/inst');
+    await until(() => l.space()?.kind === 'school');
+    for (const hash of ['#/inst/prog/register', '#/inst/prog/catalogue', '#/inst/grad/audit'])
+      assert.equal(l.move(hash).tab, 'inst:grades', hash);
   });
 
   test('R2-S3-14: a one-tutor practice with no class shows no work or grades, and its admin section is "Admin"', async () => {

@@ -166,5 +166,18 @@
   "inst.area.enrol": "Inscriptions et dossiers",
   "inst.space.group.setup": "Configuration",
   "inst.space.group.people": "Personnes",
-  "inst.space.group.pick": "Groupe de pages"
+  "inst.space.group.pick": "Groupe de pages",
+  "inst.space.group.label": "Groupe",
+  "inst.area.prog": "Programmes et inscriptions",
+  "inst.area.lms": "Plateformes d’apprentissage",
+  "inst.area.grad": "Diplôme et relevés de notes",
+  "inst.area.cred": "Certificats et attestations",
+  "inst.area.qa": "Assurance qualité",
+  "inst.space.group.programmes": "Programmes et inscriptions",
+  "inst.space.group.graduation": "Diplômes et certifications",
+  "inst.space.group.marks": "Notes",
+  "inst.space.group.registration": "Inscription",
+  "inst.space.group.degree": "Mon diplôme",
+  "inst.views": "Vues",
+  "inst.space.group.quality": "Assurance qualité"
 }

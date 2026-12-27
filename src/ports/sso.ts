@@ -88,12 +88,28 @@ export interface AuthSessionTokens {
   readonly expiresAt: number;
 }
 
+/** The account of an address, and what tells whose it is (phase-5 review S1-13). */
+export interface AccountFound {
+  readonly personId: string;
+  /** made now */
+  readonly created: boolean;
+  /** what made it (the origin given when it was made), null: made otherwise (a sign-up, an invitation, an SSO sign-in) */
+  readonly origin: string | null;
+  /** how it signs in: its identities' providers (`email` for an address and password or a magic link, `google`, `azure`, `sso:<provider id>` …) */
+  readonly providers: readonly string[];
+}
+
 export interface AuthAdmin {
   /**
    * The account of an e-mail address: found, or made with the address confirmed (no mail is sent). The same address
    * gives the same account every time; Supabase links a Google or Microsoft sign-in with that verified address to it.
    */
-  ensureAccount(a: { readonly email: string; readonly name: string }): Promise<{ readonly personId: string; readonly created: boolean }>;
+  ensureAccount(a: {
+    readonly email: string;
+    readonly name: string;
+    /** what made it, kept with an account made now (app_metadata.noema_origin), e.g. `lti:<tenant>` (phase-5 review S1-13) */
+    readonly origin?: string;
+  }): Promise<AccountFound>;
   /** A session for an account (a child who signed in with a card): a one-time link made and redeemed at once. */
   session(personId: string): Promise<AuthSessionTokens>;
   /** The sign-in providers the server has switched on (GoTrue's settings: google, azure, sso, oidc …). */

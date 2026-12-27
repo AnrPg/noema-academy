@@ -1372,7 +1372,8 @@ Output:
             "report_csv",
             "report_sheet",
             "oneroster_results",
-            "xapi"
+            "xapi",
+            "qa_pack"
           ]
         },
         "params": {
@@ -1439,6 +1440,12 @@ Output:
           },
           "content": {
             "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "text/csv",
+              "application/json"
+            ]
           }
         },
         "required": [
@@ -1547,7 +1554,8 @@ Output:
             "report_csv",
             "report_sheet",
             "oneroster_results",
-            "xapi"
+            "xapi",
+            "qa_pack"
           ]
         },
         "params": {
@@ -1614,6 +1622,12 @@ Output:
           },
           "content": {
             "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "text/csv",
+              "application/json"
+            ]
           }
         },
         "required": [
@@ -1705,7 +1719,8 @@ Output:
             "report_csv",
             "report_sheet",
             "oneroster_results",
-            "xapi"
+            "xapi",
+            "qa_pack"
           ]
         },
         "params": {
@@ -1842,7 +1857,8 @@ Output:
             "report_csv",
             "report_sheet",
             "oneroster_results",
-            "xapi"
+            "xapi",
+            "qa_pack"
           ]
         },
         "params": {
@@ -1909,6 +1925,12 @@ Output:
           },
           "content": {
             "type": "string"
+          },
+          "mediaType": {
+            "enum": [
+              "text/csv",
+              "application/json"
+            ]
           }
         },
         "required": [
@@ -3083,7 +3105,8 @@ Output:
               "report_csv",
               "report_sheet",
               "oneroster_results",
-              "xapi"
+              "xapi",
+              "qa_pack"
             ]
           },
           "params": {
@@ -3289,6 +3312,730 @@ Example (admin): What failed
 {"tenantId":"tn_abc123","status":"failed"}
 ```
 
+## `integ.list_lti_platforms`
+
+The learning platforms the tenant registered, each with its deployments, what its administrator types in for the tool, and how it is doing: people who launched in the last 7 days and the last launch, linked courses (with a gradebook and with a class-list service, and those whose class list follows the platform, with the last sync and its error), deep-linking requests answered in the last day, gradebook columns, and the grades sent, waiting (the oldest) and failed. A tenant’s owner or admin.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/integ/list-lti-platforms` |
+| MCP | — |
+| Scopes | `integ:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "keysReady": {
+      "type": "boolean"
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "loginUrl": {
+          "type": "string"
+        },
+        "launchUrl": {
+          "type": "string"
+        },
+        "deepLinkUrl": {
+          "type": "string"
+        },
+        "jwksUrl": {
+          "type": "string"
+        },
+        "redirectUris": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "keysReady": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "loginUrl",
+        "launchUrl",
+        "deepLinkUrl",
+        "jwksUrl",
+        "redirectUris",
+        "keysReady"
+      ],
+      "additionalProperties": false
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "platformId": {
+            "type": "string",
+            "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "authLoginUrl": {
+            "type": "string"
+          },
+          "authTokenUrl": {
+            "type": "string"
+          },
+          "jwksUrl": {
+            "type": "string"
+          },
+          "tokenAudience": {
+            "type": "string"
+          },
+          "deploymentIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "updatedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "tool": {
+            "type": "object",
+            "properties": {
+              "loginUrl": {
+                "type": "string"
+              },
+              "launchUrl": {
+                "type": "string"
+              },
+              "deepLinkUrl": {
+                "type": "string"
+              },
+              "jwksUrl": {
+                "type": "string"
+              },
+              "redirectUris": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "keysReady": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "loginUrl",
+              "launchUrl",
+              "deepLinkUrl",
+              "jwksUrl",
+              "redirectUris",
+              "keysReady"
+            ],
+            "additionalProperties": false
+          },
+          "registrarActive": {
+            "type": "boolean"
+          },
+          "health": {
+            "type": "object",
+            "properties": {
+              "people": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lastLaunchAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "courses": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "gradeCourses": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rosterCourses": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rosterSyncing": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lastRosterAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "lastRosterError": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "picks": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lineItems": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "failed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sent": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "oldestPendingAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "lastSentAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "gradeClasses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "classId": {
+                      "type": "string",
+                      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "failed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pending": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "classId",
+                    "title",
+                    "failed",
+                    "pending"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "people",
+              "courses",
+              "gradeCourses",
+              "rosterCourses",
+              "rosterSyncing",
+              "picks",
+              "lineItems",
+              "pending",
+              "failed",
+              "sent",
+              "gradeClasses"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "platformId",
+          "tenantId",
+          "issuer",
+          "clientId",
+          "deploymentIds",
+          "status",
+          "revision",
+          "tool",
+          "registrarActive",
+          "health"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "keysReady",
+    "tool",
+    "platforms"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (admin): Is Moodle working?
+
+```json
+{"tenantId":"tn_abc123"}
+```
+
+## `integ.lti_apply_members`
+
+Bring a class’s list in line with its learning platform course (LTI NRPS): members active there who launched once join with the role the platform gives them; people linked to the platform whom it lists as inactive or deleted, or no more, leave (their enrolment ends with its history; people added here are never touched); members who have not launched yet wait for their first launch. dryRun: the plan only, nothing changes; its planDigest fingerprints the joins and leaves. kept: those in both, who stay. expectedPlan: apply only that plan — when the platform’s list has moved since the preview nothing changes and the refusal plan_changed carries the new digest (preview again). Each sync is kept in the course’s log. A teacher of the class or a manager; it acts as the manager the platform’s launches act for.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/lti-apply-members` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `LtiRosterSynced` |
+| Errors | `auth.forbidden`, `dependency.unavailable`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "dryRun": {
+      "type": "boolean"
+    },
+    "expectedPlan": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "status": {
+      "enum": [
+        "preview",
+        "applied"
+      ]
+    },
+    "joined": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "enum": [
+              "teacher",
+              "learner"
+            ]
+          }
+        },
+        "required": [
+          "personId",
+          "role"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "left": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "enum": [
+              "teacher",
+              "learner"
+            ]
+          }
+        },
+        "required": [
+          "personId",
+          "role"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "kept": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "enum": [
+              "teacher",
+              "learner"
+            ]
+          }
+        },
+        "required": [
+          "personId",
+          "role"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "same": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "waiting": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "planDigest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "status",
+    "joined",
+    "left",
+    "kept",
+    "same",
+    "waiting",
+    "complete",
+    "planDigest"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): What would change
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_maths01","dryRun":true}
+```
+
+## `integ.lti_class_status`
+
+What a class’s link to a learning platform course carries: whether it is linked (and to which platform and course), its gradebook and class-list services, whether its class list follows the platform and the log of its last syncs, its gradebook columns, and the latest grade sent of each learner for each column (sent, waiting with its next try, or failed with what the platform answered). A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/integ/lti-class-status` |
+| MCP | — |
+| Scopes | `integ:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "linked": {
+      "type": "boolean"
+    },
+    "platformId": {
+      "type": "string",
+      "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "issuer": {
+      "type": "string"
+    },
+    "contextId": {
+      "type": "string",
+      "pattern": "^[\\x21-\\x7e]{1,255}$"
+    },
+    "grades": {
+      "type": "boolean"
+    },
+    "roster": {
+      "type": "boolean"
+    },
+    "rosterSync": {
+      "type": "boolean"
+    },
+    "rosterLog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "trigger": {
+            "enum": [
+              "manual",
+              "auto",
+              "launch"
+            ]
+          },
+          "joined": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "left": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "same": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "trigger",
+          "joined",
+          "left",
+          "same",
+          "waiting"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "lineItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "lineItemId": {
+            "type": "string",
+            "pattern": "^lli_[A-Za-z0-9_-]{6,64}$"
+          },
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "scoreMaximum": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "made": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lineItemId",
+          "assignmentId",
+          "label",
+          "scoreMaximum",
+          "made"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scores": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "learnerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "assignmentId": {
+            "type": "string",
+            "pattern": "^as_[A-Za-z0-9_-]{6,64}$"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "sending",
+              "sent",
+              "failed"
+            ]
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "nextAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "httpStatus": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          }
+        },
+        "required": [
+          "learnerId",
+          "assignmentId",
+          "status",
+          "score",
+          "attempts",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "linked"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Grades on their way to Moodle
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_maths01"}
+```
+
 ## `integ.lti_deep_link`
 
 Answer a teacher’s deep-linking request from a learning platform with what to place in the course: the class itself, or assignments of it (each may ask the platform for a gradebook column, scoreMaximum points). The answer is the response signed with the tool’s key (jwt) and the platform’s return URL it is posted to (returnUrl; formUrl posts it for the app). Once per request, within an hour.
@@ -3347,6 +4094,9 @@ Input:
             "type": "integer",
             "minimum": 1,
             "maximum": 100000
+          },
+          "newTab": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -3510,6 +4260,15 @@ Output:
       ],
       "additionalProperties": false
     },
+    "firstTime": {
+      "type": "boolean"
+    },
+    "presentation": {
+      "enum": [
+        "window",
+        "iframe"
+      ]
+    },
     "deepLinking": {
       "type": "object",
       "properties": {
@@ -3538,6 +4297,32 @@ Output:
       "type": "string",
       "maxLength": 2000,
       "pattern": "^https?://\\S+$"
+    },
+    "issuer": {
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "^https?://\\S+$"
+    },
+    "gradesBack": {
+      "type": "boolean"
+    },
+    "shared": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320,
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
@@ -3545,7 +4330,11 @@ Output:
     "launchId",
     "messageType",
     "role",
-    "target"
+    "target",
+    "firstTime",
+    "presentation",
+    "issuer",
+    "gradesBack"
   ],
   "additionalProperties": false
 }
@@ -3559,7 +4348,7 @@ Example (learner): Opened from the LMS
 
 ## `integ.lti_members`
 
-Who the learning platform says is in the course linked to a class (LTI NRPS): each member’s platform id, roles mapped to teacher or learner, their status there, and whether they are linked to someone here (personId) and enrolled in the class. Names and addresses stay on the platform. A teacher of the class or a manager.
+Who the learning platform says is in the course linked to a class (LTI NRPS): each member’s platform id, roles mapped to teacher or learner (none: a mentor such as a parent, a content developer or an administrator of the course, who has no place in the class), their status there, and whether they are linked to someone here (personId) and enrolled in the class. Names and addresses stay on the platform. A teacher of the class or a manager.
 
 | | |
 |---|---|
@@ -3629,7 +4418,8 @@ Output:
           "role": {
             "enum": [
               "teacher",
-              "learner"
+              "learner",
+              "none"
             ]
           },
           "status": {
@@ -4036,7 +4826,7 @@ Example (admin): This year’s list from the office
 
 ## `integ.register_lti_platform`
 
-Register a learning platform (an LMS such as Moodle, Canvas, Blackboard or Brightspace) that launches Noema Academy as an LTI 1.3 tool, or change one: its issuer and our client id there, its OIDC authorisation endpoint, its OAuth 2.0 token endpoint, its JWKS and the deployment ids this tenant answers for. The answer gives what the platform’s administrator types in for the tool (login URL, launch and redirect URLs, the tool’s JWKS). Launches act for the manager who registers it last (people, classes and enrolments the launches make). disabled: no launch is taken, the links stay. A tenant’s owner or admin.
+Register a learning platform (an LMS such as Moodle, Canvas, Blackboard or Brightspace) that launches Noema Academy as an LTI 1.3 tool, or change one: its issuer and our client id there, its OIDC authorisation endpoint, its OAuth 2.0 token endpoint, its JWKS and the deployment ids this tenant answers for. The answer gives what the platform’s administrator types in for the tool (login URL, launch and redirect URLs, the tool’s JWKS). Launches act for the owner who registers it last (people, classes and enrolments the launches make); a token’s address stands only for an account made by this tenant’s launches or by its own SSO, never for one with a password or another sign-in. The other owners are notified. disabled: no launch is taken, the links stay. A tenant’s owner (an admin who is no owner is refused: not_owner).
 
 | | |
 |---|---|
@@ -4522,6 +5312,82 @@ Example (admin): Pause sending
 
 ```json
 {"tenantId":"tn_abc123","sending":false,"revision":1}
+```
+
+## `integ.set_lti_roster_sync`
+
+Let a class’s list follow its learning platform course by itself (on): the worker syncs it each night, and a launch into the course syncs it when its last sync is older than an hour; each sync is kept in the course’s log (integ.lti_class_status). off: only by hand (integ.lti_apply_members). A teacher of the class or a manager.
+
+| | |
+|---|---|
+| Kind | command |
+| Context | C20 |
+| Version | 1.0.0 |
+| HTTP | `POST /v1/integ/set-lti-roster-sync` |
+| MCP | — |
+| Scopes | `integ:write` |
+| Emits | `LtiRosterSyncSet` |
+| Errors | `auth.forbidden`, `input.constraint`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "on": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "on"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "rosterSync": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "tenantId",
+    "classId",
+    "rosterSync"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Follow Moodle
+
+```json
+{"tenantId":"tn_abc123","classId":"cl_maths01","on":true}
 ```
 
 ## `integ.sync_oneroster`

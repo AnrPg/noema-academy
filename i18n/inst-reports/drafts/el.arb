@@ -82,6 +82,7 @@
   "inst.reports.export.kind.report_sheet": "Αναφορά για υπολογιστικό φύλλο",
   "inst.reports.export.kind.oneroster_results": "Αποτελέσματα σε OneRoster 1.2",
   "inst.reports.export.kind.xapi": "Καταγραφές μάθησης (xAPI)",
+  "inst.reports.export.kind.qa_pack": "Φάκελος διασφάλισης ποιότητας",
   "inst.reports.export.same": "Ίδια με την αρχική εξαγωγή",
   "inst.reports.export.changed": "Τα δεδομένα άλλαξαν από την αρχική εξαγωγή"
 }

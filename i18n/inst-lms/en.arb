@@ -1,0 +1,931 @@
+{
+  "@@locale": "en",
+  "inst.lms.nav": "LMS",
+  "@inst.lms.nav": {
+    "description": "Organisation › Setup: the learning platforms page (short nav label)"
+  },
+  "inst.lms.navSub": "Learning platforms connected by LTI",
+  "@inst.lms.navSub": {
+    "description": "Sub-label of the LMS nav entry"
+  },
+  "inst.lms.home.title": "Learning platforms",
+  "@inst.lms.home.title": {
+    "description": "Heading of the LMS page"
+  },
+  "inst.lms.home.empty": "No learning platform connected yet.",
+  "@inst.lms.home.empty": {
+    "description": "Empty state of the LMS page"
+  },
+  "inst.lms.connect.button": "Connect a platform",
+  "@inst.lms.connect.button": {
+    "description": "Button: start registering a learning platform"
+  },
+  "inst.lms.connect.title": "Connect a learning platform",
+  "@inst.lms.connect.title": {
+    "description": "Heading of the register-a-platform steps"
+  },
+  "inst.lms.connect.editTitle": "Change a learning platform",
+  "@inst.lms.connect.editTitle": {
+    "description": "Heading of the steps when changing a registered platform"
+  },
+  "inst.lms.keysUnset": "Noema’s signing keys aren’t set on the server yet: launches and grades can’t work until they are.",
+  "@inst.lms.keysUnset": {
+    "description": "Warning on the LMS page when the server has no LTI keys"
+  },
+  "inst.lms.deployments": "{n, plural, one {# deployment} other {# deployments}}",
+  "@inst.lms.deployments": {
+    "description": "Count of a platform’s deployments on its card"
+  },
+  "inst.lms.deploymentsTip": "A deployment is one place where the platform installed Noema (the whole site or one category of courses). Noema accepts launches only from the deployments listed here.",
+  "@inst.lms.deploymentsTip": {
+    "description": "ⓘ on deployments"
+  },
+  "inst.lms.edit": "Edit",
+  "@inst.lms.edit": {
+    "description": "Button on a platform card"
+  },
+  "inst.lms.platform.name": "{kind} · {host}",
+  "@inst.lms.platform.name": {
+    "description": "A platform’s name: its kind and its host"
+  },
+  "inst.lms.kind.title": "Which learning platform?",
+  "@inst.lms.kind.title": {
+    "description": "Step 1 heading"
+  },
+  "inst.lms.kind.moodle": "Moodle",
+  "@inst.lms.kind.moodle": {
+    "description": "Product name of a learning platform"
+  },
+  "inst.lms.kind.canvas": "Canvas",
+  "@inst.lms.kind.canvas": {
+    "description": "Product name of a learning platform"
+  },
+  "inst.lms.kind.blackboard": "Blackboard",
+  "@inst.lms.kind.blackboard": {
+    "description": "Product name of a learning platform"
+  },
+  "inst.lms.kind.brightspace": "Brightspace",
+  "@inst.lms.kind.brightspace": {
+    "description": "Product name of a learning platform"
+  },
+  "inst.lms.kind.other": "Another (LTI 1.3)",
+  "@inst.lms.kind.other": {
+    "description": "Any other LTI 1.3 platform"
+  },
+  "inst.lms.status.off": "Switched off",
+  "@inst.lms.status.off": {
+    "description": "Pill: platform disabled"
+  },
+  "inst.lms.status.look": "{n, plural, one {# thing to look at} other {# things to look at}}",
+  "@inst.lms.status.look": {
+    "description": "Pill: services needing a look"
+  },
+  "inst.lms.status.fine": "All fine",
+  "@inst.lms.status.fine": {
+    "description": "Pill: every service fine"
+  },
+  "inst.lms.svc.label": "Services",
+  "@inst.lms.svc.label": {
+    "description": "Label of the list of a platform’s services"
+  },
+  "inst.lms.svc.launch": "Sign-in from the course",
+  "@inst.lms.svc.launch": {
+    "description": "Service: launches"
+  },
+  "inst.lms.svc.picks": "Adding content",
+  "@inst.lms.svc.picks": {
+    "description": "Service: deep linking"
+  },
+  "inst.lms.svc.grades": "Grades back",
+  "@inst.lms.svc.grades": {
+    "description": "Service: grades sent back to the platform"
+  },
+  "inst.lms.svc.roster": "Class lists",
+  "@inst.lms.svc.roster": {
+    "description": "Service: class lists from the platform"
+  },
+  "inst.lms.svc.gone": "Stopped",
+  "@inst.lms.svc.gone": {
+    "description": "State: the person who connected the platform is no longer an admin"
+  },
+  "inst.lms.svc.goneDetail": "The person who connected it can’t manage here any more. An owner takes it over by saving it again.",
+  "@inst.lms.svc.goneDetail": {
+    "description": "Detail when the person who connected the platform can no longer manage"
+  },
+  "inst.lms.svc.works": "Works",
+  "@inst.lms.svc.works": {
+    "description": "State: service works"
+  },
+  "inst.lms.svc.people": "{n, plural, one {# person signed in this week} other {# people signed in this week}}",
+  "@inst.lms.svc.people": {
+    "description": "Detail: people who launched in the last 7 days"
+  },
+  "inst.lms.svc.notYet": "Not used yet",
+  "@inst.lms.svc.notYet": {
+    "description": "State: service not used"
+  },
+  "inst.lms.svc.launchNone": "Nobody has opened Noema from this platform yet.",
+  "@inst.lms.svc.launchNone": {
+    "description": "Detail: no launch yet"
+  },
+  "inst.lms.svc.picksToday": "{n, plural, one {# item added this week} other {# items added this week}}",
+  "@inst.lms.svc.picksToday": {
+    "description": "Detail: deep-linked items in the last 7 days"
+  },
+  "inst.lms.svc.columns": "{n, plural, =0 {No grade columns} one {# grade column} other {# grade columns}}",
+  "@inst.lms.svc.columns": {
+    "description": "State: grade columns made in the platform"
+  },
+  "inst.lms.svc.picksNone": "No content added from the platform this week.",
+  "@inst.lms.svc.picksNone": {
+    "description": "Detail: no deep link this week"
+  },
+  "inst.lms.svc.failed": "{n, plural, one {# grade failed} other {# grades failed}}",
+  "@inst.lms.svc.failed": {
+    "description": "State: grades refused by the platform"
+  },
+  "inst.lms.svc.failedDetail": "The platform refused them. Open a class below to see which and send them again.",
+  "@inst.lms.svc.failedDetail": {
+    "description": "Detail of failed grades (the classes are listed below it, each a link to its gradebook)"
+  },
+  "inst.lms.svc.waiting": "{n, plural, one {# grade waiting} other {# grades waiting}}",
+  "@inst.lms.svc.waiting": {
+    "description": "State: grades waiting to be sent"
+  },
+  "inst.lms.svc.oldest": "Waiting since {when}.",
+  "@inst.lms.svc.oldest": {
+    "description": "Detail: oldest waiting grade"
+  },
+  "inst.lms.svc.retrying": "Noema keeps trying.",
+  "@inst.lms.svc.retrying": {
+    "description": "Detail: Noema retries sending"
+  },
+  "inst.lms.svc.sent": "{n, plural, one {# grade sent} other {# grades sent}}",
+  "@inst.lms.svc.sent": {
+    "description": "Detail: grades sent"
+  },
+  "inst.lms.svc.gradeCourses": "{n, plural, =0 {No course sends grades yet.} one {# course can send grades.} other {# courses can send grades.}}",
+  "@inst.lms.svc.gradeCourses": {
+    "description": "Detail: courses with the grades service"
+  },
+  "inst.lms.svc.rosterFailed": "Last read failed",
+  "@inst.lms.svc.rosterFailed": {
+    "description": "State: the last class list read failed"
+  },
+  "inst.lms.svc.rosterFailedDetail": "The class list couldn’t be read from the platform.",
+  "@inst.lms.svc.rosterFailedDetail": {
+    "description": "Detail: class list read failed"
+  },
+  "inst.lms.svc.synced": "Last read {when} · {n, plural, one {# class follows by itself} other {# classes follow by themselves}}",
+  "@inst.lms.svc.synced": {
+    "description": "Detail: last class list read and classes syncing automatically"
+  },
+  "inst.lms.svc.rosterCourses": "{n, plural, =0 {No course shares its class list yet.} one {# course shares its class list.} other {# courses share their class lists.}}",
+  "@inst.lms.svc.rosterCourses": {
+    "description": "Detail: courses with the class list service"
+  },
+  "inst.lms.steps.label": "Steps",
+  "@inst.lms.steps.label": {
+    "description": "Label of the step navigation"
+  },
+  "inst.lms.steps.kind": "Platform",
+  "@inst.lms.steps.kind": {
+    "description": "Step 1 name"
+  },
+  "inst.lms.steps.copy": "Copy to it",
+  "@inst.lms.steps.copy": {
+    "description": "Step 2 name: copy Noema’s addresses into the platform"
+  },
+  "inst.lms.steps.paste": "Paste back",
+  "@inst.lms.steps.paste": {
+    "description": "Step 3 name: paste the platform’s values into Noema"
+  },
+  "inst.lms.steps.save": "Save",
+  "@inst.lms.steps.save": {
+    "description": "Step 4 name"
+  },
+  "inst.lms.steps.back": "Back",
+  "@inst.lms.steps.back": {
+    "description": "Button: previous step"
+  },
+  "inst.lms.steps.next": "Next",
+  "@inst.lms.steps.next": {
+    "description": "Button: next step"
+  },
+  "inst.lms.steps.done": "Done, next",
+  "@inst.lms.steps.done": {
+    "description": "Button after copying: next step"
+  },
+  "inst.lms.copy.title": "Copy these into {lms}",
+  "@inst.lms.copy.title": {
+    "description": "Step 2 heading"
+  },
+  "inst.lms.where.moodle": "In Moodle: Site administration › Plugins › Activity modules › External tool › Manage tools › configure a tool manually, LTI version 1.3.",
+  "@inst.lms.where.moodle": {
+    "description": "Where to click in Moodle"
+  },
+  "inst.lms.where.canvas": "In Canvas: Admin › Developer Keys › + Developer Key › LTI Key. Then add its Client ID under Settings › Apps.",
+  "@inst.lms.where.canvas": {
+    "description": "Where to click in Canvas"
+  },
+  "inst.lms.where.blackboard": "In Blackboard: register Noema in the developer portal, then Administrator Panel › LTI Tool Providers › Register LTI 1.3/Advantage Tool.",
+  "@inst.lms.where.blackboard": {
+    "description": "Where to click in Blackboard"
+  },
+  "inst.lms.where.brightspace": "In Brightspace: Admin Tools › Manage Extensibility › LTI Advantage › Register Tool, then add a deployment.",
+  "@inst.lms.where.brightspace": {
+    "description": "Where to click in Brightspace"
+  },
+  "inst.lms.where.other": "In your platform’s settings for LTI 1.3 tools: add a tool and paste these addresses.",
+  "@inst.lms.where.other": {
+    "description": "Where to click in another platform"
+  },
+  "inst.lms.tool.login": "Login address (Initiate login URL)",
+  "@inst.lms.tool.login": {
+    "description": "Label: Noema’s OIDC login URL"
+  },
+  "inst.lms.tool.loginTip": "The platform sends a person here first to start signing in.",
+  "@inst.lms.tool.loginTip": {
+    "description": "ⓘ on the login URL"
+  },
+  "inst.lms.tool.launch": "Launch address (Tool URL, Redirect URI)",
+  "@inst.lms.tool.launch": {
+    "description": "Label: Noema’s launch URL"
+  },
+  "inst.lms.tool.launchTip": "Where the platform sends the person after signing in. Paste it as the redirect URI too.",
+  "@inst.lms.tool.launchTip": {
+    "description": "ⓘ on the launch URL"
+  },
+  "inst.lms.tool.deepLink": "Content picking address (Deep linking URL)",
+  "@inst.lms.tool.deepLink": {
+    "description": "Label: Noema’s deep linking URL"
+  },
+  "inst.lms.tool.deepLinkTip": "Where a teacher picks what to add to a course.",
+  "@inst.lms.tool.deepLinkTip": {
+    "description": "ⓘ on the deep linking URL"
+  },
+  "inst.lms.tool.jwks": "Noema’s public keys (Public keyset URL)",
+  "@inst.lms.tool.jwks": {
+    "description": "Label: Noema’s JWKS URL"
+  },
+  "inst.lms.tool.jwksTip": "The platform checks Noema’s signatures (grades, picked content) with these keys.",
+  "@inst.lms.tool.jwksTip": {
+    "description": "ⓘ on the JWKS URL"
+  },
+  "inst.lms.copy.button": "Copy",
+  "@inst.lms.copy.button": {
+    "description": "Button: copy an address"
+  },
+  "inst.lms.copy.label": "Copy {what}",
+  "@inst.lms.copy.label": {
+    "description": "Accessible name of a copy button"
+  },
+  "inst.lms.copy.done": "Copied",
+  "@inst.lms.copy.done": {
+    "description": "Toast after copying"
+  },
+  "inst.lms.copy.failed": "Couldn’t copy: select it and copy it yourself.",
+  "@inst.lms.copy.failed": {
+    "description": "Toast when copying failed"
+  },
+  "inst.lms.paste.title": "Paste what {lms} shows you",
+  "@inst.lms.paste.title": {
+    "description": "Step 3 heading"
+  },
+  "inst.lms.paste.usual": "Fill in the usual addresses of {lms}",
+  "@inst.lms.paste.usual": {
+    "description": "Button: fill endpoint URLs from the issuer"
+  },
+  "inst.lms.paste.on": "On: launches from this platform are accepted",
+  "@inst.lms.paste.on": {
+    "description": "Checkbox: platform active"
+  },
+  "inst.lms.field.issuer": "Issuer (Platform ID)",
+  "@inst.lms.field.issuer": {
+    "description": "A platform field, generic name"
+  },
+  "inst.lms.field.clientId": "Client ID",
+  "@inst.lms.field.clientId": {
+    "description": "A platform field, generic name"
+  },
+  "inst.lms.field.deploymentIds": "Deployment IDs",
+  "@inst.lms.field.deploymentIds": {
+    "description": "A platform field, generic name"
+  },
+  "inst.lms.field.authLoginUrl": "Authentication request URL",
+  "@inst.lms.field.authLoginUrl": {
+    "description": "A platform field, generic name"
+  },
+  "inst.lms.field.authTokenUrl": "Access token URL",
+  "@inst.lms.field.authTokenUrl": {
+    "description": "A platform field, generic name"
+  },
+  "inst.lms.field.jwksUrl": "Public keyset URL",
+  "@inst.lms.field.jwksUrl": {
+    "description": "A platform field, generic name"
+  },
+  "inst.lms.field.moodle.issuer": "Platform ID",
+  "@inst.lms.field.moodle.issuer": {
+    "description": "The field as moodle names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.moodle.clientId": "Client ID",
+  "@inst.lms.field.moodle.clientId": {
+    "description": "The field as moodle names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.moodle.deploymentIds": "Deployment ID",
+  "@inst.lms.field.moodle.deploymentIds": {
+    "description": "The field as moodle names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.moodle.authLoginUrl": "Authentication request URL",
+  "@inst.lms.field.moodle.authLoginUrl": {
+    "description": "The field as moodle names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.moodle.authTokenUrl": "Access token URL",
+  "@inst.lms.field.moodle.authTokenUrl": {
+    "description": "The field as moodle names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.moodle.jwksUrl": "Public keyset URL",
+  "@inst.lms.field.moodle.jwksUrl": {
+    "description": "The field as moodle names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.canvas.issuer": "Issuer (https://canvas.instructure.com)",
+  "@inst.lms.field.canvas.issuer": {
+    "description": "The field as canvas names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.canvas.clientId": "Client ID (developer key)",
+  "@inst.lms.field.canvas.clientId": {
+    "description": "The field as canvas names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.canvas.deploymentIds": "Deployment ID",
+  "@inst.lms.field.canvas.deploymentIds": {
+    "description": "The field as canvas names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.canvas.authLoginUrl": "OIDC authorization endpoint",
+  "@inst.lms.field.canvas.authLoginUrl": {
+    "description": "The field as canvas names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.canvas.authTokenUrl": "OAuth2 token endpoint",
+  "@inst.lms.field.canvas.authTokenUrl": {
+    "description": "The field as canvas names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.canvas.jwksUrl": "JWKS URL",
+  "@inst.lms.field.canvas.jwksUrl": {
+    "description": "The field as canvas names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.blackboard.issuer": "Issuer",
+  "@inst.lms.field.blackboard.issuer": {
+    "description": "The field as blackboard names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.blackboard.clientId": "Application ID",
+  "@inst.lms.field.blackboard.clientId": {
+    "description": "The field as blackboard names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.blackboard.deploymentIds": "Deployment ID",
+  "@inst.lms.field.blackboard.deploymentIds": {
+    "description": "The field as blackboard names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.blackboard.authLoginUrl": "OIDC auth request endpoint",
+  "@inst.lms.field.blackboard.authLoginUrl": {
+    "description": "The field as blackboard names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.blackboard.authTokenUrl": "Auth token endpoint",
+  "@inst.lms.field.blackboard.authTokenUrl": {
+    "description": "The field as blackboard names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.blackboard.jwksUrl": "Public keyset URL",
+  "@inst.lms.field.blackboard.jwksUrl": {
+    "description": "The field as blackboard names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.brightspace.issuer": "Issuer",
+  "@inst.lms.field.brightspace.issuer": {
+    "description": "The field as brightspace names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.brightspace.clientId": "Client ID",
+  "@inst.lms.field.brightspace.clientId": {
+    "description": "The field as brightspace names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.brightspace.deploymentIds": "Deployment ID",
+  "@inst.lms.field.brightspace.deploymentIds": {
+    "description": "The field as brightspace names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.brightspace.authLoginUrl": "OpenID Connect Authentication Endpoint",
+  "@inst.lms.field.brightspace.authLoginUrl": {
+    "description": "The field as brightspace names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.brightspace.authTokenUrl": "Brightspace OAuth2 Access Token URL",
+  "@inst.lms.field.brightspace.authTokenUrl": {
+    "description": "The field as brightspace names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.field.brightspace.jwksUrl": "Brightspace Keyset URL",
+  "@inst.lms.field.brightspace.jwksUrl": {
+    "description": "The field as brightspace names it on its own screen (kept as the platform shows it)"
+  },
+  "inst.lms.tip.issuer": "The platform’s own address as it names itself in its launches, without a slash at the end.",
+  "@inst.lms.tip.issuer": {
+    "description": "ⓘ issuer"
+  },
+  "inst.lms.tip.clientId": "The number or code the platform gave Noema when you added it.",
+  "@inst.lms.tip.clientId": {
+    "description": "ⓘ client id"
+  },
+  "inst.lms.tip.deploymentIds": "One or more, separated by commas. Noema accepts launches only from these.",
+  "@inst.lms.tip.deploymentIds": {
+    "description": "ⓘ deployment ids"
+  },
+  "inst.lms.tip.authLoginUrl": "Where Noema sends a sign-in back to the platform.",
+  "@inst.lms.tip.authLoginUrl": {
+    "description": "ⓘ auth login url"
+  },
+  "inst.lms.tip.authTokenUrl": "Where Noema asks for permission to send grades and read class lists.",
+  "@inst.lms.tip.authTokenUrl": {
+    "description": "ⓘ token url"
+  },
+  "inst.lms.tip.jwksUrl": "Where Noema reads the platform’s public keys to check its launches.",
+  "@inst.lms.tip.jwksUrl": {
+    "description": "ⓘ platform jwks"
+  },
+  "inst.lms.save.title": "Check and save",
+  "@inst.lms.save.title": {
+    "description": "Step 4 heading"
+  },
+  "inst.lms.save.missingOne": "Missing",
+  "@inst.lms.save.missingOne": {
+    "description": "Pill: a field is missing or not an https address"
+  },
+  "inst.lms.save.missing": "Fill in or fix: {fields}",
+  "@inst.lms.save.missing": {
+    "description": "Error: fields missing or wrong"
+  },
+  "inst.lms.save.button": "Save {lms}",
+  "@inst.lms.save.button": {
+    "description": "Button: register the platform"
+  },
+  "inst.lms.save.change": "Save changes",
+  "@inst.lms.save.change": {
+    "description": "Button: save a changed platform"
+  },
+  "inst.lms.saved.title": "Saved",
+  "@inst.lms.saved.title": {
+    "description": "Heading after saving"
+  },
+  "inst.lms.saved.registered": "{lms} is connected",
+  "@inst.lms.saved.registered": {
+    "description": "After saving"
+  },
+  "inst.lms.saved.next": "Now open Noema from a course in {lms}",
+  "@inst.lms.saved.next": {
+    "description": "Next step after saving"
+  },
+  "inst.lms.saved.nextDetail": "The first launch checks the sign-in. Grades and class lists start once a teacher adds Noema to a course.",
+  "@inst.lms.saved.nextDetail": {
+    "description": "Detail after saving"
+  },
+  "inst.lms.saved.toHome": "To the platforms",
+  "@inst.lms.saved.toHome": {
+    "description": "Link back to the LMS page"
+  },
+  "inst.lms.launch.title": "Welcome",
+  "@inst.lms.launch.title": {
+    "description": "Heading of the launch page"
+  },
+  "inst.lms.launch.back": "Back to the course",
+  "@inst.lms.launch.back": {
+    "description": "Link back to the platform"
+  },
+  "inst.lms.launch.going": "Opening…",
+  "@inst.lms.launch.going": {
+    "description": "While going on after a launch"
+  },
+  "inst.lms.launch.tabTitle": "Noema opens in its own tab",
+  "@inst.lms.launch.tabTitle": {
+    "description": "Heading when the launch should open in a new tab"
+  },
+  "inst.lms.launch.tabDetail": "Your teacher wants it in a full window.",
+  "@inst.lms.launch.tabDetail": {
+    "description": "Detail of the new-tab card"
+  },
+  "inst.lms.launch.openTab": "Open Noema",
+  "@inst.lms.launch.openTab": {
+    "description": "Button: open in a new tab"
+  },
+  "inst.lms.launch.welcomeLearner": "Welcome to your course in Noema",
+  "@inst.lms.launch.welcomeLearner": {
+    "description": "The title of the welcome a learner sees the first time they open Noema from a course of their learning platform (LTI)."
+  },
+  "inst.lms.launch.welcomeTeacher": "Your class is ready in Noema",
+  "@inst.lms.launch.welcomeTeacher": {
+    "description": "The title of the welcome a teacher sees the first time they open Noema from a course of their learning platform (LTI)."
+  },
+  "inst.lms.launch.point.work": "Your work for this course is here.",
+  "@inst.lms.launch.point.work": {
+    "description": "Welcome point (learner)"
+  },
+  "inst.lms.launch.point.grades": "Grades go back to the course by themselves.",
+  "@inst.lms.launch.point.grades": {
+    "description": "Welcome point"
+  },
+  "inst.lms.launch.point.same": "Next time you come straight here, already signed in.",
+  "@inst.lms.launch.point.same": {
+    "description": "Welcome point (learner)"
+  },
+  "inst.lms.launch.point.class": "This course’s class is ready in Noema.",
+  "@inst.lms.launch.point.class": {
+    "description": "Welcome point (teacher)"
+  },
+  "inst.lms.launch.point.list": "The class list comes from the course.",
+  "@inst.lms.launch.point.list": {
+    "description": "Welcome point (teacher)"
+  },
+  "inst.lms.launch.start": "Start",
+  "@inst.lms.launch.start": {
+    "description": "Button: go on after the welcome"
+  },
+  "inst.lms.pick.title": "Add to the course",
+  "@inst.lms.pick.title": {
+    "description": "Heading of the content picker"
+  },
+  "inst.lms.pick.leadOne": "Pick one thing to add to {lms}.",
+  "@inst.lms.pick.leadOne": {
+    "description": "Lead when one item is accepted"
+  },
+  "inst.lms.pick.leadMany": "Pick what to add to {lms}.",
+  "@inst.lms.pick.leadMany": {
+    "description": "Lead when several items are accepted"
+  },
+  "inst.lms.pick.listLabel": "What you can add",
+  "@inst.lms.pick.listLabel": {
+    "description": "Label of the list of items"
+  },
+  "inst.lms.pick.wholeClass": "The class: {title}",
+  "@inst.lms.pick.wholeClass": {
+    "description": "The whole class as an item"
+  },
+  "inst.lms.pick.classDetail": "Opens the class in Noema: its work, its materials and its people.",
+  "@inst.lms.pick.classDetail": {
+    "description": "Preview of the class item"
+  },
+  "inst.lms.pick.due": "Due",
+  "@inst.lms.pick.due": {
+    "description": "Fact: due date"
+  },
+  "inst.lms.pick.tasks": "Tasks",
+  "@inst.lms.pick.tasks": {
+    "description": "Fact: number of tasks"
+  },
+  "inst.lms.pick.minutes": "Minutes",
+  "@inst.lms.pick.minutes": {
+    "description": "Fact: estimated minutes"
+  },
+  "inst.lms.pick.grade": "Send the grade to {lms}",
+  "@inst.lms.pick.grade": {
+    "description": "Checkbox: make a grade column"
+  },
+  "inst.lms.pick.points": "Points",
+  "@inst.lms.pick.points": {
+    "description": "Field: maximum score"
+  },
+  "inst.lms.pick.pointsTip": "The grade column in {lms} counts out of this many points.",
+  "@inst.lms.pick.pointsTip": {
+    "description": "ⓘ on points"
+  },
+  "inst.lms.pick.newTab": "Open in a new tab",
+  "@inst.lms.pick.newTab": {
+    "description": "Checkbox: open in a new tab"
+  },
+  "inst.lms.pick.newTabTip": "{lms} opens Noema in its own tab instead of inside the course page.",
+  "@inst.lms.pick.newTabTip": {
+    "description": "ⓘ on new tab"
+  },
+  "inst.lms.pick.choose": "Choose",
+  "@inst.lms.pick.choose": {
+    "description": "Button: choose this item"
+  },
+  "inst.lms.pick.chosen": "Chosen",
+  "@inst.lms.pick.chosen": {
+    "description": "Pill/button: item chosen"
+  },
+  "inst.lms.pick.add": "{n, plural, =0 {Add to {lms}} one {Add # to {lms}} other {Add # to {lms}}}",
+  "@inst.lms.pick.add": {
+    "description": "Button: send chosen items back"
+  },
+  "inst.lms.pick.noWork": "No published work in this class yet: publish some to add it here.",
+  "@inst.lms.pick.noWork": {
+    "description": "Note when no assignment is published"
+  },
+  "inst.lms.pick.noClass": "This course isn’t linked to a class in Noema yet.",
+  "@inst.lms.pick.noClass": {
+    "description": "Empty: deep link without a class"
+  },
+  "inst.lms.pick.notTeacher": "Only a teacher of the course can add content.",
+  "@inst.lms.pick.notTeacher": {
+    "description": "Empty: a learner reached the picker"
+  },
+  "inst.lms.role.teacher": "Teacher",
+  "@inst.lms.role.teacher": {
+    "description": "Role pill"
+  },
+  "inst.lms.role.learner": "Learner",
+  "@inst.lms.role.learner": {
+    "description": "Role pill"
+  },
+  "inst.lms.roster.title": "Class list from the LMS",
+  "@inst.lms.roster.title": {
+    "description": "Heading of the class list page"
+  },
+  "inst.lms.roster.lead": "The class list of this class’s course in {lms}.",
+  "@inst.lms.roster.lead": {
+    "description": "Lead of the class list page"
+  },
+  "inst.lms.roster.notLinked": "This class isn’t linked to a course on a learning platform.",
+  "@inst.lms.roster.notLinked": {
+    "description": "Empty: class not linked"
+  },
+  "inst.lms.roster.noService": "{lms} doesn’t share this course’s class list with Noema.",
+  "@inst.lms.roster.noService": {
+    "description": "Empty: platform gives no class list"
+  },
+  "inst.lms.roster.view.compare": "Compare",
+  "@inst.lms.roster.view.compare": {
+    "description": "View A"
+  },
+  "inst.lms.roster.view.auto": "Automatic",
+  "@inst.lms.roster.view.auto": {
+    "description": "View B"
+  },
+  "inst.lms.roster.view.people": "People",
+  "@inst.lms.roster.view.people": {
+    "description": "View C"
+  },
+  "inst.lms.roster.summary": "{same, plural, one {# already in both} other {# already in both}} · {waiting, plural, =0 {nobody waiting} one {# waiting} other {# waiting}}",
+  "@inst.lms.roster.summary": {
+    "description": "Summary of a comparison"
+  },
+  "inst.lms.roster.waitingTip": "Waiting: people in the course in {lms} who haven’t opened Noema from it yet. They join the class the first time they do.",
+  "@inst.lms.roster.waitingTip": {
+    "description": "ⓘ on waiting"
+  },
+  "inst.lms.roster.partial": "The platform sent only part of the list: nobody leaves until it sends the whole list.",
+  "@inst.lms.roster.partial": {
+    "description": "Note: incomplete list"
+  },
+  "inst.lms.roster.joined": "{n, plural, one {# joins} other {# join}}",
+  "@inst.lms.roster.joined": {
+    "description": "Group heading: people who will join"
+  },
+  "inst.lms.roster.left": "{n, plural, one {# leaves} other {# leave}}",
+  "@inst.lms.roster.left": {
+    "description": "Group heading: people who will leave"
+  },
+  "inst.lms.roster.apply": "Apply",
+  "@inst.lms.roster.apply": {
+    "description": "Button: apply the changes"
+  },
+  "inst.lms.roster.appliedToast": "{joined} joined, {left} left",
+  "@inst.lms.roster.appliedToast": {
+    "description": "Toast after applying"
+  },
+  "inst.lms.roster.nothing": "Everyone matches: nothing to change.",
+  "@inst.lms.roster.nothing": {
+    "description": "Empty: nothing to apply"
+  },
+  "inst.lms.roster.appliedNone": "Applied. Everyone matches now.",
+  "@inst.lms.roster.appliedNone": {
+    "description": "Empty after applying"
+  },
+  "inst.lms.roster.autoLabel": "Follow the platform by itself",
+  "@inst.lms.roster.autoLabel": {
+    "description": "Switch: automatic class list"
+  },
+  "inst.lms.roster.autoOn": "On: checked daily and whenever someone opens Noema from the course.",
+  "@inst.lms.roster.autoOn": {
+    "description": "Detail when automatic is on"
+  },
+  "inst.lms.roster.autoOff": "Off: changes only when you apply them.",
+  "@inst.lms.roster.autoOff": {
+    "description": "Detail when automatic is off"
+  },
+  "inst.lms.roster.autoOnToast": "The class list follows the platform",
+  "@inst.lms.roster.autoOnToast": {
+    "description": "Toast: automatic on"
+  },
+  "inst.lms.roster.autoOffToast": "The class list no longer follows the platform",
+  "@inst.lms.roster.autoOffToast": {
+    "description": "Toast: automatic off"
+  },
+  "inst.lms.roster.logTitle": "Log",
+  "@inst.lms.roster.logTitle": {
+    "description": "Heading of the sync log"
+  },
+  "inst.lms.roster.logEmpty": "Nothing read yet.",
+  "@inst.lms.roster.logEmpty": {
+    "description": "Empty log"
+  },
+  "inst.lms.roster.failed": "Failed",
+  "@inst.lms.roster.failed": {
+    "description": "Pill: a failed sync"
+  },
+  "inst.lms.roster.logLine": "{joined} joined · {left} left · {same} same · {waiting} waiting",
+  "@inst.lms.roster.logLine": {
+    "description": "A log entry"
+  },
+  "inst.lms.roster.trigger.manual": "By hand",
+  "@inst.lms.roster.trigger.manual": {
+    "description": "Log trigger"
+  },
+  "inst.lms.roster.trigger.auto": "Daily",
+  "@inst.lms.roster.trigger.auto": {
+    "description": "Log trigger"
+  },
+  "inst.lms.roster.trigger.launch": "At a launch",
+  "@inst.lms.roster.trigger.launch": {
+    "description": "Log trigger"
+  },
+  "inst.lms.roster.source.both": "{n, plural, one {# in Noema and {lms}} other {# in Noema and {lms}}}",
+  "@inst.lms.roster.source.both": {
+    "description": "Group: on both lists"
+  },
+  "inst.lms.roster.source.lms": "{n, plural, one {# in {lms}, not in Noema yet} other {# in {lms}, not in Noema yet}}",
+  "@inst.lms.roster.source.lms": {
+    "description": "Group: on the platform, not yet in Noema"
+  },
+  "inst.lms.roster.sourceTip.both": "On the course’s list in {lms} and in this class.",
+  "@inst.lms.roster.sourceTip.both": {
+    "description": "ⓘ both"
+  },
+  "inst.lms.roster.sourceTip.lms": "Their names stay in {lms}: they join the class the first time they open Noema from the course.",
+  "@inst.lms.roster.sourceTip.lms": {
+    "description": "ⓘ platform only"
+  },
+  "inst.lms.roster.lmsUnread": "The list from {lms} couldn’t be read right now.",
+  "@inst.lms.roster.lmsUnread": {
+    "description": "Note: platform list not readable"
+  },
+  "inst.lms.marks.title": "Grades back to {lms}",
+  "@inst.lms.marks.title": {
+    "description": "Gradebook: heading of the section on grades sent to the platform"
+  },
+  "inst.lms.marks.titleTip": "Each graded piece of work added from {lms} keeps a grade column there. Noema sends each new grade by itself and tries again when {lms} doesn’t answer.",
+  "@inst.lms.marks.titleTip": {
+    "description": "ⓘ on grades back"
+  },
+  "inst.lms.marks.outOf": "out of {n}",
+  "@inst.lms.marks.outOf": {
+    "description": "Gradebook: a column’s maximum points"
+  },
+  "inst.lms.marks.sent": "{n, plural, one {# sent} other {# sent}}",
+  "@inst.lms.marks.sent": {
+    "description": "Mark: grades sent"
+  },
+  "inst.lms.marks.waiting": "{n, plural, one {# waiting} other {# waiting}}",
+  "@inst.lms.marks.waiting": {
+    "description": "Mark: grades waiting"
+  },
+  "inst.lms.marks.failed": "{n, plural, one {# refused} other {# refused}}",
+  "@inst.lms.marks.failed": {
+    "description": "Mark: grades refused by the platform"
+  },
+  "inst.lms.marks.tip.sent": "The grades are in {lms}’s gradebook.",
+  "@inst.lms.marks.tip.sent": {
+    "description": "Title of a sent mark"
+  },
+  "inst.lms.marks.tip.waiting": "Noema will send them to {lms} soon.",
+  "@inst.lms.marks.tip.waiting": {
+    "description": "Title of a waiting mark"
+  },
+  "inst.lms.marks.tip.failed": "{lms} refused it: tap to see why and send it again.",
+  "@inst.lms.marks.tip.failed": {
+    "description": "Tooltip of a refused mark"
+  },
+  "inst.lms.marks.none": "No grade sent yet",
+  "@inst.lms.marks.none": {
+    "description": "No score for a column yet"
+  },
+  "inst.lms.marks.resend": "Send again",
+  "@inst.lms.marks.resend": {
+    "description": "Button: resend refused grades"
+  },
+  "inst.lms.marks.queued": "{n, plural, one {# grade will be sent again} other {# grades will be sent again}}",
+  "@inst.lms.marks.queued": {
+    "description": "Toast after Send again"
+  },
+  "inst.lms.marks.noColumns": "No piece of work sends grades to {lms} yet. A teacher picks “Send the grade” when adding work from {lms}.",
+  "@inst.lms.marks.noColumns": {
+    "description": "No line items in this class"
+  },
+  "inst.lms.marks.column": "{work} → {lms}",
+  "@inst.lms.marks.column": {
+    "description": "Gradebook column header (and its label on a phone card): a piece of work whose grades go to the learning platform. {work} its name, {lms} the platform (Moodle…)"
+  },
+  "inst.lms.marks.score": "{grade} / {max}",
+  "@inst.lms.marks.score": {
+    "description": "A learner's grade sent to the platform, in its column: {grade} out of {max}"
+  },
+  "inst.lms.marks.cell.sent": "Sent",
+  "@inst.lms.marks.cell.sent": {
+    "description": "Mark in a gradebook cell: the grade is in the platform's gradebook"
+  },
+  "inst.lms.marks.cell.waiting": "Waiting",
+  "@inst.lms.marks.cell.waiting": {
+    "description": "Mark in a gradebook cell: the grade will be sent soon"
+  },
+  "inst.lms.marks.cell.failed": "Refused",
+  "@inst.lms.marks.cell.failed": {
+    "description": "Mark in a gradebook cell: the platform refused the grade (a button: opens why)"
+  },
+  "inst.lms.marks.answer": "{lms} answered {status}: {said}",
+  "@inst.lms.marks.answer": {
+    "description": "Under a refused grade: what the platform answered. {lms} the platform, {status} the HTTP status number, {said} its message"
+  },
+  "inst.lms.marks.answerNone": "{lms} could not be reached: {said}",
+  "@inst.lms.marks.answerNone": {
+    "description": "Under a refused grade, when the platform could not be reached: {said} what went wrong"
+  },
+  "inst.lms.marks.error.refused": "it refused the grade",
+  "@inst.lms.marks.error.refused": {
+    "description": "The platform refused the grade (its own reason not given)"
+  },
+  "inst.lms.marks.error.none": "no reason given",
+  "@inst.lms.marks.error.none": {
+    "description": "The platform gave no reason"
+  },
+  "inst.lms.marks.unread": "Couldn’t read the grades sent to the learning platform.",
+  "@inst.lms.marks.unread": {
+    "description": "In the gradebook, when the grades sent to the learning platform could not be read (an outage)"
+  },
+  "inst.lms.launch.shared": "What {lms} shared with Noema",
+  "@inst.lms.launch.shared": {
+    "description": "Above what the learning platform shared about the person at sign-in (name, e-mail, role), on the first-launch welcome. {lms} is the platform, e.g. Moodle."
+  },
+  "inst.lms.launch.sharedTip": "Only what {lms} sent when you signed in. Noema keeps it with your account.",
+  "@inst.lms.launch.sharedTip": {
+    "description": "Tooltip next to 'What {lms} shared with Noema' on the first-launch welcome."
+  },
+  "inst.lms.launch.fact.name": "Name",
+  "@inst.lms.launch.fact.name": {
+    "description": "Label: the name the learning platform shared, on the first-launch welcome."
+  },
+  "inst.lms.launch.fact.email": "E-mail",
+  "@inst.lms.launch.fact.email": {
+    "description": "Label: the e-mail the learning platform shared, on the first-launch welcome."
+  },
+  "inst.lms.launch.fact.role": "Role",
+  "@inst.lms.launch.fact.role": {
+    "description": "Label: the role the learning platform gave the person in the course, on the first-launch welcome."
+  },
+  "inst.lms.roster.source.here": "{n, plural, one {# added here} other {# added here}}",
+  "@inst.lms.roster.source.here": {
+    "description": "Class list, view 'People with their source': heading of the group of people added in Noema itself (not from the learning platform). {n} people."
+  },
+  "inst.lms.roster.source.left": "{n, plural, one {# left {lms}} other {# left {lms}}}",
+  "@inst.lms.roster.source.left": {
+    "description": "Class list, view 'People with their source': heading of the group of people who came from the learning platform and have left its course. {n} people, {lms} the platform."
+  },
+  "inst.lms.roster.sourceTip.here": "Added in Noema, not on the course’s list in {lms}. They stay when the list syncs.",
+  "@inst.lms.roster.sourceTip.here": {
+    "description": "Tooltip of the 'added here' group of the class list."
+  },
+  "inst.lms.roster.sourceTip.left": "They came from {lms} and are no longer on its course. They leave the class at the next sync.",
+  "@inst.lms.roster.sourceTip.left": {
+    "description": "Tooltip of the 'left {lms}' group of the class list."
+  },
+  "inst.lms.roster.syncNowTip": "Takes the course’s list from {lms} now: new people join, people who left {lms} leave.",
+  "@inst.lms.roster.syncNowTip": {
+    "description": "Tooltip of 'Sync now' on the class list."
+  },
+  "inst.lms.ownerOnly": "Only an owner connects or changes a platform, because its launches sign people in.",
+  "@inst.lms.ownerOnly": {
+    "description": "Note for admins on the LMS page, and the refusal when a non-owner saves a platform"
+  },
+  "inst.lms.takeOver": "Take over",
+  "@inst.lms.takeOver": {
+    "description": "Button on a platform card whose connector can no longer manage: an owner saves it again to take it over"
+  },
+  "inst.lms.roster.changed": "The list in {lms} changed since you looked, so nothing was applied. Here’s the new comparison: check it and apply again.",
+  "@inst.lms.roster.changed": {
+    "description": "Shown when the LMS list changed between the preview and Apply: nothing was applied, the new comparison is shown"
+  },
+  "inst.lms.roster.syncNowPlan": "Apply {lms}’s list: {joined, plural, one {# joins} other {# join}}, {left, plural, one {# leaves} other {# leave}}",
+  "@inst.lms.roster.syncNowPlan": {
+    "description": "People view button: apply the LMS list now, naming what changes"
+  },
+  "inst.lms.roster.syncNone": "Same as {lms}: nothing to apply",
+  "@inst.lms.roster.syncNone": {
+    "description": "People view button (disabled) when the class already matches the LMS list"
+  },
+  "inst.lms.roster.source.join": "{n, plural, one {# joins from {lms}} other {# join from {lms}}}",
+  "@inst.lms.roster.source.join": {
+    "description": "People view group: on the LMS course, opened Noema once, not in the class yet (join at the next sync)"
+  },
+  "inst.lms.roster.sourceTip.join": "On the course in {lms} and already opened Noema from it, not in this class yet. They join at the next sync.",
+  "@inst.lms.roster.sourceTip.join": {
+    "description": "Tooltip of the joining group"
+  },
+  "inst.lms.roster.source.class": "{n, plural, one {# in the class} other {# in the class}}",
+  "@inst.lms.roster.source.class": {
+    "description": "People view group when the LMS list could not be read: everyone in the class"
+  },
+  "inst.lms.svc.untitled": "Untitled class",
+  "@inst.lms.svc.untitled": {
+    "description": "A class with no title in the list of classes with refused grades"
+  }
+}

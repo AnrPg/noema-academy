@@ -220,5 +220,6 @@
   "inst.enrol.ui.change.follow.placeFreed": "Μια θέση που ελευθερώνεται πηγαίνει στον πρώτο της λίστας αναμονής.",
   "inst.enrol.ui.change.confirm": "Επιβεβαίωση",
   "inst.enrol.ui.change.done": "Έγινε: {change}.",
-  "inst.enrol.ui.change.noEnrolment": "Αυτός ο μαθητής δεν έχει εγγραφή για αλλαγή."
+  "inst.enrol.ui.change.noEnrolment": "Αυτός ο μαθητής δεν έχει εγγραφή για αλλαγή.",
+  "inst.enrol.problem.group_unknown": "Δεν υπάρχει τέτοια ομάδα επιλογής σε αυτό το {programmeWord}: δώσε σε κάθε ομάδα δικό της κλειδί και όνομα, και βάλε σε ομάδα μόνο μαθήματα επιλογής."
 }

@@ -30,6 +30,7 @@ curl localhost:8787/healthz
 | `NOEMA_OPERATION_BODY_BYTES` | `name=bytes,…`: a service-only operation's own limit (`pedagogy.import_release` declares 536870888, the most one JSON text can be) |
 | `NOEMA_MAX_SMALL_BODY_BYTES` | the most bytes a signed-in caller may send to an operation that carries no bulk data (default 1048576, 1 MiB); `NOEMA_MAX_BODY_BYTES` and `NOEMA_MAX_SERVICE_BODY_BYTES` apply only to the bulk operations (docs/adr/029, "Body limits by operation") |
 | `NOEMA_BODY_BUDGET_BYTES` | the bytes of request bodies the process holds at once, HTTP and MCP together (default 1073741824, 1 GiB); past it a request is answered 503 with `Retry-After`; keep it above 512 MiB |
+| `NOEMA_TRUSTED_PROXY_HOPS` | how many proxies in front of noema-api add themselves to `X-Forwarded-For` (default 0, at most 5): the client of the wallets' OID4VCI exchange's rate limit (60 calls a minute per address) is the entry that many from the right, else the socket's peer (phase-5 review S1-01). **Required behind the cluster's ingress: `1`** (ingress-nginx sets `X-Forwarded-For` to the client's address); with 0 every caller is the ingress and shares one count. In production the API logs `trusted_proxy_hops_unset` at start when it is 0. The LTI login is never counted per address: per platform, 3,000 a minute per process (phase-5 review 2 S1-R2-02) |
 | `NOEMA_DATABASE_URL` | `postgres://…` the database with schema `inst` (cloud/sql/institutions); unset: jobs and the outbox live in memory |
 | `NOEMA_DATABASE_POOL_MAX` | how many connections the API keeps to the database at most (default 5); a call holds one connection at a time, so the pool is never waited on by a call that holds one already (phase-3 review S1-01) |
 | `NOEMA_AGENT_CLIENTS` | comma-separated OAuth client ids of agents: their tokens are agents' over HTTP too (docs/adr/024) |
@@ -51,7 +52,7 @@ curl localhost:8787/healthz
 | `NOEMA_LTI_KEYS` | the LTI tool's private keys (a secret, on noema-api and noema-worker): `kid:base64,…` of PKCS #8 RSA keys of at least 2048 bits, made by `node tools/lti-key.mjs [kid]` (docs/adr/092). The first signs (the login's state, deep-linking responses, client assertions); every one is published at `/lti/v1/jwks`. Rotation: add the new key second, wait a day, move it first, drop the old one later. Unset: a production API takes no LTI launch (`lti_keys_unset`), a development one makes a key for the process (`lti_keys_ephemeral`), the worker sends no score |
 | `NOEMA_SITE_URL` | the app's address on noema-api (default `https://noema-academy.com`): an LTI launch goes on there signed in (`/#/lti?…`) |
 | `NOEMA_LTI_I18N_DIR` | where the reviewed words of the LTI launch pages are (default `i18n/inst-lti` beside `src/`, as in the image) |
-| `NOEMA_SIGNING_KEYS` | the keys that sign transcripts (a secret, on noema-api): `scope:kid:base64,…` of PKCS #8 Ed25519 keys, scope `*` (every institution) or a tenant's id (its own key, which signs before `*`), made by `node tools/signing-key.mjs [scope] [kid]` (docs/adr/102). Every key verifies. Rotation: put the new key before the old one, keep the old one while what it signed is checked. Unset: a production API issues no transcript (`signing_keys_unset`; cred.issue_transcript answers `dependency.unavailable`, rule `no_signing_key`), a development one makes a key for the process (`signing_keys_ephemeral`) |
+| `NOEMA_SIGNING_KEYS` | the keys that sign transcripts (a secret, on noema-api): `scope:kid:base64,…` of PKCS #8 Ed25519 keys, scope `*` (every institution) or a tenant's id (its own key, which signs before `*`), made by `node tools/signing-key.mjs [scope] [kid]` (docs/adr/102). Every key verifies. Rotation: put the new key before the old one, keep the old one while what it signed is checked. Unset: a production API issues no transcript (`signing_keys_unset`; cred.issue_transcript answers `dependency.unavailable`, rule `no_signing_key`), a development one makes a key for the process (`signing_keys_ephemeral`). The same keys sign certificates and verifiable credentials, the status lists and the wallets' access tokens (docs/adr/104, docs/adr/105); unset in production, cred.issue_certificate and cred.issue_vc answer the same `dependency.unavailable` |
 | `NOEMA_PDF_FONT` | a TrueType font (.ttf) the PDF documents embed, so Greek, Cyrillic and other scripts print (the image sets Liberation Sans from fonts-liberation). Unset or unreadable: the standard Helvetica, Latin only (`pdf_font_unset`, `pdf_font_unreadable`) |
 | `NOEMA_CRED_I18N_DIR` | where the reviewed words of transcripts and graduation refusals are (default `i18n/inst-cred` beside `src/`, as in the image) |
 
@@ -429,3 +430,19 @@ public keys) and `/lti/v1/deep-link-return` (the page that posts a teacher's dee
 (`NOEMA_AUTH_URL`, `NOEMA_AUTH_SERVICE_KEY`, as for rosters). noema-worker sends the queued scores every minute
 (`noema.worker.lti_scores`) and tries again when a platform does not answer. The platforms' JWKS, token, AGS and NRPS
 endpoints are reached through the pinned fetch (public addresses only).
+
+### Certificates and verifiable credentials
+
+Certificates and credentials (docs/adr/104, docs/adr/105) are checkable by anyone, so noema-api serves, without sign-in and
+whatever the tenant's switch `credentials`: `<NOEMA_API_PUBLIC_URL>/cred/v1/issuers/<tenant>` (the issuer's profile and
+the document of its public keys, Multikey and JsonWebKey), `/cred/v1/issuers/<tenant>/jwks`, `/cred/v1/status/<tenant>/<list>`
+(the Bitstring Status List credential, made at most once a minute, `Cache-Control: public, max-age=60`, so a revocation is
+seen within five minutes) and, for wallets (OID4VCI 1.0, pre-authorized code),
+`/cred/v1/issuers/<tenant>/offers/<code>`, `/token`, `/nonce` and `/credential`, with the metadata at
+`/.well-known/openid-credential-issuer/cred/v1/issuers/<tenant>` and
+`/.well-known/oauth-authorization-server/cred/v1/issuers/<tenant>`. These addresses are part of every credential issued:
+`NOEMA_API_PUBLIC_URL` must not change once credentials are issued. The certificate's QR code opens the app's check page
+`<NOEMA_SITE_URL>/#/check/<code>`, which asks cred.public_verify. Signing needs `NOEMA_SIGNING_KEYS`; no other secret.
+The automatic micro-credentials are swept by noema-worker (docs/adr/104), which therefore needs the same
+`NOEMA_SIGNING_KEYS`, `NOEMA_PDF_FONT`, `NOEMA_API_PUBLIC_URL` and `NOEMA_SITE_URL` as noema-api; without the keys it
+sweeps nothing (`signing_keys_unset` in its log).

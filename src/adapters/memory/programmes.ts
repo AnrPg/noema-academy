@@ -13,6 +13,9 @@ import type { Membership } from '../../contracts/tenancy.ts';
 import type { OrgUnit } from '../../contracts/school.ts';
 import type { CaseLink, CaseLinkStore } from '../../ports/case-links.ts';
 import type { ProgrammeStore } from '../../ports/programmes.ts';
+import type { ClassSpace } from '../../contracts/classroom.ts';
+import type { Timetable } from '../../contracts/schedule.ts';
+import type { ClassStaff } from '../../contracts/school.ts';
 import { classUnit } from './enrolment.ts';
 
 export interface ProgrammeTables {
@@ -52,6 +55,9 @@ interface Db {
     enrolmentChanges: EnrolmentChange[];
     applications: Map<string, Application>;
     intakes: Map<string, Intake>;
+    spaces: Map<string, ClassSpace>;
+    timetables: Map<string, Timetable>;
+    classStaff: ClassStaff[];
   };
 }
 
@@ -225,6 +231,21 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
           .sort((a, b) => a.from - b.from || a.programmeId.localeCompare(b.programmeId)),
       );
     },
+    membersOf(tenantId, personIds) {
+      const want = new Set(personIds);
+      return Promise.resolve(
+        db.t.programmeMembers
+          .filter(m => m.tenantId === tenantId && want.has(m.personId) && rowAllowed(P.member.select, memberRow(m), f))
+          .sort((a, b) => a.personId.localeCompare(b.personId) || a.from - b.from || a.programmeId.localeCompare(b.programmeId)),
+      );
+    },
+    cohort(tenantId, programmeId) {
+      return Promise.resolve(
+        db.t.programmeMembers
+          .filter(m => m.tenantId === tenantId && m.programmeId === programmeId && rowAllowed(P.member.select, memberRow(m), f))
+          .sort((a, b) => a.from - b.from || a.personId.localeCompare(b.personId)),
+      );
+    },
     saveSection(s, expected) {
       const key = k(s.tenantId, s.classId);
       const was = db.t.courseSections.get(key);
@@ -273,6 +294,42 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
       db.t.registrationSettings.set(key, s);
       return Promise.resolve();
     },
+    offerings(tenantId, classIds) {
+      // inst.section_offerings: any active member of the tenant, whatever the row rules of the class say
+      const me = f.person ? db.t.members.get(k(tenantId, f.person)) : undefined;
+      if (!me || me.status !== 'active') return Promise.resolve([]);
+      return Promise.resolve(
+        classIds
+          .filter(id => db.t.courseSections.has(k(tenantId, id)))
+          .map(id => {
+            const space = db.t.spaces.get(id);
+            const tt = db.t.timetables.get(`${tenantId}\u0000${id}`); // the schedule's key (memory/schedule.ts)
+            const slots = (tt?.slots ?? []).map(x => ({ weekday: x.weekday, starts: x.starts, ends: x.ends }));
+            const teachers = [
+              ...(tt?.slots ?? []).map(x => x.teacherId),
+              ...db.t.classStaff.filter(x => x.tenantId === tenantId && x.classId === id && x.role === 'coteacher').map(x => x.personId),
+            ];
+            if (!teachers.length && space) teachers.push(space.createdBy);
+            return { classId: id, title: space?.title ?? '', slots, teacherIds: [...new Set(teachers)] };
+          }),
+      );
+    },
+    registrations(tenantId, classIds) {
+      return Promise.resolve(
+        db.t.enrolments.filter(
+          e =>
+            e.tenantId === tenantId &&
+            e.role === 'learner' &&
+            e.classId !== null &&
+            classIds.includes(e.classId) &&
+            rowAllowed(P.enrol.select, enrolRow(e), f),
+        ),
+      );
+    },
+    lockRegistrations() {
+      // the units of work of the memory store run one at a time already
+      return Promise.resolve();
+    },
     enrolInSection(e, capacity) {
       const s = db.t.courseSections.get(k(e.tenantId, e.classId ?? ''));
       if (!s || !sectionWriter(s, e.personId)) return Promise.resolve({ status: 'refused', taken: 0 });
@@ -286,6 +343,15 @@ export function programmesFor(db: Db, f: RowFacts): ProgrammeStore {
             a.intakeId === s.intakeId &&
             a.status === 'offered' &&
             (a.offerExpiresAt === null || a.offerExpiresAt > e.from),
+        ).length +
+        // a seat someone else waits for is theirs (S1-08)
+        [...db.t.applications.values()].filter(
+          a =>
+            a.tenantId === e.tenantId &&
+            a.intakeId === s.intakeId &&
+            a.kind === 'registration' &&
+            (a.status === 'waitlisted' || a.status === 'submitted') &&
+            a.applicantId !== e.personId,
         ).length;
       if (taken >= capacity) return Promise.resolve({ status: 'full', taken });
       db.t.enrolments.push({

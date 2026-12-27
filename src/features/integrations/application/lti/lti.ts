@@ -31,12 +31,12 @@ import {
   type LaunchTarget,
   type LtiLineItem,
   type LtiPlatform,
-  type LtiRule,
   type LtiScore,
   roleOfLti as roleOf,
 } from '../../../../contracts/lti.ts';
-import { MANAGERS, holds, type Role } from '../../../../contracts/tenancy.ts';
+import { MANAGERS, holds } from '../../../../contracts/tenancy.ts';
 import type { AuthAdmin } from '../../../../ports/sso.ts';
+import type { FieldCipher } from '../../../../ports/field-cipher.ts';
 import type { LtiAdvantage, LtiToolKeys } from '../../../../ports/lti.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
 import { audited, check } from '../../../identity/application/access.ts';
@@ -44,6 +44,18 @@ import type { CallContext, OperationBus } from '../../../platform/application/op
 import { featureOn, switchedOff } from '../../../org/application/features.ts';
 import { mayRunAssignments } from '../../../assignments/domain/assignment.ts';
 import { deepLinkResponse, type DeepLinkItem } from '../../domain/lti/messages.ts';
+import { tell } from '../../../communication/application/notify.ts';
+import { endForPlatform, ensureMember, ltiRule, REGISTRARS, registrarHolds, safeId } from './shared.ts';
+import { syncLtiRoster } from './roster.ts';
+
+/** what a platform shared about the person (its name and e-mail claims), as the launch's answer gives it to the welcome */
+function shared(name: string | null, email: string | null): { shared?: { name?: string; email?: string } } {
+  const n = name?.trim().slice(0, 200) ?? '';
+  const e = email?.trim().slice(0, 320) ?? '';
+  return n || e ? { shared: { ...(n ? { name: n } : {}), ...(e ? { email: e } : {}) } } : {};
+}
+
+export { ensureMember, ltiRule, registrarHolds, safeId };
 
 export interface LtiDeps {
   readonly transact: TenancyUnitOfWork;
@@ -59,12 +71,11 @@ export interface LtiDeps {
   readonly apiBase: string;
   /** the app's address (a launch goes on there) */
   readonly appUrl: string;
+  /** seals the reason of an enrolment a class list's sync ends (null: such a sync is refused, no_key) */
+  readonly cipher: FieldCipher | null;
 }
 
 const iso = (t: number): string => new Date(t).toISOString();
-export const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
-export const ltiRule = (r: LtiRule, extra: Record<string, string | number> = {}): NoemaError =>
-  new NoemaError('input.constraint', `refused: ${r}`, { params: { rule: r, ...extra } });
 const notFound = (what: string, id: string): NoemaError =>
   new NoemaError('state.not_found', `no such ${what}`, { params: { resource: what, id } });
 const notAPerson = (action: string): NoemaError =>
@@ -96,22 +107,6 @@ export function latestGrades(entries: readonly GradeEntry[], assignmentId: strin
     if (!was || e.recordedAt > was.recordedAt || (e.recordedAt === was.recordedAt && e.id > was.id)) out.set(e.learnerId, e);
   }
   return out;
-}
-
-/**
- * The person's membership in the tenant carries `role` (made, brought back or widened; a manager's roles are never
- * narrowed), as the manager the platform acts for (S1-SSO's roster does the same).
- */
-export async function ensureMember(tx: TenancyTx, tenantId: string, personId: string, role: Role, now: number): Promise<void> {
-  const m = await tx.tenancy.member(tenantId, personId);
-  if (!m) await tx.tenancy.addMembership({ tenantId, personId, roles: [role], status: 'active', createdAt: now, updatedAt: now });
-  else if (m.status === 'ended') await tx.roster.activateMembership(tenantId, personId, [role], now);
-  else if (!m.roles.includes(role)) await tx.tenancy.setRoles(tenantId, personId, [...m.roles, role], now);
-}
-
-/** Does the platform's manager still manage the tenant? (the launches act for them) */
-export async function registrarHolds(tx: TenancyTx, tenantId: string): Promise<boolean> {
-  return holds(await tx.tenancy.myMembership(tenantId), MANAGERS);
 }
 
 export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
@@ -209,6 +204,11 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
       if (!allowed.ok) return allowed;
       const g = await personGate(tx, ctx, op, input.tenantId, true);
       if (!g.ok) return g;
+      // an owner alone: a platform's launches sign people in (phase-5 review S1-13)
+      if (!holds(await tx.tenancy.myMembership(input.tenantId), REGISTRARS)) {
+        await denied(tx, ctx, input.tenantId, op, 'not_owner');
+        return err(new NoemaError('auth.forbidden', `${op} refused (not_owner)`, { params: { action: op, reason: 'not_owner' } }));
+      }
       const now = d.now();
       const was = input.platformId !== undefined ? await tx.lti.platform(input.tenantId, input.platformId) : null;
       if (input.platformId !== undefined && !was) return err(notFound('lti_platform', input.platformId));
@@ -248,6 +248,18 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         deployments: ids.length,
       });
       await tx.outbox.append([ev]);
+      // every other owner is told: a platform added or changed is a way in (S1-13)
+      const owners = await tx.tenancy.members(p.tenantId, { role: 'owner', limit: 100 });
+      await tell(tx, {
+        tenantId: p.tenantId,
+        kind: 'integ.lti_platform',
+        params: { platformId: p.id, change: was ? 'changed' : 'registered' },
+        source: `lti_platform:${p.id}:${String(p.revision)}`,
+        by: person,
+        at: now,
+        to: owners.filter(m => m.status === 'active').map(m => m.personId),
+        newId: d.newId,
+      });
       return ok({ data: view(p, [...ids].sort()), events: [ev.id] });
     });
   });
@@ -275,13 +287,47 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
     // 2. as the platform's manager: the class, the enrolment, the line item, the launch taken (once)
     const r = await d.transact(platform.registeredBy, async tx => {
       if (!(await registrarHolds(tx, l.tenantId))) return err(ltiRule('registrar_gone'));
+      // the launch is taken first: a second take writes nothing (a returned error commits what was written, review S1-03)
+      if (!(await tx.lti.saveLaunch({ ...l, usedAt: now }, { usedAt: null, answeredAt: l.answeredAt }))) return err(ltiRule('launch_used'));
       await ensureMember(tx, l.tenantId, person, f.role, now);
       let classId: string | null = null;
+      let firstTime = false;
+      let syncRoster = false;
       if (f.context) {
+        // one course's first launches make one class, and a person is enrolled once (review S1-03): the course's launches
+        // and syncs wait for each other, and the link is the arbiter — a class is made only by the launch that links it
+        await tx.lti.lockContext(platform.id, f.context.id);
+        // the course's services as the launch gives them; a teacher's launch, which carries every service the platform
+        // offers the course, also clears one it no longer offers (review 2 S1-R2-14: no sync or grade sent to a service
+        // that is gone); a learner's adds and updates only (a platform may give learners fewer)
+        const services =
+          f.role === 'teacher'
+            ? { membershipsUrl: f.nrps?.membershipsUrl ?? null, lineItemsUrl: f.ags?.lineItemsUrl ?? null, agsScopes: f.ags?.scopes ?? [] }
+            : {
+                ...(f.nrps?.membershipsUrl ? { membershipsUrl: f.nrps.membershipsUrl } : {}),
+                ...(f.ags?.lineItemsUrl ? { lineItemsUrl: f.ags.lineItemsUrl } : {}),
+                ...(f.ags ? { agsScopes: f.ags.scopes } : {}),
+              };
+        const fresh = safeId('cl_', d.newId());
         const had = await tx.lti.context(platform.id, f.context.id);
-        const space = had ? await tx.classroom.space(had.classId) : null;
-        classId = space ? space.id : safeId('cl_', d.newId());
-        if (!space)
+        const linked =
+          had ??
+          (await tx.lti.linkContext({
+            tenantId: l.tenantId,
+            platformId: platform.id,
+            contextId: f.context.id,
+            classId: fresh,
+            membershipsUrl: f.nrps?.membershipsUrl ?? null,
+            lineItemsUrl: f.ags?.lineItemsUrl ?? null,
+            agsScopes: f.ags?.scopes ?? [],
+            rosterSync: false,
+            rosterLog: [],
+            createdAt: now,
+            updatedAt: now,
+          }));
+        const space = linked.classId === fresh ? null : await tx.classroom.space(linked.classId);
+        classId = space ? space.id : fresh;
+        if (!space) {
           await tx.classroom.createSpace({
             id: classId,
             tenantId: l.tenantId,
@@ -290,18 +336,29 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
             createdBy: platform.registeredBy,
             createdAt: now,
           });
-        await tx.lti.saveContext({
-          tenantId: l.tenantId,
-          platformId: platform.id,
-          contextId: f.context.id,
-          classId,
-          membershipsUrl: f.nrps?.membershipsUrl ?? had?.membershipsUrl ?? null,
-          lineItemsUrl: f.ags?.lineItemsUrl ?? had?.lineItemsUrl ?? null,
-          agsScopes: f.ags?.scopes ?? had?.agsScopes ?? [],
-          createdAt: had?.createdAt ?? now,
-          updatedAt: now,
-        });
-        const enrolled = (await tx.classroom.members(classId)).some(e => e.personId === person && e.until === null && e.role === f.role);
+          // the course's class was deleted: the link moves to the new one
+          if (linked.classId !== fresh) await tx.lti.updateContext(platform.id, f.context.id, { classId, updatedAt: now });
+        }
+        if (had) await tx.lti.updateContext(platform.id, f.context.id, { ...services, updatedAt: now });
+        const mine = (await tx.classroom.members(classId)).filter(e => e.personId === person);
+        // the first time in this course: never enrolled in its class before (the launch page's welcome)
+        firstTime = mine.length === 0;
+        const lastSync = had?.rosterLog[0]?.at ?? 0;
+        syncRoster = !!had?.rosterSync && f.nrps !== null && lastSync < now - L.rosterAtLaunchMs;
+        const enrolled = mine.some(e => e.until === null && e.role === f.role);
+        // a learner's launch ends a teacher enrolment of theirs in the class: the platform made them a learner, and their
+        // signed launch says so (review 2 S1-R2-09: a teaching assistant made a learner stops reading and grading the class)
+        if (f.role === 'learner') {
+          const teaching = mine.filter(e => e.until === null && e.role === 'teacher');
+          if (teaching.length && !d.cipher) return err(ltiRule('no_key'));
+          for (const e of teaching)
+            await endForPlatform(tx, d.cipher as FieldCipher, d.newId, {
+              tenantId: l.tenantId,
+              enrolmentId: e.id,
+              by: platform.registeredBy,
+              now,
+            });
+        }
         if (!enrolled)
           await tx.roster.enrol({
             id: safeId('en_', d.newId()),
@@ -350,8 +407,9 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
           });
       }
       const user = await tx.lti.user(platform.id, f.sub);
+      if (!f.context) firstTime = !user || user.lastLaunchAt <= user.createdAt;
       if (user) await tx.lti.saveUser({ ...user, lastLaunchAt: now });
-      if (!(await tx.lti.saveLaunch({ ...l, usedAt: now, classId }, { usedAt: null, answeredAt: l.answeredAt })))
+      if (classId && !(await tx.lti.saveLaunch({ ...l, usedAt: now, classId }, { usedAt: now, answeredAt: l.answeredAt })))
         return err(ltiRule('launch_used'));
       const ev = event(ctx, 'noema.integ.LtiLaunched.v1', l.id, l.tenantId, {
         tenantId: l.tenantId,
@@ -364,10 +422,20 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         target: target.kind,
       });
       await tx.outbox.append([ev]);
-      return ok({ classId, target, events: [ev.id] });
+      return ok({ classId, target, firstTime, syncRoster, events: [ev.id] });
     });
     if (!r.ok) return r;
     await d.transact(person, tx => audited(tx, ctx, now, l.tenantId, op, l.id, [f.messageType]));
+    // a course whose class list follows the platform syncs at a launch, at most once an hour; a failure is in its log
+    if (r.value.syncRoster && r.value.classId)
+      await syncLtiRoster(d, {
+        tenantId: l.tenantId,
+        classId: r.value.classId,
+        registeredBy: platform.registeredBy,
+        trigger: 'launch',
+        dryRun: false,
+        correlationId: ctx.correlationId ?? null,
+      }).catch(() => undefined);
     const dl = f.deepLinking;
     return ok({
       data: {
@@ -377,6 +445,8 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         role: f.role,
         ...(r.value.classId ? { classId: r.value.classId } : {}),
         target: r.value.target,
+        firstTime: r.value.firstTime,
+        presentation: f.presentation ?? 'iframe',
         ...(dl
           ? {
               deepLinking: {
@@ -387,6 +457,9 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
             }
           : {}),
         ...(f.returnUrl ? { returnUrl: f.returnUrl } : {}),
+        issuer: platform.issuer,
+        gradesBack: !!f.ags?.scopes.includes(LTI.scope.score),
+        ...shared(f.name, f.email),
       },
       events: r.value.events,
     });
@@ -399,6 +472,7 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
     title?: string;
     lineItem?: boolean;
     scoreMaximum?: number;
+    newTab?: boolean;
   }
   bus.handle('integ.lti_deep_link', async (input: { tenantId: string; launchId: string; items: ItemInput[] }, ctx) => {
     const op = 'integ.lti_deep_link';
@@ -423,7 +497,7 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         const space = await tx.classroom.space(l.classId);
         if (!space) return err(ltiRule('not_in_class'));
         if (i.kind === 'class') {
-          items.push({ title: (i.title ?? space.title).slice(0, L.maxTitle), target: 'class', lineItem: null });
+          items.push({ title: (i.title ?? space.title).slice(0, L.maxTitle), target: 'class', lineItem: null, newTab: i.newTab === true });
           continue;
         }
         const a = i.assignmentId ? await tx.assign.get(i.assignmentId) : null;
@@ -436,6 +510,7 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
           lineItem: i.lineItem
             ? { label: title, scoreMaximum: i.scoreMaximum ?? a.points ?? L.defaultScoreMaximum, resourceId: a.id }
             : null,
+          newTab: i.newTab === true,
         });
       }
       if (!items.length) return err(ltiRule('no_items'));
@@ -593,7 +668,7 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
           const personId = linked.get(m.userId);
           return {
             userId: m.userId,
-            role: m.roles.length ? roleOf(m.roles) : 'learner',
+            role: m.roles.length ? (roleOf(m.roles) ?? 'none') : 'learner',
             status: m.status,
             ...(personId ? { personId } : {}),
             enrolled: personId !== undefined && enrolled.has(personId),
@@ -602,5 +677,195 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         complete: r.value.complete,
       },
     });
+  });
+
+  /* ── integ.list_lti_platforms ───────────────────────────────────────────────────────────────────────────────── */
+  bus.handle('integ.list_lti_platforms', async (input: { tenantId: string }, ctx) => {
+    const op = 'integ.list_lti_platforms';
+    const person = ctx.principal.id;
+    return d.transact(person, async tx => {
+      const allowed = await check(tx, person, 'tenant.update', { tenantId: input.tenantId }, { now: d.now() }, 'tenant', ctx.correlationId);
+      if (!allowed.ok) return allowed;
+      const g = await personGate(tx, ctx, op, input.tenantId, false);
+      if (!g.ok) return g;
+      const now = d.now();
+      const platforms = [];
+      for (const p of await tx.lti.platforms(input.tenantId)) {
+        const deployments = (await tx.lti.deployments(input.tenantId, p.id)).map(x => x.deploymentId);
+        const h = await tx.lti.health(input.tenantId, p.id, now - L.healthWindowMs, now - 86_400_000);
+        platforms.push({
+          ...view(p, deployments),
+          // the manager its launches act for still manages the tenant (else no launch is taken: registrar_gone)
+          registrarActive: holds(await tx.tenancy.member(input.tenantId, p.registeredBy), MANAGERS),
+          health: {
+            people: h.people,
+            ...(h.lastLaunchAt !== null ? { lastLaunchAt: iso(h.lastLaunchAt) } : {}),
+            courses: h.courses,
+            gradeCourses: h.gradeCourses,
+            rosterCourses: h.rosterCourses,
+            rosterSyncing: h.rosterSyncing,
+            ...(h.lastRosterAt !== null ? { lastRosterAt: iso(h.lastRosterAt) } : {}),
+            ...(h.lastRosterError !== null ? { lastRosterError: h.lastRosterError } : {}),
+            picks: h.picks,
+            lineItems: h.lineItems,
+            pending: h.pending,
+            failed: h.failed,
+            sent: h.sent,
+            ...(h.oldestPendingAt !== null ? { oldestPendingAt: iso(h.oldestPendingAt) } : {}),
+            ...(h.lastSentAt !== null ? { lastSentAt: iso(h.lastSentAt) } : {}),
+            gradeClasses: await Promise.all(
+              h.gradeClasses.map(async g => ({ ...g, title: (await tx.classroom.space(g.classId))?.title ?? '' })),
+            ),
+          },
+        });
+      }
+      return ok({
+        data: { tenantId: input.tenantId, keysReady: d.keys !== null, tool: toolConfig(d.apiBase, d.keys !== null), platforms },
+      });
+    });
+  });
+
+  /* ── integ.lti_class_status ─────────────────────────────────────────────────────────────────────────────────── */
+  bus.handle('integ.lti_class_status', async (input: { tenantId: string; classId: string }, ctx) => {
+    const op = 'integ.lti_class_status';
+    const person = ctx.principal.id;
+    return d.transact(person, async tx => {
+      const g = await classGate(tx, ctx, op, input.tenantId, input.classId, false);
+      if (!g.ok) return g;
+      const context = await tx.lti.contextOfClass(input.tenantId, input.classId);
+      if (!context) return ok({ data: { tenantId: input.tenantId, classId: input.classId, linked: false } });
+      const platform = await tx.lti.platform(input.tenantId, context.platformId);
+      const lines = await tx.lti.lineItemsOfClass(input.tenantId, input.classId);
+      const byLine = new Map(lines.map(x => [x.id, x]));
+      // the latest score of each learner for each line item (newest first from the store)
+      const seen = new Set<string>();
+      const scores = [];
+      for (const sc of await tx.lti.scoresOfClass(input.tenantId, input.classId)) {
+        const line = byLine.get(sc.lineItemId);
+        const key = `${sc.lineItemId}|${sc.learnerId}`;
+        if (!line || seen.has(key)) continue;
+        seen.add(key);
+        scores.push({
+          learnerId: sc.learnerId,
+          assignmentId: line.assignmentId,
+          status: sc.status,
+          score: sc.score,
+          attempts: sc.attempts,
+          ...(sc.status === 'pending' ? { nextAt: iso(sc.nextAt) } : {}),
+          ...(sc.httpStatus !== null ? { httpStatus: sc.httpStatus } : {}),
+          ...(sc.error !== null ? { error: sc.error } : {}),
+          updatedAt: iso(sc.updatedAt),
+        });
+      }
+      return ok({
+        data: {
+          tenantId: input.tenantId,
+          classId: input.classId,
+          linked: true,
+          platformId: context.platformId,
+          ...(platform ? { issuer: platform.issuer } : {}),
+          contextId: context.contextId,
+          grades: context.lineItemsUrl !== null,
+          roster: context.membershipsUrl !== null,
+          rosterSync: context.rosterSync,
+          rosterLog: context.rosterLog.map(e => ({
+            at: iso(e.at),
+            trigger: e.trigger,
+            joined: e.joined,
+            left: e.left,
+            same: e.same,
+            waiting: e.waiting,
+            ...(e.error !== null ? { error: e.error } : {}),
+          })),
+          lineItems: lines.map(x => ({
+            lineItemId: x.id,
+            assignmentId: x.assignmentId,
+            label: x.label,
+            scoreMaximum: x.scoreMaximum,
+            made: x.lineItemUrl !== null,
+          })),
+          scores,
+        },
+      });
+    });
+  });
+
+  /** a class's teacher or a manager asks; the platform's manager acts (the course's link is theirs) */
+  const registrarOf = async (ctx: CallContext, op: string, tenantId: string, classId: string, write: boolean) =>
+    d.transact(ctx.principal.id, async tx => {
+      const g = await classGate(tx, ctx, op, tenantId, classId, write);
+      if (!g.ok) return g;
+      const context = await tx.lti.contextOfClass(tenantId, classId);
+      if (!context) return err(ltiRule('not_linked'));
+      const platform = await tx.lti.platform(tenantId, context.platformId);
+      if (!platform) return err(ltiRule('not_linked'));
+      return ok({ context, platform });
+    });
+
+  /* ── integ.lti_apply_members ────────────────────────────────────────────────────────────────────────────────── */
+  bus.handle(
+    'integ.lti_apply_members',
+    async (input: { tenantId: string; classId: string; dryRun?: boolean; expectedPlan?: string }, ctx) => {
+      const op = 'integ.lti_apply_members';
+      const dryRun = input.dryRun === true;
+      const first = await registrarOf(ctx, op, input.tenantId, input.classId, !dryRun);
+      if (!first.ok) return first;
+      const r = await syncLtiRoster(d, {
+        tenantId: input.tenantId,
+        classId: input.classId,
+        registeredBy: first.value.platform.registeredBy,
+        trigger: 'manual',
+        dryRun,
+        ...(input.expectedPlan !== undefined ? { expectedPlan: input.expectedPlan } : {}),
+        correlationId: ctx.correlationId ?? null,
+      });
+      if (!r.ok) return r;
+      const now = d.now();
+      if (!dryRun) await d.transact(ctx.principal.id, tx => audited(tx, ctx, now, input.tenantId, op, input.classId, ['applied']));
+      const p = r.value.plan;
+      const data = {
+        tenantId: input.tenantId,
+        classId: input.classId,
+        status: dryRun ? 'preview' : 'applied',
+        joined: p.joined.map(x => ({ ...x })),
+        left: p.left.map(x => ({ ...x })),
+        kept: p.kept.map(x => ({ ...x })),
+        same: p.same,
+        waiting: p.waiting,
+        complete: p.complete,
+        planDigest: p.digest,
+      };
+      return dryRun ? ok({ data, noop: true }) : ok({ data, events: r.value.events });
+    },
+  );
+
+  /* ── integ.set_lti_roster_sync ──────────────────────────────────────────────────────────────────────────────── */
+  bus.handle('integ.set_lti_roster_sync', async (input: { tenantId: string; classId: string; on: boolean }, ctx) => {
+    const op = 'integ.set_lti_roster_sync';
+    const first = await registrarOf(ctx, op, input.tenantId, input.classId, true);
+    if (!first.ok) return first;
+    const { platform } = first.value;
+    const now = d.now();
+    const r = await d.transact(platform.registeredBy, async tx => {
+      if (!(await registrarHolds(tx, input.tenantId))) return err(ltiRule('registrar_gone'));
+      const c = await tx.lti.contextOfClass(input.tenantId, input.classId);
+      if (!c) return err(ltiRule('not_linked'));
+      if (input.on && !c.membershipsUrl) return err(ltiRule('no_members_service'));
+      if (c.rosterSync === input.on) return ok({ events: [] as string[] });
+      await tx.lti.updateContext(c.platformId, c.contextId, { rosterSync: input.on, updatedAt: now });
+      const ev = event(ctx, 'noema.integ.LtiRosterSyncSet.v1', input.classId, input.tenantId, {
+        tenantId: input.tenantId,
+        classId: input.classId,
+        platformId: c.platformId,
+        on: input.on,
+      });
+      await tx.outbox.append([ev]);
+      return ok({ events: [ev.id] });
+    });
+    if (!r.ok) return r;
+    const data = { tenantId: input.tenantId, classId: input.classId, rosterSync: input.on };
+    if (!r.value.events.length) return ok({ data, noop: true });
+    await d.transact(ctx.principal.id, tx => audited(tx, ctx, now, input.tenantId, op, input.classId, [input.on ? 'on' : 'off']));
+    return ok({ data, events: r.value.events });
   });
 }

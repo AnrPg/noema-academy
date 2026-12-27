@@ -148,5 +148,11 @@
   "inst.notify.kind.wellbeing.escalated.title": "Тебе передан сигнал о благополучии",
   "inst.notify.kind.wellbeing.escalated.name": "Переданные тебе сигналы о благополучии",
   "inst.notify.kind.wellbeing.contact.title": "Школьный психолог хотел бы с тобой поговорить",
-  "inst.notify.kind.wellbeing.contact.name": "Приглашения к разговору от школьного психолога"
+  "inst.notify.kind.wellbeing.contact.name": "Приглашения к разговору от школьного психолога",
+  "inst.notify.kind.cred.issued.title": "У тебя новый документ об обучении",
+  "inst.notify.kind.cred.issued.name": "Выданные тебе сертификаты и документы",
+  "inst.notify.kind.cred.revoked.title": "Один из твоих документов отозван",
+  "inst.notify.kind.cred.revoked.name": "Отзыв твоих документов",
+  "inst.notify.kind.integ.lti_platform.title": "Учебная платформа подключена или изменена",
+  "inst.notify.kind.integ.lti_platform.name": "Подключённые учебные платформы"
 }

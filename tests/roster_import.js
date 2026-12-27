@@ -50,7 +50,7 @@ const ok = (cond, what) => {
   const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
   const { ROSTER_END_REASON } = await src('contracts/enrolment.ts');
   const { rosterConnector } = await src('adapters/roster/index.ts');
-  const { PERSON_SCOPES } = await src('composition/api.ts');
+  const { PERSON_SCOPES } = await src('contracts/scopes.ts');
   const { SSO_RULES, PICTURES } = await src('contracts/sso.ts');
   const { ROSTER_RULES } = await src('contracts/roster.ts');
 

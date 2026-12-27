@@ -575,8 +575,12 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   **Measures:** the id_token's RS256 signature is checked against the platform's JWKS and every claim the 1EdTech
   certification checks (issuer, audience, azp, deployment, nonce, times, message type, version, roles, user, resource
   link); a nonce is used once; the login's state is signed by the tool's key and bound to the browser by a cookie; an
-  address is trusted only on a domain the school proved, otherwise the account gets an address of its own; launch roles
-  map to teacher or learner only; launches act for the manager who registered the platform, under row-level security;
+  address is trusted only on a domain the school proved, otherwise the account gets an address of its own; even on that
+  domain, an address stands only for an account made by a launch of this tenant or one that signs in only through the
+  tenant's own SSO — never for an account with a password or another sign-in, whose person gets the tenant's own account
+  instead (phase-5 review S1-13: a platform's issuer and keys are whatever its registrar typed); only an owner registers
+  a platform and the other owners are notified; launch roles
+  map to teacher or learner only; launches act for the owner who registered the platform, under row-level security;
   scores leave only on a teacher's request, only for learners linked to that platform, through an outbox that retries;
   the tool's keys are a secret of the deployment, the session travels in the URL fragment, the launch page sends
   no-store and no-referrer; events carry ids and counts only, the audit codes only; erasure deletes a person's links,
@@ -614,6 +618,35 @@ approved it on 2026-12-23; the gate closes once its open items are done.
   and its PDF is made again byte for byte from what was kept, so an altered one is found; the keys are a secret of the
   deployment, never in the repository, a tenant may have its own; events carry ids only; on erasure a person's scenarios
   and transcripts go and their name on what they wrote is anonymised; the switch `graduation` turns it all off.
+- **Residual:** low. **Decision:** go.
+
+### C1-CRED
+
+- **Processing:** certificates (PDF with a QR code) and verifiable credentials (Open Badges 3.0, VC 2.0, an EDC mapping)
+  issued to learners, micro-credentials awarded from evidence of learning outcomes, offers to a learner's wallet (OID4VCI
+  1.0), revocation through a public status list and a public check page (ADR 104, 105).
+- **Risks:** a forged or altered credential; a revoked one still taken as valid; a learner's data shown to a stranger who
+  checks a code; a holder tracked across verifiers through the status list; a wallet offer taken by someone else; grades
+  read through the evidence of a micro-credential by someone with no business with them; a signing key leaking.
+  **Measures:** every credential is signed (Ed25519, eddsa-jcs-2022 and VC-JWT) and checked again on each public check;
+  the status list is signed, made at most once a minute and valid five minutes, so a revocation is seen within five
+  minutes; the public answer gives the status, the institution, what it is for, the dates and only the holder's initials,
+  and strangers read only through narrow database functions; a place in the status list is drawn at random from 131,072
+  and never given twice; an offer's code (256 bits) and six-digit transaction code are kept only as digests, live ten
+  minutes, are used once and end after five wrong transaction codes, and the credential is bound to the wallet's key
+  proven with a fresh nonce; evidence is read with the caller's rights, so only those who read grades see it; a
+  revocation is final and the holder is told; the keys are a secret of the deployment, never in the repository; events
+  carry ids only; on erasure a person's credentials are revoked and emptied; the switch `credentials` turns issuing off
+  while what was issued stays checkable.
+- **Residual:** low. **Decision:** go.
+
+### U1-QA
+
+- **Processing:** a programme's quality-assurance pack for an accreditation agency, made from the school's reports,
+  programmes, registrations, grades and graduation (ADR 106), kept as an export receipt with the pack's checksums.
+- **Risks:** a learner recognised in a small cohort or by difference between fields; a teacher ranked through the pack;
+  the pack read by someone with no business with it. **Measures:** fields about fewer than five learners are suppressed
+  and marked; teachers only as a count; only managers make or read packs; the pack holds aggregates only, never a name.
 - **Residual:** low. **Decision:** go.
 
 ### S1-REP

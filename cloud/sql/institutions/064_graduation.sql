@@ -2,7 +2,8 @@
 -- docs/adr/101, 102). A programme's rule is a tree kept as data (its draft is edited with a revision); publishing freezes
 -- the draft as a numbered version for the intakes from a year on, with the evaluator that reads it. A learner keeps a few
 -- what-if scenarios; a transcript is a signed snapshot of their record. Versions and transcripts are never changed or
--- deleted by the app (no update or delete is granted; only the erasure of a person, 006, removes a transcript). The audit
+-- deleted by the app (only its revocation's columns may be updated, once; the erasure of a person, 006, revokes it and
+-- empties it, keeping its place in the status list). The audit
 -- and what-if are computed, never stored. Row-level security is generated from src/contracts/authz.ts into 090. Runs
 -- after 060 and before 090_policies.sql. Idempotent: safe to run again. Needs 002 to 060.
 
@@ -97,6 +98,27 @@ create table if not exists inst.transcripts (
 create index if not exists transcripts_person on inst.transcripts (tenant_id, person_id, issued_at desc);
 create index if not exists transcripts_programme on inst.transcripts (tenant_id, programme_id, issued_at desc);
 
+-- its place in the institution's Bitstring Status List, given with the credentials' (066: inst.cred_take_place), and its
+-- revocation, once; a transcript replaced by a later one names it (phase-5 review S1-09). Added to the table, never inside
+-- its create, so a database that has the first 064 gains them (phase-5 review 2 S1-R2-01; ADR 014 §Migrations); the
+-- places of the transcripts issued before are given, and the two columns made not null, by 066 (its fill after inst.status_place_pick)
+alter table inst.transcripts
+  add column if not exists status_list   integer check (status_list >= 1),
+  add column if not exists status_index  integer check (status_index between 0 and 131071),
+  add column if not exists revoked_at    bigint,
+  add column if not exists revoked_by    text,
+  add column if not exists revoke_reason text check (revoke_reason is null or revoke_reason in ('issued_in_error', 'misconduct', 'replaced', 'withdrawn', 'other')),
+  add column if not exists revoke_note   text not null default '' check (char_length(revoke_note) <= 500),
+  add column if not exists superseded_by text check (superseded_by is null or superseded_by ~ '^tr_[A-Za-z0-9_-]{6,64}$');
+do $$ begin
+  if not exists (select 1 from pg_constraint where conrelid = 'inst.transcripts'::regclass and conname = 'transcripts_status_place_key') then
+    alter table inst.transcripts add constraint transcripts_status_place_key unique (tenant_id, status_list, status_index);
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'inst.transcripts'::regclass and conname = 'transcripts_revoked_reason_check') then
+    alter table inst.transcripts add constraint transcripts_revoked_reason_check check ((revoked_at is null) = (revoke_reason is null));
+  end if;
+end $$;
+
 create or replace function inst.transcript_unit() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$
 begin
@@ -106,6 +128,37 @@ end $$;
 revoke all on function inst.transcript_unit() from public;
 drop trigger if exists transcripts_unit on inst.transcripts;
 create trigger transcripts_unit before insert on inst.transcripts for each row execute function inst.transcript_unit();
+
+-- a transcript changes only by its revocation, once (the grants below: the revocation's columns only); the erasure of
+-- its learner (006, as the owner) is the one other change
+create or replace function inst.transcript_frozen() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+begin
+  if current_user::text = 'noema_app' and old.revoked_at is not null then
+    raise exception 'transcripts: revoked already' using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+drop trigger if exists transcripts_frozen on inst.transcripts;
+create trigger transcripts_frozen before update on inst.transcripts for each row execute function inst.transcript_frozen();
+
+-- a learner's grade entries in the classes named, for their record (a transcript, a degree audit): the learner, their
+-- guardian and the office, its staff included (src/contracts/authz.ts RECORD_GRADE_READERS, TRANSCRIPT_OFFICE; ADR 102
+-- "The office's staff issue"): the office issues transcripts though its staff read no gradebook (grade_entries' rule)
+create or replace function inst.record_grades(p_tenant text, p_learner text, p_classes text[]) returns setof jsonb
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select jsonb_build_object('id', g.id, 'tenant_id', g.tenant_id, 'class_id', g.class_id, 'learner_id', g.learner_id,
+           'category', g.category, 'score', g.score, 'raw', g.raw, 'outcomes', g.outcomes, 'assignment_id', g.assignment_id,
+           'taken_at', g.taken_at, 'replaces', g.replaces, 'reason', g.reason, 'recorded_by', g.recorded_by,
+           'recorded_at', g.recorded_at)
+    from inst.grade_entries g
+   where g.tenant_id = p_tenant and g.learner_id = p_learner and g.class_id = any (p_classes)
+     and (p_learner = inst.current_person()
+          or inst.person_holds(p_tenant, array['owner', 'admin', 'staff'])
+          or inst.person_related(p_tenant, 'guardian_of', p_learner))
+   order by g.class_id, g.taken_at, g.recorded_at, g.id
+$$;
+revoke all on function inst.record_grades(text, text, text[]) from public;
 
 -- ── the switch `graduation` (039), added to what the switches accept now ─────────────────────────────────────────────
 do $$
@@ -129,5 +182,7 @@ do $$ begin
     execute 'grant select, insert, update on inst.grad_rules to noema_app';
     execute 'grant select, insert, update, delete on inst.what_if_scenarios to noema_app';
     execute 'grant select, insert on inst.grad_rule_versions, inst.transcripts to noema_app';
+    execute 'grant update (revoked_at, revoked_by, revoke_reason, revoke_note, superseded_by) on inst.transcripts to noema_app';
+    execute 'grant execute on function inst.record_grades(text, text, text[]) to noema_app';
   end if;
 end $$;

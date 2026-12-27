@@ -468,10 +468,13 @@ Input:
           "LtiDeepLinkCreated",
           "LtiLaunched",
           "LtiPlatformRegistered",
+          "LtiRosterSyncSet",
+          "LtiRosterSynced",
           "MarkersAssigned",
           "MarksReconciled",
           "MembershipChanged",
           "MessagingRulesSet",
+          "MicroCredentialAwarded",
           "MicroCredentialDefined",
           "NormalisationApplied",
           "NormalisationReverted",
@@ -573,6 +576,7 @@ Input:
           "TermOpened",
           "TimetableChanged",
           "TranscriptIssued",
+          "TranscriptRevoked",
           "TutorAvailabilitySet",
           "VariantsGenerated",
           "VideoLinkAttached",
@@ -592,7 +596,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 263
+      "maxItems": 267
     },
     "description": {
       "type": "string",

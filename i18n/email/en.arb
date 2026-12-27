@@ -293,5 +293,29 @@
   "email.notify.wellbeing.contact.body": "A counsellor at the school would like to talk with you. Open the app to see who.",
   "@email.notify.wellbeing.contact.body": {
     "description": "E-mail body of a notification of kind wellbeing.contact (docs/adr/097). No names, signals or notes."
+  },
+  "email.notify.cred.issued.subject": "A new credential for you",
+  "@email.notify.cred.issued.subject": {
+    "description": "Subject of a notification of kind cred.issued (docs/adr/104): a certificate or micro-credential was issued to the reader. Short."
+  },
+  "email.notify.cred.issued.body": "Your institution has issued you a credential. Open the app to see it, download it, or add it to your digital wallet.",
+  "@email.notify.cred.issued.body": {
+    "description": "E-mail body of a notification of kind cred.issued (docs/adr/104). Says where to find it and that it can go to a digital wallet; no names or grades."
+  },
+  "email.notify.cred.revoked.subject": "A credential of yours was revoked",
+  "@email.notify.cred.revoked.subject": {
+    "description": "Subject of a notification of kind cred.revoked (docs/adr/105): one of the reader's credentials was revoked. Short, calm."
+  },
+  "email.notify.cred.revoked.body": "Your institution has revoked one of your credentials. Open the app to see which one and why, and ask the office if you have questions.",
+  "@email.notify.cred.revoked.body": {
+    "description": "E-mail body of a notification of kind cred.revoked (docs/adr/105). Says the reason is in the app and whom to ask; no names."
+  },
+  "email.notify.integ.lti_platform.subject": "A learning platform was connected to your institution",
+  "@email.notify.integ.lti_platform.subject": {
+    "description": "Subject of a notification of kind integ.lti_platform (docs/adr/092, phase-5 review S1-13): another owner registered or changed a learning platform. Short, factual."
+  },
+  "email.notify.integ.lti_platform.body": "Another owner of your institution registered or changed a learning platform (LMS). People who open Noema from it are signed in, so check in the app that you know this platform; if you do not, disable it.",
+  "@email.notify.integ.lti_platform.body": {
+    "description": "E-mail body of a notification of kind integ.lti_platform (phase-5 review S1-13). Says why it matters and what to do; no names or addresses."
   }
 }

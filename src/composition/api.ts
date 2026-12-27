@@ -24,8 +24,10 @@ import { scimEndpoint, SCIM_PREFIX } from '../features/integrations/application/
 import { calendarFeedEndpoint, handleCalendarOperations, type CalendarDeps } from '../features/integrations/application/calendar.ts';
 import { CALENDAR_FEED_PREFIX, CALENDAR_LIMITS } from '../contracts/calendar.ts';
 import { handleLtiOperations, type LtiDeps } from '../features/integrations/application/lti/lti.ts';
-import { ltiEndpoints } from '../features/integrations/application/lti/endpoints.ts';
-import { LTI_PREFIX } from '../contracts/lti.ts';
+import { ltiEndpoints, ltiRefusal, ltiRoute } from '../features/integrations/application/lti/endpoints.ts';
+import { LTI_LIMITS, LTI_PREFIX } from '../contracts/lti.ts';
+import { PERSON_SCOPES, SERVICE_SCOPES } from '../contracts/scopes.ts';
+import { filesFrom, otlpHeaders } from './settings.ts';
 import { ephemeralLtiKeys, lazyLtiToolKeys, parseLtiKeys } from '../adapters/lti/keys.ts';
 import { ltiAdvantage } from '../adapters/lti/advantage.ts';
 import type { LtiToolKeys } from '../ports/lti.ts';
@@ -53,6 +55,9 @@ import { handleShareOperations } from '../features/enrolment/application/share.t
 import { handleEnrolmentLifeOperations } from '../features/enrolment/application/life.ts';
 import { handleProgrammeOperations } from '../features/enrolment/application/programmes.ts';
 import { handleGraduationOperations } from '../features/credentials/application/rules/rules.ts';
+import { handleCredentialOperations } from '../features/credentials/application/vc/credentials.ts';
+import { CRED_ROUTES, credRoute, credentialEndpoints } from '../features/credentials/application/vc/endpoints.ts';
+import { nodeVcCrypto } from '../adapters/vc/node-vc.ts';
 import { ephemeralSigningKeys, lazySigner, parseSigningKeys } from '../adapters/signer/ed25519.ts';
 import { pdfPrinter, readTrueType, type TrueType } from '../adapters/pdf/pdf.ts';
 import type { Signer } from '../ports/signer.ts';
@@ -86,6 +91,8 @@ import { handlePortfolioOperations } from '../features/analytics/application/por
 import { handleSchoolReportOperations } from '../features/analytics/application/school-reports.ts';
 import { handleEvaluationOperations } from '../features/analytics/application/evaluations.ts';
 import { handleExportOperations } from '../features/integrations/application/exports.ts';
+import { handleQaOperations, qaRegenerate } from '../features/analytics/application/qa/qa-exports.ts';
+import { qaTemplateCatalog } from '../plugins/qa/catalog.ts';
 import { handlePendingOperations } from '../features/analytics/application/pending.ts';
 import { handleInsightOperations } from '../features/analytics/application/insight.ts';
 import { handleProgrammeLearningOperations } from '../features/analytics/application/programme.ts';
@@ -127,7 +134,6 @@ import { memoryPedagogyCatalog, memoryPedagogyTx } from '../adapters/memory/peda
 import { pgPedagogyTx } from '../adapters/postgres/pedagogy.ts';
 import type { PedagogyUnitOfWork } from '../ports/pedagogy.ts';
 import { manualProvider, paymentProviders } from '../adapters/payments/manual.ts';
-import { supabaseFiles } from '../adapters/storage/supabase-files.ts';
 import type { FileStore } from '../ports/files.ts';
 import { handleHookOperations } from '../features/integrations/application/webhooks.ts';
 import { newWebhookSecret } from '../adapters/webhooks/standard.ts';
@@ -148,6 +154,7 @@ import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
 import type { RateLimiter } from '../ports/rate-limit.ts';
 import type { Tracer } from '../ports/telemetry.ts';
 import { bodyBudgetOf, bodyLimitsOf } from '../interfaces/body.ts';
+import { guardPublic } from '../interfaces/public-body.ts';
 import { createHttpApi, type HttpApi } from '../interfaces/http/api.ts';
 import { createMcpServer, type McpServer } from '../interfaces/mcp/server.ts';
 import type { ServerDeps } from '../interfaces/invoke.ts';
@@ -155,7 +162,12 @@ import type { Principal } from '../features/platform/application/operation-bus.t
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 /** The server's settings, from the environment (docs/API_SERVER.md). */
+/** calls a minute one client may make to the wallets' OID4VCI exchange (S1-01; the LTI login counts per platform, S1-R2-02) */
+export const WALLET_CALLS_PER_MINUTE = 60;
+
 export interface ApiEnv {
+  /** proxies in front of the API whose X-Forwarded-For entries name the client (0: the socket's peer; at most 5) */
+  readonly NOEMA_TRUSTED_PROXY_HOPS?: string;
   readonly NOEMA_API_VERSION?: string;
   readonly NOEMA_ENVIRONMENT?: string;
   /** Node's own: `production` is a production server too (as NOEMA_ENVIRONMENT=production) */
@@ -311,94 +323,6 @@ export function workspaceRunnerFrom(
 ): WorkspaceRunner | null {
   if (!env.NOEMA_RUNNER_URL || !env.NOEMA_RUNNER_SECRET || env.NOEMA_RUNNER_SECRET.length < MIN_SECRET_CHARS) return null;
   return workspacesHttp({ url: env.NOEMA_RUNNER_URL, secret: env.NOEMA_RUNNER_SECRET, now });
-}
-
-/** The file store from the environment, or none. */
-export function filesFrom(
-  env: Pick<ApiEnv, 'NOEMA_STORAGE_URL' | 'NOEMA_STORAGE_PUBLIC_URL' | 'NOEMA_STORAGE_SERVICE_KEY'>,
-): FileStore | null {
-  if (!env.NOEMA_STORAGE_URL || !env.NOEMA_STORAGE_SERVICE_KEY) return null;
-  return supabaseFiles({
-    url: env.NOEMA_STORAGE_URL,
-    ...(env.NOEMA_STORAGE_PUBLIC_URL ? { publicUrl: env.NOEMA_STORAGE_PUBLIC_URL } : {}),
-    serviceKey: env.NOEMA_STORAGE_SERVICE_KEY,
-    fetch: (input, init) => fetch(input, init),
-  });
-}
-
-/** What a signed-in person may do when the token names no scopes: their own learning, settings and the registry. */
-export const PERSON_SCOPES: readonly string[] = Object.freeze([
-  'ops:read',
-  'jobs:read',
-  // a person cancels their own jobs (jobs.cancel decides whose: S1-06)
-  'jobs:write',
-  'platform:read',
-  'platform:write',
-  'learn:*',
-  'agents:*',
-  'org:read',
-  'org:write',
-  'iam:read',
-  'iam:write',
-  'audit:read',
-  'audit:write',
-  'enrol:read',
-  'enrol:write',
-  'class:read',
-  'class:write',
-  'comm:read',
-  'comm:write',
-  'hooks:read',
-  'hooks:write',
-  'assign:read',
-  'assign:write',
-  'tutor:read',
-  'tutor:write',
-  'grade:read',
-  'grade:write',
-  // graduation rules, the degree audit and transcripts (docs/adr/101, 102): the operations decide whose
-  'cred:read',
-  'cred:write',
-  'report:read',
-  // a learner's own portfolio and the staff's comments on it (docs/adr/091): the operations decide whose
-  'report:write',
-  // lesson planning: a teacher's own predictions (docs/adr/064), reteaching lessons
-  'plan:read',
-  'plan:write',
-  'library:read',
-  // the institution's library: items, versions and their approval, using them in a class (docs/adr/084)
-  'library:write',
-  // the pedagogy catalogue: read it and propose corrections (importing a release is pedagogy:import, a service's only)
-  'pedagogy:read',
-  'pedagogy:write',
-  // teacher development: a person's own rehearsals, runs, diagnoses and suggestions (docs/adr/062, 063)
-  'tdev:read',
-  'tdev:write',
-  // the server runner: a person's own programs in the languages the browser cannot run (docs/adr/072)
-  'code:write',
-  // a school's roster sources and imports (docs/adr/079): the operations let only the tenant's managers through
-  'integ:read',
-  'integ:write',
-  // a school's exams (docs/adr/087): the operations let only an exam's staff change them, and people only
-  'assess:read',
-  'assess:write',
-]);
-/** a service_role token: everything */
-export const SERVICE_SCOPES: readonly string[] = Object.freeze(['*']);
-
-/** The OpenTelemetry headers setting ("k=v,k2=v2", values URL-encoded as the OTel spec allows). */
-export function otlpHeaders(setting: string | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const pair of (setting ?? '').split(',')) {
-    const i = pair.indexOf('=');
-    if (i <= 0) continue;
-    const key = pair.slice(0, i).trim();
-    const raw = pair.slice(i + 1).trim();
-    // a value that is not valid URL encoding is taken as written
-    const value = /%(?![0-9A-Fa-f]{2})/.test(raw) ? raw : decodeURIComponent(raw);
-    if (key) out[key] = value;
-  }
-  return out;
 }
 
 /** HMAC-SHA-256 of a message under a hex key, as hex (a lesson's QR check-in codes, S1-CLS) */
@@ -567,6 +491,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   let calendarKeyUnset = false;
   /** the LTI tool's endpoints (U1-LTI): null when the caller wired its own bus */
   let lti: ((req: Request) => Promise<Response>) | null = null;
+  let ltiWords: Catalogs | null = null;
+  const ltiRandom = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
+  let credEndpoints: ((req: Request) => Promise<Response>) | null = null;
   /** no NOEMA_LTI_KEYS: production takes no launch; development signs with a key of this process */
   let ltiKeysUnset = false;
   /** no NOEMA_SIGNING_KEYS: production issues no transcript; development signs with a key of this process */
@@ -705,14 +632,18 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       auth: authAdmin,
       apiBase: env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com',
       appUrl: env.NOEMA_SITE_URL ?? 'https://noema-academy.com',
+      cipher: recordCipher,
     };
     handleLtiOperations(own, ltiDeps);
+    ltiWords =
+      parts.ltiWords ??
+      reviewedWordsFrom(env.NOEMA_LTI_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-lti'));
     lti = ltiEndpoints({
       ...ltiDeps,
-      random: n => crypto.getRandomValues(new Uint8Array(n)),
-      words:
-        parts.ltiWords ??
-        reviewedWordsFrom(env.NOEMA_LTI_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-lti')),
+      random: ltiRandom,
+      words: ltiWords,
+      // the logins of one platform a minute, per process, never per address (phase-5 review 2 S1-R2-02)
+      loginLimiter: memoryRateLimiter({ name: 'lti_logins', limit: LTI_LIMITS.loginsPerPlatformMinute, windowSec: 60 }, now),
     });
     // a class at work: groups, video links, live lessons, attendance (S1-CLS)
     handleLessonOperations(own, {
@@ -773,17 +704,25 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
         pdfFontUnset = 'pdf_font_unreadable';
       }
     else pdfFontUnset = 'pdf_font_unset';
-    handleGraduationOperations(own, {
+    const credWords =
+      parts.credWords ??
+      reviewedWordsFrom(env.NOEMA_CRED_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-cred'));
+    const checkBase = `${(env.NOEMA_SITE_URL ?? 'https://noema-academy.com').replace(/\/+$/, '')}/#/check/`;
+    const printer = pdfPrinter(font ? { font } : {});
+    const credApiBase = env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com';
+    handleGraduationOperations(own, { transact: tenancy, now, newId, signer, printer, words: credWords, checkBase, apiBase: credApiBase });
+    // certificates, verifiable credentials (Open Badges 3.0), micro-credentials, wallet offers (OID4VCI 1.0) and revocation
+    // (Bitstring Status List) with the same key (C1-CRED, docs/adr/104, 105)
+    const credDeps = {
       transact: tenancy,
       now,
-      newId,
+      random: (n: number) => crypto.getRandomValues(new Uint8Array(n)),
       signer,
-      printer: pdfPrinter(font ? { font } : {}),
-      words:
-        parts.credWords ??
-        reviewedWordsFrom(env.NOEMA_CRED_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-cred')),
-      checkBase: `${(env.NOEMA_SITE_URL ?? 'https://noema-academy.com').replace(/\/+$/, '')}/#/check/`,
-    });
+      vc: nodeVcCrypto(),
+      apiBase: credApiBase,
+    };
+    handleCredentialOperations(own, { ...credDeps, newId, printer, words: credWords, checkBase });
+    credEndpoints = credentialEndpoints(credDeps);
     // a school's exams: the item bank, blueprints, variants, accommodations, oral sheets (S1-ASM, docs/adr/087)
     handleExamOperations(own, {
       transact: tenancy,
@@ -833,7 +772,16 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     handleSchoolReportOperations(own, { transact: tenancy, now, newId });
     handleEvaluationOperations(own, { transact: tenancy, now, newId });
     const xapiDeps = { transact: tenancy, now, newId, secrets, hmac: hmacHex };
-    handleExportOperations(own, { transact: tenancy, now, newId, regenerate: { xapi: xapiRegenerate(xapiDeps) } });
+    // quality-assurance packs of a programme (U1-QA, docs/adr/106): templates as plugins, the preview and gap check, the
+    // export as a job (the worker makes it: noema-worker-node.ts), its history; a pack is made again by integ.get_export
+    const qaDeps = { transact: tenancy, now, newId, templates: qaTemplateCatalog() };
+    handleQaOperations(own, { ...qaDeps, platform: transact });
+    handleExportOperations(own, {
+      transact: tenancy,
+      now,
+      newId,
+      regenerate: { xapi: xapiRegenerate(xapiDeps), qa_pack: qaRegenerate(qaDeps) },
+    });
     // the xAPI export of a class (S1-LRS, docs/adr/097): the LRS's statements as a file, a receipt among the exports
     handleXapiExportOperations(own, xapiDeps);
     // a school's learning record store (S1-LRS, docs/adr/097): its credentials sealed with NOEMA_SECRETS_KEY
@@ -1020,6 +968,29 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   // one budget of bytes in flight for the process, shared by HTTP and MCP (docs/adr/029 "Body limits")
   const bodyBudget = bodyBudgetOf(env);
   const http = createHttpApi(deps, { allowedOrigins, ready, bodyLimits, bodyBudget });
+  // the public LTI and credential endpoints a stranger posts to: small caps under the same budget
+  // (phase-5 review S1-01, docs/adr/029 "Public endpoints")
+  // each guard its own limiter: the wallets' exchange per client address; the LTI paths none here (the login counts per
+  // platform inside, and a refusal is the localized launch page the LMS's frame shows; phase-5 review 2 S1-R2-02)
+  const walletLimiter = memoryRateLimiter({ name: 'wallet_endpoints', limit: WALLET_CALLS_PER_MINUTE, windowSec: 60 }, now);
+  const trustedHops = Math.max(0, Math.min(5, Number.parseInt(env.NOEMA_TRUSTED_PROXY_HOPS ?? '0', 10) || 0));
+  if (trustedHops === 0 && productionEnv(env)) tracer.log('warn', 'noema.api.public', { 'error.type': 'trusted_proxy_hops_unset' });
+  const ltiPage = ltiWords ? ltiRefusal(ltiWords, ltiRandom) : null;
+  const ltiGuarded = lti
+    ? guardPublic(lti, {
+        route: ltiRoute,
+        budget: bodyBudget,
+        limiter: null,
+        trustedHops,
+        refuse: (req, status, code, headers) =>
+          ltiPage
+            ? ltiPage(req, code === 'input.too_large' ? 'too_large' : code === 'rate.busy' ? 'unavailable' : 'busy', status, null, headers)
+            : new Response(null, { status, headers }),
+      })
+    : null;
+  const credGuarded = credEndpoints
+    ? guardPublic(credEndpoints, { route: credRoute, budget: bodyBudget, limiter: walletLimiter, trustedHops })
+    : null;
   const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS, bodyLimits, bodyBudget });
   return {
     http,
@@ -1037,7 +1008,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       // a person's calendar feed (docs/adr/085): iCalendar for calendar apps, the address itself the secret
       if (calendarFeed && path.startsWith(`${CALENDAR_FEED_PREFIX}/`)) return calendarFeed(req);
       // LTI 1.3 (docs/adr/092): the login, the launch, the tool's JWKS and the deep-linking return page
-      if (lti && path.startsWith(`${LTI_PREFIX}/`)) return lti(req);
+      if (ltiGuarded && path.startsWith(`${LTI_PREFIX}/`)) return ltiGuarded(req);
+      // verifiable credentials (docs/adr/104, 105): the issuer, its keys, its status lists and a wallet's OID4VCI exchange
+      if (credGuarded && CRED_ROUTES.some(p => path.startsWith(p))) return credGuarded(req);
       return http.handle(req);
     },
   };

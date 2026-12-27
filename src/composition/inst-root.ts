@@ -10,21 +10,23 @@ import { httpOpsTransport } from '../adapters/http-ops/transport.ts';
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { systemClock } from '../adapters/browser/clock.ts';
 import { provideServices, type UiServices } from '../ui/core/services.ts';
-import { defineInst, type InstArea, type InstAreaDeps, type InstElements, type NoemaInstArea } from '../ui/screens/inst/index.ts';
+import { defineInst, type InstAreaDeps, type InstScreenPiece, type InstElements, type NoemaInstArea } from '../ui/screens/inst/index.ts';
 import type { InstChrome, InstPageDeps, InstPiece, InstSpaceInfo } from './inst-door.ts';
 import { instScreens } from './inst-screens.ts';
 import { ROLES, type Role } from '../contracts/tenancy.ts';
-import { spaceKindOf, spaceSections, termWord } from '../ui/screens/inst/spaces.ts';
+import { sectionOf, spaceKindOf, spaceSections, termWord } from '../ui/screens/inst/spaces.ts';
 import { NoemaInstWhere, type WhereSpace } from '../ui/screens/inst/where.ts';
 import type { InstTenant } from '../ui/screens/inst/registry.ts';
+import { CRED_CHECK_TAG, CRED_WALLET_TAG } from '../features/credentials/ui/cred-inst.ts';
+import { originOf } from '../features/integrations/ui/lti-origin.ts';
 
 export interface InstRootOptions {
   readonly win?: Window;
   readonly services?: UiServices;
   /** another transport (a test's); default: HTTP to deps.apiUrl with the page's fetch */
   readonly transport?: (deps: InstPageDeps) => Transport;
-  /** the elements of an area's screens; default: its lazy piece (InstPageDeps.loadArea) */
-  readonly loadArea?: (area: InstArea) => Promise<InstElements>;
+  /** the elements of an area's screens, or of a piece of its own (InstScreenDef.piece); default: its lazy piece (InstPageDeps.loadArea) */
+  readonly loadArea?: (piece: InstScreenPiece) => Promise<InstElements>;
 }
 
 /** The HTTP transport of the page: one per address of the API. */
@@ -99,6 +101,24 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       el.pick = pick;
       host.replaceChildren(el);
     },
+    async page(key: 'check' | 'credentials', args: readonly string[], host: HTMLElement, deps: InstPageDeps): Promise<void> {
+      const els = await (o.loadArea ?? (a => deps.loadArea(a) as Promise<InstElements>))('cred');
+      for (const [tag, el] of Object.entries(els)) if (!win.customElements.get(tag)) win.customElements.define(tag, el);
+      const ops = ensureClient(deps);
+      const el = win.document.createElement(key === 'check' ? CRED_CHECK_TAG : CRED_WALLET_TAG) as HTMLElement & Record<string, unknown>;
+      provideServices(el, services);
+      el['ops'] = key === 'check' || deps.person() ? ops : null;
+      if (key === 'check') el['code'] = decodeURIComponent(args[0] ?? '');
+      else {
+        el['signIn'] = () => {
+          deps.signIn();
+        };
+        el['say'] = (t: string) => {
+          deps.toast(t);
+        };
+      }
+      host.replaceChildren(el);
+    },
     mount(hash: string, host: HTMLElement, deps: InstPageDeps): InstChrome {
       if (!area) {
         area = win.document.createElement('noema-inst-area') as NoemaInstArea;
@@ -137,6 +157,7 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       // the space chosen in the frame's switcher (docs/adr/073) is the tenant this device remembers
       const want = deps.recall();
       if (want && area.tenant && area.tenant.id !== want) void area.switchTo(want);
+      area.origin = originOf(win, hash);
       area.hash = hash;
       host.replaceChildren(area);
       const T = (k: string): string => services.i18n.t(k);
@@ -152,8 +173,14 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       });
       if (crumbs.length > 1) crumbs.shift();
       else crumbs[0] = { label: T('inst.space.sec.today') };
+      // the frame's tab is the section the area resolves for this screen (docs/adr/073: its own, else its parent's), never
+      // a guess from the addresses of the sections' first screens (review 1 S2-04); unknown until the memberships are read
+      const tenant = area.tenant;
+      const kind = tenant ? spaceKindOf(tenant) : null;
+      const tab = tenant && kind ? 'inst:' + sectionOf(registry, kind, m?.screen, tenant.roles).key : undefined;
       return {
         crumbs,
+        ...(tab ? { tab } : {}),
         ...(m && m.screen.area !== 'home' ? { back: m.screen.parent ? registry.href(m.screen.parent, m.params) : '#/inst' } : {}),
       };
     },

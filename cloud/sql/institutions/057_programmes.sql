@@ -177,6 +177,9 @@ begin
    where e.tenant_id = p_tenant and e.class_id = p_class and e.role = 'learner' and e.until_ms is null;
   n := n + (select count(*) from inst.applications a where a.tenant_id = p_tenant and a.intake_id = s.intake_id
               and a.status = 'offered' and (a.offer_expires_at is null or a.offer_expires_at > p_at))::integer;
+  -- a seat someone else waits for is theirs, in line, not a newcomer's (phase-5 review S1-08)
+  n := n + (select count(*) from inst.applications a where a.tenant_id = p_tenant and a.intake_id = s.intake_id
+              and a.kind = 'registration' and a.status in ('waitlisted', 'submitted') and a.applicant_id <> p_person)::integer;
   if n >= p_capacity then
     return jsonb_build_object('status', 'full', 'taken', n);
   end if;
@@ -185,6 +188,26 @@ begin
   return jsonb_build_object('status', 'enrolled', 'taken', n);
 end $$;
 revoke all on function inst.enrol_in_section(text, text, text, text, integer, bigint) from public;
+
+-- how many learners wait in an intake's registration line (waitlisted or submitted), for any active member: a learner
+-- reads none of the others' applications, yet a seat they wait for is not free (phase-5 review S1-08)
+create or replace function inst.intake_waiting(p_tenant text, p_intake text) returns integer
+  language plpgsql stable security definer set search_path = inst, pg_temp as $$
+begin
+  if not inst.person_holds(p_tenant) then return 0; end if;
+  return (select count(*) from inst.applications a where a.tenant_id = p_tenant and a.intake_id = p_intake
+           and a.kind = 'registration' and a.status in ('waitlisted', 'submitted'))::integer;
+end $$;
+revoke all on function inst.intake_waiting(text, text) from public;
+
+-- a learner's registrations one at a time (phase-5 review S1-21): held until the transaction ends, taken before the
+-- learner's running courses are read, so two registrations at once cannot both pass the term's ECTS limit or take two
+-- sections of one course; any caller (it only makes their own transaction wait)
+create or replace function inst.lock_registrations(p_tenant text, p_person text) returns void
+  language sql volatile set search_path = inst, pg_temp as $$
+  select pg_advisory_xact_lock(hashtextextended('inst.registrations:' || p_tenant || ':' || p_person, 0));
+$$;
+revoke all on function inst.lock_registrations(text, text) from public;
 
 -- wait for a seat: the learner (the caller) joins the section's waitlist as an application of kind registration
 create or replace function inst.join_section_waitlist(p_id text, p_tenant text, p_class text, p_details text, p_at bigint)
@@ -254,6 +277,6 @@ do $$ begin
     execute 'grant select, insert, update on inst.courses, inst.programmes, inst.course_sections, inst.registration_settings to noema_app';
     execute 'grant select, insert on inst.programme_members, inst.case_links to noema_app';
     execute 'grant update (until_ms) on inst.programme_members to noema_app';
-    execute 'grant execute on function inst.enrol_in_section(text, text, text, text, integer, bigint), inst.join_section_waitlist(text, text, text, text, bigint), inst.drop_section(text, integer, bigint, text, text) to noema_app';
+    execute 'grant execute on function inst.enrol_in_section(text, text, text, text, integer, bigint), inst.join_section_waitlist(text, text, text, text, bigint), inst.drop_section(text, integer, bigint, text, text), inst.intake_waiting(text, text), inst.lock_registrations(text, text) to noema_app';
   end if;
 end $$;

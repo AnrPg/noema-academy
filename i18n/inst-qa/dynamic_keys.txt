@@ -1,0 +1,6 @@
+inst.qa.problem.*    # U1-QA rules of input.constraint (QA_RULES, src/contracts/qa-exports.ts; docs/adr/106)
+inst.qa.measure.*    # a quality-assurance pack's measures (QA_MEASURES)
+inst.qa.source.*     # where a measure comes from (QA_SOURCES, the dot written as an underscore)
+inst.qa.status.*     # a field's state in a pack (QA_FIELD_STATUSES)
+inst.qa.reason.*     # why a field has no value (QA_REASONS)
+inst.qa.unit.*       # what a measure's value is (QA_UNITS)

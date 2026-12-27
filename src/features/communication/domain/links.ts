@@ -77,6 +77,17 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
     }
     case 'wellbeing.contact':
       return null;
+    // a credential issued or revoked (docs/adr/104, 105): the credential among the learner's, under Grades; a transcript
+    // revoked (phase-5 review S1-09): the learner's transcript
+    case 'cred.issued':
+    case 'cred.revoked': {
+      if (id('transcriptId')) return '#/inst/grad/transcript';
+      const c = id('credentialId');
+      return c ? `#/inst/grades/credentials/${c}` : '#/inst/grades/credentials';
+    }
+    // a learning platform registered or changed (phase-5 review S1-13): the institution's learning platforms
+    case 'integ.lti_platform':
+      return '#/inst/lms';
   }
 }
 

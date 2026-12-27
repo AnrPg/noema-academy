@@ -14,13 +14,24 @@
  * courses completed and the ECTS earned.
  */
 import type { Application, Enrolment, EnrolmentChange } from '../contracts/enrolment.ts';
-import type { Course, CourseSection, Programme, ProgrammeMember, ProgrammeProgress, RegistrationSetting } from '../contracts/programmes.ts';
+import type {
+  Course,
+  CourseSection,
+  Programme,
+  ProgrammeMember,
+  ProgrammeProgress,
+  RegistrationSetting,
+  SectionOffering,
+} from '../contracts/programmes.ts';
 
 /** a write of the catalogue: kept, the revision moved on (or the asker may not), or the code is another's */
 export type CatalogueWrite = 'ok' | 'stale' | 'code_taken';
 
 export interface RegisterResult {
-  /** enrolled; full (no seat under the lock); already (a running enrolment in this class); refused (not the asker's) */
+  /**
+   * enrolled; full (no seat under the lock: the places taken, and those others wait for, S1-08); already (a running
+   * enrolment in this class); refused (not the asker's)
+   */
   readonly status: 'enrolled' | 'full' | 'already' | 'refused';
   /** the seats taken, counted under the lock (before this enrolment) */
   readonly taken: number;
@@ -37,6 +48,13 @@ export interface ProgrammeStore {
   admit(m: ProgrammeMember): Promise<'admitted' | 'already'>;
   /** A learner's programmes, as the asker may see them, oldest first. */
   members(tenantId: string, personId: string): Promise<readonly ProgrammeMember[]>;
+  /** The programmes of these learners, as members() for each, in one read (phase-5 review S1-10). */
+  membersOf(tenantId: string, personIds: readonly string[]): Promise<readonly ProgrammeMember[]>;
+  /**
+   * A programme's learners, every admission (running or ended) the asker may see, by the day admitted, then person: the
+   * cohort a quality-assurance pack counts (U1-QA, docs/adr/106).
+   */
+  cohort(tenantId: string, programmeId: string): Promise<readonly ProgrammeMember[]>;
   /** Keep a section: new (`expected` 0) or at revision `expected` (false: stale, or not the asker's). */
   saveSection(s: CourseSection, expected: number): Promise<boolean>;
   /** The tenant's sections (of those classes, or of that course, or all). */
@@ -54,10 +72,24 @@ export interface ProgrammeStore {
    * where the class counts.
    */
   enrolInSection(e: Enrolment, capacity: number): Promise<RegisterResult>;
+  /**
+   * Take the learner's registrations one at a time until the unit of work ends (phase-5 review S1-21): called before
+   * their running courses are read, so two registrations at once cannot both pass the term's ECTS limit or take two
+   * sections of one course (inst.lock_registrations).
+   */
+  lockRegistrations(tenantId: string, personId: string): Promise<void>;
   /** Join the section's waitlist: the registration application `a` (the asker is its learner). */
   joinWaitlist(a: Application): Promise<'waitlisted' | 'already' | 'refused'>;
   /** Drop a section: the enrolment ends `dropped` at revision `expected`, with its line of history (false: stale, or not allowed). */
   dropSection(e: Enrolment, expected: number, change: EnrolmentChange): Promise<boolean>;
+  /**
+   * What any active member of the tenant reads of these sections to choose one (docs/adr/103): the class's title, its
+   * weekly slots and who teaches it (inst.section_offerings, security definer: a learner not in the class yet reads only
+   * this). A class that is no section is left out; a caller who is no active member reads nothing.
+   */
+  offerings(tenantId: string, classIds: readonly string[]): Promise<readonly SectionOffering[]>;
+  /** The learner enrolments (running or ended) in these sections' classes, as the asker may see them (the office: all). */
+  registrations(tenantId: string, classIds: readonly string[]): Promise<readonly Enrolment[]>;
   /** What a learner has done, as the asker may see it (the read port of U1-GRAD). */
   progress(tenantId: string, personId: string): Promise<ProgrammeProgress>;
 }

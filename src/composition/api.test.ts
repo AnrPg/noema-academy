@@ -18,7 +18,9 @@ import { memoryStorage } from '../adapters/memory/storage.ts';
 import { RECORDS_COLLECTION } from '../adapters/local/decision-records.ts';
 import { makeEvent, type EventDraft, type LearningEvent } from '../features/study/domain/events/index.ts';
 import type { TokenVerifier } from '../ports/auth.ts';
-import { createApi, otlpHeaders, PERSON_SCOPES } from './api.ts';
+import { createApi } from './api.ts';
+import { otlpHeaders } from './settings.ts';
+import { PERSON_SCOPES } from '../contracts/scopes.ts';
 import { drainMs, nodeHandler, UNREAD_GRACE } from './api-node.ts';
 import { BULK_BODY_OPERATIONS, bodyLimit, bodyLimitsOf, carriesBulk, DEFAULT_BODY_LIMITS } from '../interfaces/body.ts';
 import type { OperationDescriptor } from '../contracts/operations/descriptor.ts';
@@ -362,12 +364,16 @@ test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, 
       'noema_class_set_timetable',
       'noema_cred_check_progress',
       'noema_cred_get_rule',
+      'noema_cred_list_micro',
+      'noema_cred_public_verify',
+      'noema_cred_verify_certificate',
       'noema_cred_what_if',
       'noema_enrol_check_eligibility',
       'noema_enrol_get_invitation',
       'noema_enrol_get_programme_progress',
       'noema_enrol_list_courses',
       'noema_enrol_list_programmes',
+      'noema_enrol_list_sections',
       'noema_grade_draft_report_text',
       'noema_iam_add_relation',
       'noema_iam_assign_role',
@@ -455,6 +461,10 @@ test('MCP 2026-07-28: discover, headers checked, list with ttl and cache scope, 
       'noema_platform_get_branding',
       'noema_platform_set_branding',
       'noema_platform_verify_domain',
+      'noema_report_export_qa_pack',
+      'noema_report_list_qa_exports',
+      'noema_report_list_qa_templates',
+      'noema_report_preview_qa_pack',
     ],
   );
 

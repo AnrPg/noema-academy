@@ -9,6 +9,8 @@ import { retentionContract } from '../../ports/contract/retention.contract.ts';
 import { enrolmentContract } from '../../ports/contract/enrolment.contract.ts';
 import { programmesContract } from '../../ports/contract/programmes.contract.ts';
 import { graduationContract } from '../../ports/contract/graduation.contract.ts';
+import { credentialsContract } from '../../ports/contract/credentials.contract.ts';
+import { memoryMicroSweepDue } from './credentials.ts';
 import { classroomContract } from '../../ports/contract/classroom.contract.ts';
 import { shareContract } from '../../ports/contract/share.contract.ts';
 import { notifyContract } from '../../ports/contract/notify.contract.ts';
@@ -44,7 +46,7 @@ import { examFinalResults } from '../exam-results/final-results.ts';
 import { officeContract } from '../../ports/contract/office.contract.ts';
 import { gradesContract } from '../../ports/contract/grades.contract.ts';
 import { ltiContract } from '../../ports/contract/lti.contract.ts';
-import { memoryLtiScoreQueue } from './lti.ts';
+import { memoryLtiRosterDue, memoryLtiScoreQueue } from './lti.ts';
 import { schoolReportsContract } from '../../ports/contract/school-reports.contract.ts';
 import { lrsContract } from '../../ports/contract/lrs.contract.ts';
 import { wellbeingContract } from '../../ports/contract/wellbeing.contract.ts';
@@ -124,6 +126,15 @@ retentionContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact
 enrolmentContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 programmesContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 graduationContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
+let lastCred = memoryTenancy(memoryOutbox(() => T0));
+credentialsContract(
+  'memory',
+  () => {
+    lastCred = memoryTenancy(memoryOutbox(() => T0));
+    return lastCred.transact;
+  },
+  () => memoryMicroSweepDue(lastCred.db),
+);
 classroomContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 shareContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
 notifyContract('memory', () => memoryTenancy(memoryOutbox(() => T0)).transact);
@@ -173,6 +184,7 @@ gradesContract('memory', () => Promise.resolve(memoryTenancy(memoryOutbox(() => 
       return lastLti.transact;
     },
     () => memoryLtiScoreQueue(lastLti.db),
+    () => memoryLtiRosterDue(lastLti.db),
   );
 }
 schoolReportsContract('memory', () => Promise.resolve(memoryTenancy(memoryOutbox(() => T0)).transact));

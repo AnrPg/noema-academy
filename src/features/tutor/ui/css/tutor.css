@@ -425,7 +425,7 @@ body.ns-on .drawer .composer .send {
   border-radius: 10px;
   object-fit: cover;
 }
-.ns-fx {
+.ns-filex {
   display: grid;
   place-items: center;
   width: 22px;
@@ -438,11 +438,11 @@ body.ns-on .drawer .composer .send {
   padding: 0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
-.ns-fx svg.i {
+.ns-filex svg.i {
   width: 13px;
   height: 13px;
 }
-.ns-file.img .ns-fx {
+.ns-file.img .ns-filex {
   position: absolute;
   top: 4px;
   inset-inline-end: 4px;

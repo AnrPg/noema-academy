@@ -242,6 +242,8 @@
   "inst.admin.retention.cat.oral_checks": "Courts échanges sur les travaux (jours)",
   "inst.admin.retention.cat.wellbeing_alerts": "Alertes de bien-être (jours)",
   "inst.admin.retention.cat.lrs_statements": "Journal des envois vers l'entrepôt d'apprentissage (jours)",
+  "inst.admin.retention.cat.wallet_offers": "Offres d’attestations vers un portefeuille numérique (jours)",
+  "inst.admin.retention.cat.lti_scores": "Notes envoyées aux plateformes d’apprentissage (jours)",
   "inst.admin.members.people": "Personnes",
   "inst.admin.members.peopleTip": "Change le rôle d’un membre ou retire-le. Le dernier propriétaire reste : transmets d’abord l’établissement.",
   "inst.admin.members.roleOf": "Rôle de {name}",

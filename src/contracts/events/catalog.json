@@ -2231,6 +2231,50 @@
       }
     },
     {
+      "name": "LtiRosterSynced",
+      "type": "noema.integ.LtiRosterSynced.v1",
+      "context": "C20",
+      "from": ["integ.lti_apply_members", "integ.lti_launch"],
+      "process": false,
+      "codes": ["Λ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": { "type": "string" },
+          "classId": { "type": "string" },
+          "platformId": { "type": "string" },
+          "trigger": { "type": "string", "enum": ["manual", "auto", "launch"] },
+          "joined": { "type": "integer", "minimum": 0 },
+          "left": { "type": "integer", "minimum": 0 },
+          "same": { "type": "integer", "minimum": 0 },
+          "waiting": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["tenantId", "classId", "platformId", "trigger", "joined", "left", "same", "waiting"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "LtiRosterSyncSet",
+      "type": "noema.integ.LtiRosterSyncSet.v1",
+      "context": "C20",
+      "from": ["integ.set_lti_roster_sync"],
+      "process": false,
+      "codes": ["Λ1"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": { "type": "string" },
+          "classId": { "type": "string" },
+          "platformId": { "type": "string" },
+          "on": { "type": "boolean" }
+        },
+        "required": ["tenantId", "classId", "platformId", "on"],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "LtiDeepLinkCreated",
       "type": "noema.integ.LtiDeepLinkCreated.v1",
       "context": "C20",
@@ -2446,6 +2490,27 @@
       "privacy": "ids_only",
       "schema": {
         "type": "object"
+      }
+    },
+    {
+      "name": "MicroCredentialAwarded",
+      "type": "noema.cred.MicroCredentialAwarded.v1",
+      "context": "C10",
+      "from": ["cred.award_micro"],
+      "process": false,
+      "codes": ["Η6"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "required": ["tenantId", "microId", "awardId", "state"],
+        "properties": {
+          "tenantId": { "type": "string" },
+          "microId": { "type": "string" },
+          "awardId": { "type": "string" },
+          "state": { "type": "string" },
+          "by": { "type": "string" }
+        },
+        "additionalProperties": false
       }
     },
     {
@@ -4464,6 +4529,19 @@
       "context": "C9",
       "consumers": ["C10"],
       "from": ["cred.issue_transcript"],
+      "process": false,
+      "codes": ["Η3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "TranscriptRevoked",
+      "type": "noema.grade.TranscriptRevoked.v1",
+      "context": "C9",
+      "consumers": ["C10"],
+      "from": ["cred.revoke_transcript"],
       "process": false,
       "codes": ["Η3"],
       "privacy": "ids_only",

@@ -1,6 +1,6 @@
 /**
- * A DocumentPrinter writing PDF 1.7 (ISO 32000-1) with no dependency (plan U1-GRAD, docs/adr/102): text runs and rules at
- * fixed places, every stream deflated (node:zlib), no clock and no random identifier, so the same document always gives
+ * A DocumentPrinter writing PDF 1.7 (ISO 32000-1) with no dependency (plan U1-GRAD, docs/adr/102): text runs, rules and filled
+ * boxes at fixed places, every stream deflated (node:zlib), no clock and no random identifier, so the same document always gives
  * the same bytes.
  *
  *  · With a TrueType font (NOEMA_PDF_FONT: a .ttf file, such as Liberation Sans or Noto Sans), the font is embedded whole
@@ -205,6 +205,10 @@ export function pdfBytes(doc: PrintDocument, o: PdfOptions = {}): Uint8Array {
     for (const it of items) {
       if (it.kind === 'rule') {
         ops.push(`${num(it.width)} w ${num(it.x1)} ${num(it.y1)} m ${num(it.x2)} ${num(it.y2)} l S`);
+        continue;
+      }
+      if (it.kind === 'box') {
+        ops.push(`${num(it.x)} ${num(it.y)} ${num(it.w)} ${num(it.h)} re f`);
         continue;
       }
       const f = font ? '/F1' : it.bold ? '/F2' : '/F1';

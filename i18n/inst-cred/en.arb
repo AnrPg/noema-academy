@@ -131,5 +131,133 @@
   "inst.cred.transcript.page": "Page",
   "@inst.cred.transcript.page": {
     "description": "A word printed on a transcript, the signed PDF of a learner’s record (src/contracts/graduation.ts TRANSCRIPT_WORDS)."
+  },
+  "inst.cred.problem.micro_unknown": "There’s no such micro-credential.",
+  "@inst.cred.problem.micro_unknown": {
+    "description": "Refusal (C1-CRED): the micro-credential named does not exist."
+  },
+  "inst.cred.problem.micro_retired": "This micro-credential is retired: it isn’t awarded any more.",
+  "@inst.cred.problem.micro_retired": {
+    "description": "Refusal: the micro-credential was retired, so nothing new is awarded from it."
+  },
+  "inst.cred.problem.criteria_empty": "Add at least one criterion: a learning outcome or a course.",
+  "@inst.cred.problem.criteria_empty": {
+    "description": "Refusal: a micro-credential needs at least one criterion (an outcome or a course)."
+  },
+  "inst.cred.problem.outcome_unknown": "One of the learning outcomes isn’t in your institution’s list.",
+  "@inst.cred.problem.outcome_unknown": {
+    "description": "Refusal: a criterion names a learning outcome the institution does not have."
+  },
+  "inst.cred.problem.course_unknown": "That course isn’t in the catalogue.",
+  "@inst.cred.problem.course_unknown": {
+    "description": "Refusal: a criterion or certificate names a course not in the catalogue."
+  },
+  "inst.cred.problem.programme_unknown": "There’s no such programme.",
+  "@inst.cred.problem.programme_unknown": {
+    "description": "Refusal: a certificate names a programme that does not exist."
+  },
+  "inst.cred.problem.roadmap_subjects": "Pick the subjects of the Roadmap whose outcomes it covers.",
+  "@inst.cred.problem.roadmap_subjects": {
+    "description": "Refusal: a micro-credential from a Roadmap needs the Roadmap's subjects whose outcomes it takes."
+  },
+  "inst.cred.problem.criteria_not_met": "The criteria aren’t all met yet: see the evidence.",
+  "@inst.cred.problem.criteria_not_met": {
+    "description": "Refusal: the learner does not meet every criterion yet, so nothing is issued."
+  },
+  "inst.cred.problem.already_awarded": "This learner already has it, or it’s waiting for review.",
+  "@inst.cred.problem.already_awarded": {
+    "description": "Refusal: this learner already has this micro-credential, or one waiting for review."
+  },
+  "inst.cred.problem.not_a_learner": "This person isn’t a learner here.",
+  "@inst.cred.problem.not_a_learner": {
+    "description": "Refusal: the person is not a learner of the institution."
+  },
+  "inst.cred.problem.award_decided": "This award was already decided.",
+  "@inst.cred.problem.award_decided": {
+    "description": "Refusal: the award waiting for review was already confirmed or declined."
+  },
+  "inst.cred.problem.already_revoked": "It’s already revoked: a revocation can’t be changed.",
+  "@inst.cred.problem.already_revoked": {
+    "description": "Refusal: the credential is already revoked; a revocation is final."
+  },
+  "inst.cred.problem.supersede_unknown": "The replacement must be another transcript of the same learner and programme that is still in force.",
+  "@inst.cred.problem.supersede_unknown": {
+    "description": "A refusal of cred.revoke_transcript (phase-5 review S1-09): the transcript named as the replacement is unknown, revoked, or of another learner or programme. One sentence."
+  },
+  "inst.cred.problem.revoked": "This credential was revoked, so it can’t go to a wallet.",
+  "@inst.cred.problem.revoked": {
+    "description": "Refusal: a revoked credential cannot go to a wallet."
+  },
+  "inst.cred.problem.expired": "This credential has expired.",
+  "@inst.cred.problem.expired": {
+    "description": "Refusal: the credential has expired (past its valid-until date)."
+  },
+  "inst.cred.problem.credential_unknown": "There’s no credential with this code.",
+  "@inst.cred.problem.credential_unknown": {
+    "description": "Refusal: no credential with this code."
+  },
+  "inst.cred.problem.file_unreadable": "This file isn’t a credential we can read.",
+  "@inst.cred.problem.file_unreadable": {
+    "description": "Refusal of the public check: the file given is not a credential this app can read (a JSON credential, a VC-JWT or a certificate PDF)."
+  },
+  "inst.cred.problem.achievement_needed": "Say what the certificate is for: a course, a programme or a name and its criteria.",
+  "@inst.cred.problem.achievement_needed": {
+    "description": "Refusal: a certificate needs what it is for: a course, a programme, a micro-credential or a name and criteria."
+  },
+  "inst.cred.problem.grades_unreadable": "You can’t see this learner’s grades, so their criteria can’t be weighed: ask a manager or the teachers of their classes.",
+  "@inst.cred.problem.grades_unreadable": {
+    "description": "A refusal or a skip of the micro-credential and certificate operations (phase-5 review S1-11): the caller may manage the unit but cannot read the learner's grades, so the criteria were not weighed (not 'not met'). One sentence."
+  },
+  "inst.cred.certificate.title": "Certificate",
+  "@inst.cred.certificate.title": {
+    "description": "Printed on a certificate PDF: its big title (a course or programme certificate)."
+  },
+  "inst.cred.certificate.title_micro": "Micro-credential",
+  "@inst.cred.certificate.title_micro": {
+    "description": "Printed on a certificate PDF: the big title of a micro-credential."
+  },
+  "inst.cred.certificate.awarded_to": "Awarded to",
+  "@inst.cred.certificate.awarded_to": {
+    "description": "Printed on a certificate, before the holder's name."
+  },
+  "inst.cred.certificate.for": "for",
+  "@inst.cred.certificate.for": {
+    "description": "Printed on a certificate, before what was achieved."
+  },
+  "inst.cred.certificate.issued": "Issued",
+  "@inst.cred.certificate.issued": {
+    "description": "Printed label before the issue date."
+  },
+  "inst.cred.certificate.valid_until": "Valid until",
+  "@inst.cred.certificate.valid_until": {
+    "description": "Printed label before the date the credential expires."
+  },
+  "inst.cred.certificate.ects": "ECTS credits",
+  "@inst.cred.certificate.ects": {
+    "description": "Printed label before the ECTS credits."
+  },
+  "inst.cred.certificate.level": "EQF level",
+  "@inst.cred.certificate.level": {
+    "description": "Printed label before the European Qualifications Framework level."
+  },
+  "inst.cred.certificate.outcomes": "Learning outcomes",
+  "@inst.cred.certificate.outcomes": {
+    "description": "Printed heading of the list of learning outcomes shown."
+  },
+  "inst.cred.certificate.signed": "Digitally signed by the institution",
+  "@inst.cred.certificate.signed": {
+    "description": "Printed near the signature line: the institution's digital signature."
+  },
+  "inst.cred.certificate.check": "Scan or visit to check it",
+  "@inst.cred.certificate.check": {
+    "description": "Printed next to the QR code: how to check the certificate."
+  },
+  "inst.cred.certificate.code": "Code",
+  "@inst.cred.certificate.code": {
+    "description": "Printed label before the certificate's code."
+  },
+  "inst.cred.certificate.preview": "PREVIEW — not issued",
+  "@inst.cred.certificate.preview": {
+    "description": "Printed across a draft certificate: it is a preview, not issued."
   }
 }

@@ -143,6 +143,15 @@ export function pgGradebookStore(tx: SqlClient): GradebookStore {
       );
       return rows.map(entryOf);
     },
+    async recordEntries(tenantId, learnerId, classIds) {
+      if (!classIds.length) return [];
+      const rows = await tx.query<{ e: EntryRow }>('select e from inst.record_grades($1, $2, $3) as e', [
+        tenantId,
+        learnerId,
+        [...new Set(classIds)],
+      ]);
+      return rows.map(r => entryOf(r.e));
+    },
     async entries(classId, learnerId) {
       const rows = await tx.query<EntryRow>(
         `select ${ENTRY} from inst.grade_entries where class_id = $1 and ($2::text is null or learner_id = $2)

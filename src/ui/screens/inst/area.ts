@@ -37,7 +37,7 @@ import {
   NO_TENANT,
   opens,
   sees,
-  type InstArea,
+  type InstScreenPiece,
   type InstContext,
   type InstElements,
   type InstPeople,
@@ -61,7 +61,7 @@ export interface InstAreaDeps {
   /** opens the sign-in (the account picker) */
   signIn?(): void;
   /** the elements of an area's screens (its lazy piece); absent: they are defined already (tests) */
-  loadArea?(area: InstArea): Promise<InstElements>;
+  loadArea?(piece: InstScreenPiece): Promise<InstElements>;
   /** the space now shown (docs/adr/073): the frame draws its sections as its tabs; told again whenever it changes */
   space?(s: AreaSpace): void;
 }
@@ -294,6 +294,10 @@ const AREA_CSS = css`
   .ia-area .ia-flash:empty {
     display: none;
   }
+  .ia-area .ia-origin {
+    flex-wrap: wrap;
+    margin: 0 0 8px;
+  }
 `;
 
 /** how long the area's message stays (ms) */
@@ -302,8 +306,18 @@ const FLASH_MS = 6000;
 const FOCUS_WAIT_MS = 4000;
 
 export class NoemaInstArea extends InstScreen {
-  static override properties = { ...InstScreen.properties, deps: { attribute: false }, hash: { type: String, noAccessor: true } };
+  static override properties = {
+    ...InstScreen.properties,
+    deps: { attribute: false },
+    hash: { type: String, noAccessor: true },
+    origin: { attribute: false },
+  };
   declare deps: InstAreaDeps | null;
+  /**
+   * the learning platform this tab came from (a launch that opened Noema in its own tab, the owner's choice C): a line
+   * above every screen leads back to it, for the session (src/composition/inst-root.ts keeps it); null: none
+   */
+  declare origin: InstOrigin | null;
   #hash = '#/inst';
   /**
    * where the focus was in the area when the address changed (the shell moves the area into a new page on every move,
@@ -333,7 +347,7 @@ export class NoemaInstArea extends InstScreen {
   /** per person and tenant: is the institution's setup done (org.get_setup), so "Get started" leaves the nav */
   #setupDone = new Map<string, boolean | 'asking'>();
   /** the areas whose elements are loading or failed to load */
-  #areas = new Map<InstArea, { readonly kind: 'loading' } | { readonly kind: 'error'; readonly error: unknown }>();
+  #areas = new Map<InstScreenPiece, { readonly kind: 'loading' } | { readonly kind: 'error'; readonly error: unknown }>();
   /** the features' parts of Today (screens marked `today`), made once per person and tenant (docs/adr/073 §Today) */
   #parts: { readonly key: string; readonly els: readonly Mounted[] } | null = null;
   /** the area's one message (a new one replaces the last) */
@@ -357,6 +371,7 @@ export class NoemaInstArea extends InstScreen {
   constructor() {
     super();
     this.deps = null;
+    this.origin = null;
   }
 
   get hash(): string {
@@ -720,22 +735,23 @@ export class NoemaInstArea extends InstScreen {
     }
     const deps = this.deps;
     if (!deps?.loadArea) return true; // a test's elements are defined by the test
-    const st = this.#areas.get(def.area);
+    const piece = def.piece ?? def.area;
+    const st = this.#areas.get(piece);
     if (st?.kind === 'error')
       return instError(this.i18n, st.error, () => {
-        this.#areas.delete(def.area);
+        this.#areas.delete(piece);
         this.requestUpdate();
       });
     if (!st) {
-      this.#areas.set(def.area, { kind: 'loading' });
-      deps.loadArea(def.area).then(
+      this.#areas.set(piece, { kind: 'loading' });
+      deps.loadArea(piece).then(
         els => {
           for (const [tag, el] of Object.entries(els)) if (!reg.get(tag)) reg.define(tag, el);
-          this.#areas.delete(def.area);
+          this.#areas.delete(piece);
           this.requestUpdate();
         },
         (error: unknown) => {
-          this.#areas.set(def.area, { kind: 'error', error });
+          this.#areas.set(piece, { kind: 'error', error });
           this.requestUpdate();
         },
       );
@@ -985,14 +1001,16 @@ export class NoemaInstArea extends InstScreen {
     // the space (docs/adr/073): its sections are the frame's tabs (handed to the door), the current one's screens the sub-tabs
     const sections = spaceSections(reg, tenant, entries);
     const kind = spaceKindOf(tenant);
-    const at = kind ? sectionOf(reg, kind, open ?? here) : undefined;
+    const at = kind ? sectionOf(reg, kind, open ?? here, tenant.roles) : undefined;
     const cur = sections.find(x => x.def === at);
     this.#report(ctx, L.tenants, sections, cur, count);
     const subAt = cur ? (navOf(reg, cur.subs, open) ?? cur.subs.find(x => x === open)) : null;
-    // a section with groups of sub-tabs (Organisation: Setup · People): a picker of the group, then its sub-tabs only
+    // a section with groups of sub-tabs (Organisation: Setup · People · Programmes · Graduation, docs/adr/103; a learner's
+    // Grades, review 1 S2-16): a picker of the group, then its sub-tabs only
     const groups = cur?.def.groups;
-    const groupAt = groups ? groupOf(groups, (subAt ?? cur.subs[0])?.id ?? '') : undefined;
-    const shown = cur && groups ? cur.subs.filter(e => groupOf(groups, e.id) === groupAt) : (cur?.subs ?? []);
+    const groupFrom = subAt ?? cur?.subs[0];
+    const groupAt = groups && groupFrom ? groupOf(groups, groupFrom) : undefined;
+    const shown = cur && groups ? cur.subs.filter(e => groupOf(groups, e) === groupAt) : (cur?.subs ?? []);
     const groupPick = groups
       ? html`<label class="ia-vh" for="ia-subgroup">${this.t('inst.space.group.pick')}</label
           ><select
@@ -1000,12 +1018,12 @@ export class NoemaInstArea extends InstScreen {
             class="ia-subgroup"
             @change=${(e: Event) => {
               const g = groups.find(x => x.key === (e.target as HTMLSelectElement).value);
-              const to = g ? cur.subs.find(x => groupOf(groups, x.id) === g) : undefined;
+              const to = g ? cur.subs.find(x => groupOf(groups, x) === g) : undefined;
               if (to) ctx.go(reg.href(to.id));
             }}
           >
             ${groups
-              .filter(g => cur.subs.some(x => groupOf(groups, x.id) === g))
+              .filter(g => cur.subs.some(x => groupOf(groups, x) === g))
               .map(g => html`<option value=${g.key} ?selected=${g === groupAt}>${this.t(g.label)}</option>`)}
           </select>`
       : nothing;
@@ -1067,8 +1085,32 @@ export class NoemaInstArea extends InstScreen {
       ${this.t('inst.nav.skip')}
     </button>`;
     return page(
-      html`${skip} ${sub}${flash}${lost}
+      html`${skip} ${this.#origin()} ${sub}${flash}${lost}
         <div class="ia-outlet">${body}</div>`,
     );
   }
+
+  /** "From Moodle · grades go back there · Back to Moodle" (review 1 S2-12); "From Moodle" alone when grades do not */
+  #origin(): TemplateResult | typeof nothing {
+    const o = this.origin;
+    if (!o) return nothing;
+    const lms = o.lms;
+    return html`<p class="ia-row ia-muted ia-origin" role="note">
+      <span class="ia-ico" aria-hidden="true">${icon('share')}</span
+      ><span
+        >${
+          lms
+            ? this.t(o.grades ? 'inst.lti.from.line' : 'inst.lti.from.lineOnly', { lms })
+            : this.t(o.grades ? 'inst.lti.from.lineAny' : 'inst.lti.from.lineAnyOnly')
+        }</span
+      ><a href=${o.url} target="_top" rel="noopener">${lms ? this.t('inst.lti.from.back', { lms }) : this.t('inst.lti.from.backAny')}</a>
+    </p>`;
+  }
+}
+
+/** the learning platform a tab came from: its product's name ('' when unknown), the address back, grades sent back */
+export interface InstOrigin {
+  readonly lms: string;
+  readonly url: string;
+  readonly grades: boolean;
 }

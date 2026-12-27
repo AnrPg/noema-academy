@@ -25,7 +25,9 @@
  * the school's learning aggregates for its managers and heads of units (`programme_learning`, docs/adr/096; it needs
  *   `school` on too), and
  * a school's learning record store (`lrs`) and wellbeing alerts to the counsellor (`wellbeing_alerts`, both docs/adr/097), and
- * graduation rules, the degree audit, what-if and transcripts (`graduation`, docs/adr/101, 102; it needs `programmes` on too).
+ * graduation rules, the degree audit, what-if and transcripts (`graduation`, docs/adr/101, 102; it needs `programmes` on too),
+ * certificates, verifiable credentials, micro-credentials and wallet offers (`credentials`, docs/adr/104, 105), and
+ * quality-assurance packs of a programme (`qa_exports`, docs/adr/106; it needs `programmes` on too).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -65,6 +67,8 @@ export const FEATURES = [
   'lrs',
   'wellbeing_alerts',
   'graduation',
+  'credentials',
+  'qa_exports',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -386,7 +390,17 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
   ],
   // off, no platform is registered or changed, no login or launch is taken (the launch page says so), nothing is deep
   // linked, no score is queued or sent and no roster is read; the platforms, links and scores stay (docs/adr/092)
-  lti: ['integ.register_lti_platform', 'integ.lti_launch', 'integ.lti_deep_link', 'integ.lti_post_score', 'integ.lti_members'],
+  lti: [
+    'integ.register_lti_platform',
+    'integ.lti_launch',
+    'integ.lti_deep_link',
+    'integ.lti_post_score',
+    'integ.lti_members',
+    'integ.list_lti_platforms',
+    'integ.lti_class_status',
+    'integ.lti_apply_members',
+    'integ.set_lti_roster_sync',
+  ],
   // programmes, courses with their ECTS, sections and course registration (docs/adr/093); the CASE import of outcome
   // frameworks is lesson planning's (`plan`)
   programmes: [
@@ -401,6 +415,9 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'enrol.enrol_in_section',
     'enrol.drop_section',
     'enrol.get_programme_progress',
+    'enrol.list_sections',
+    'enrol.get_registration_settings',
+    'enrol.list_registrations',
   ],
   // the school's reports and its staff's workload (docs/adr/095); off, the snapshots stay
   school_reports: ['report.get_institution_report', 'report.get_teacher_workload', 'report.refresh'],
@@ -454,7 +471,25 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'cred.list_scenarios',
     'cred.preview_transcript',
     'cred.issue_transcript',
+    'cred.revoke_transcript',
   ],
+  // certificates, verifiable credentials, micro-credentials and wallet offers (docs/adr/104, 105); off, nothing is defined,
+  // awarded, issued, offered or revoked and no list is read; what was issued stays, and stays checkable: cred.public_verify
+  // and the public endpoints (the issuer, its keys, the status lists, a wallet's exchange) do not read the switch
+  credentials: [
+    'cred.define_micro',
+    'cred.list_micro',
+    'cred.award_micro',
+    'cred.issue_certificate',
+    'cred.verify_certificate',
+    'cred.issue_vc',
+    'cred.offer_to_wallet',
+    'cred.get_credential_offer',
+    'cred.revoke',
+  ],
+  // quality-assurance packs of a programme (docs/adr/106); off, no pack is previewed or made and no history is read; the
+  // receipts stay
+  qa_exports: ['report.list_qa_templates', 'report.preview_qa_pack', 'report.export_qa_pack', 'report.list_qa_exports'],
 };
 
 /** the setting a feature's switch is: `tdev.enabled`, `plan.enabled`, `pedagogy.enabled` */

@@ -455,3 +455,66 @@ sub-tab Pedagogy catalogue (docs/adr/073); "under More" holds only on a phone wh
 | **Search** (`teaching/catalog/search`) | One box with the best matches as you type (↑ ↓ Enter), Show all (or Enter) grouped by axis with the count, the terms opened lately on this tab; Filters fold below: family, axis, evidence (or not rated), field — alone they list every term they let through |
 
 `tests/inst_catalog.js` is this area's gate (320 and 1280 px, axe, the main actions, five languages).
+
+### Learning platforms (`#/inst/lms…`, owner and admin; docs/adr/092, 103)
+Organisation › Setup › LMS.
+| Screen | What it does |
+|---|---|
+| **Platforms** (`lms`) | A card per platform (its kind and host, deployments in ⓘ): launches, class lists, deep linking and grades back, each with a line, amber or red when it needs a look; Edit; Connect a platform |
+| **Connect** (`lms/connect`, `?platform=` to change one) | Four steps in the platform's own words: which platform, copy to it, paste back (the usual addresses from the issuer), check and save; any step at any time |
+| **Class list** (`lms/class/<class>`, teachers and managers; from the class's menu) | Compare, then Apply (default) · Automatic with its log · People with their source |
+| **Launch** (`lms/launch`, after `#/lti`) | The welcome the first time; open in a new tab when asked; a teacher's pick with its preview, then Add |
+| **Gradebook marks** (Grades › gradebook of a linked class) | Each grade sent, waiting or refused beside the final grade; Send again |
+
+`tests/inst_phase5_lms.js` is this area's gate (320 and 1280 px, axe, five languages).
+
+### Programmes and registration (`#/inst/prog…`, a university; docs/adr/093, 094, 103)
+Organisation › Academic for the office; a learner's pages are under Grades.
+| Screen | What it does |
+|---|---|
+| **Programmes** (`prog`) | A card per programme with its courses and electives |
+| **Programme** (`prog/programme/<id>`; a learner's **My programme** `prog/mine`) | Outline (default) · Semester board · Table; a course opens over the page with its sections and what it needs and opens; a learner sees what they earned and where they stand |
+| **Course catalogue** (`prog/catalogue`) | Searchable list (default) · Week of sections · By year and kind; group, sort and filters |
+| **Registration window** (`prog/window`) | One form (default) · Rules as sentences; exceptions as sentences |
+| **Registrations** (`prog/registrations`) | Fill per section (default) · Students with problems · Requests |
+| **Import learning outcomes** (`prog/outcomes`, owner and admin) | A CASE 1.1 file or paste: side by side (default) · Three steps; Import |
+| **Register for courses** (`prog/register`, a learner) | Basket with checks (default) · Build your week · Guided steps; my courses this term with Drop |
+
+`tests/inst_phase5_prog.js` is this area's gate (320 and 1280 px, axe, five languages).
+
+### Graduation and transcripts (`#/inst/grad…`, a university; docs/adr/101, 103)
+Organisation › Academic for the office; a learner's pages are under Grades.
+| Screen | What it does |
+|---|---|
+| **Graduation rules** (`grad`) | Nested blocks (default) · Table with versions |
+| **Transcripts** (`grad/transcripts`, owner and admin) | Preview and sign (default) · Batch, a row opens its preview |
+| **Degree audit** (`grad/audit`, a learner) | Progress per requirement (default) · Map |
+| **What if** (`grad/whatif`, a learner) | Change and compare (default) · Scenarios |
+| **My transcript** (`grad/transcript`, a learner) | The document |
+
+`tests/inst_phase5_grad.js` is this area's gate (320 and 1280 px, axe, five languages).
+
+### Certificates and credentials (`#/inst/cred…`; docs/adr/104, 105, 103)
+Organisation › Academic for the office; a learner's credential is under Grades, every credential for life in My learning.
+| Screen | What it does |
+|---|---|
+| **Micro-credentials** (`cred`; badges at a school or a centre) | A card per micro-credential with how many were issued and wait for review; New |
+| **Definition** (`cred/micro/<id>`) | Form from outcomes (default) · Badge preview beside · From a module or Roadmap |
+| **Award** (`cred/micro/<id>/award`) | Automatic, with review (default; the switch) · Who meets it · One student's evidence |
+| **Certificates** (`cred/certificates`) | Preview, then issue (default) · Template and batch · PDF and digital together |
+| **Issued** (`cred/issued`) | By learner or by micro-credential; each opens its page |
+| **Credential** (`cred/credential/<id>`) | Its facts, the PDF, the check link; Revoke with a reason |
+| **My credential** (`grades/credentials/<id>`, a learner) | The credential, Add to wallet (QR, link, code), Share |
+| **My credentials** (`#/credentials`, from My learning) | Every credential, for life |
+| **Public check** (`#/check/<code>`, signed out) | The answer first · Check any credential |
+
+`tests/inst_phase5_cred.js` is this area's gate (320 and 1280 px, axe, five languages).
+
+### Quality assurance (`#/inst/qa…`, a university, owner and admin; docs/adr/106, 103)
+Organisation › Academic.
+| Screen | What it does |
+|---|---|
+| **QA exports** (`qa`, `?template=` to start with one) | Steps with a gap check (default) · Run with a preview · History with checksums, made again |
+| **QA templates** (`qa/templates`) | A plugin catalogue; a tile opens its sections and fields, then exports with it |
+
+`tests/inst_phase5_qa.js` is this area's gate (320 and 1280 px, axe, five languages).

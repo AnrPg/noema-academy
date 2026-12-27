@@ -385,7 +385,9 @@ Output:
               "tutor_ledger",
               "oral_checks",
               "wellbeing_alerts",
-              "lrs_statements"
+              "lrs_statements",
+              "wallet_offers",
+              "lti_scores"
             ]
           },
           "days": {
@@ -944,7 +946,9 @@ Input:
         "tutor_ledger",
         "oral_checks",
         "wellbeing_alerts",
-        "lrs_statements"
+        "lrs_statements",
+        "wallet_offers",
+        "lti_scores"
       ]
     },
     "days": {
@@ -984,7 +988,9 @@ Output:
         "tutor_ledger",
         "oral_checks",
         "wellbeing_alerts",
-        "lrs_statements"
+        "lrs_statements",
+        "wallet_offers",
+        "lti_scores"
       ]
     },
     "days": {

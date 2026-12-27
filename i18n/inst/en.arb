@@ -658,7 +658,7 @@
   },
   "inst.space.group.setup": "Setup",
   "@inst.space.group.setup": {
-    "description": "A group of the Organisation section’s sub-tabs: setting the institution up (structure, calendar, branding, rooms, sign-in)."
+    "description": "A group of the Organisation section’s sub-tabs: setting the institution up (structure, calendar, branding, rooms, sign-in) and its learning platforms (LMS)."
   },
   "inst.space.group.people": "People",
   "@inst.space.group.people": {
@@ -667,5 +667,57 @@
   "inst.space.group.pick": "Group of pages",
   "@inst.space.group.pick": {
     "description": "Hidden label of the picker of a section’s group of sub-tabs (Setup or People)."
+  },
+  "inst.space.group.label": "Group",
+  "@inst.space.group.label": {
+    "description": "The name of the menu that chooses a group of Organisation's pages (Setup, People, Academic): heard by a screen reader."
+  },
+  "inst.area.prog": "Programmes and registration",
+  "@inst.area.prog": {
+    "description": "Name of the area of degree programmes, the course catalogue and course registration (a university)."
+  },
+  "inst.area.lms": "Learning platforms",
+  "@inst.area.lms": {
+    "description": "Name of the area of the learning platforms (LMS) connected by LTI."
+  },
+  "inst.area.grad": "Graduation and transcripts",
+  "@inst.area.grad": {
+    "description": "Name of the area of graduation rules, degree audits and transcripts (a university)."
+  },
+  "inst.area.cred": "Certificates and credentials",
+  "@inst.area.cred": {
+    "description": "Name of the area of micro-credentials, certificates and the credentials issued."
+  },
+  "inst.area.qa": "Quality assurance",
+  "@inst.area.qa": {
+    "description": "Name of the area of quality-assurance exports and their templates (a university)."
+  },
+  "inst.space.group.programmes": "Programmes & registration",
+  "@inst.space.group.programmes": {
+    "description": "A group of the Organisation section's sub-tabs: programmes, the course catalogue, the registration window and registrations."
+  },
+  "inst.space.group.graduation": "Graduation & credentials",
+  "@inst.space.group.graduation": {
+    "description": "A group of the Organisation section's sub-tabs: graduation rules, transcripts, credentials and quality assurance."
+  },
+  "inst.space.group.marks": "Grades",
+  "@inst.space.group.marks": {
+    "description": "A group of a learner's Grades sub-tabs: their grades and what is due."
+  },
+  "inst.space.group.registration": "Registration",
+  "@inst.space.group.registration": {
+    "description": "A group of a learner's Grades sub-tabs: the course catalogue and registering for courses."
+  },
+  "inst.space.group.degree": "My degree",
+  "@inst.space.group.degree": {
+    "description": "A group of a learner's Grades sub-tabs: their programme, degree audit, what-if, transcript and credentials."
+  },
+  "inst.views": "Views",
+  "@inst.views": {
+    "description": "The accessible name of the row of buttons that switch a page between its views (list, week, board…)."
+  },
+  "inst.space.group.quality": "Quality assurance",
+  "@inst.space.group.quality": {
+    "description": "Organisation › group of sub-tabs: the quality-assurance exports and templates"
   }
 }

@@ -125,6 +125,14 @@ import {
   graduationFor,
   type GraduationTables,
 } from './graduation.ts';
+import {
+  copyCredentialTables,
+  credentialsFor,
+  emptyCredentialTables,
+  eraseCredentials,
+  exportCredentials,
+  type CredentialTables,
+} from './credentials.ts';
 import { copyLrsTables, emptyLrsTables, eraseLrs, lrsFor, memoryLrsQueueOver, sweepLrs, type LrsTables } from './lrs.ts';
 import {
   copyWellbeingTables,
@@ -242,6 +250,7 @@ interface Tables
     LtiTables,
     ProgrammeTables,
     GraduationTables,
+    CredentialTables,
     SchoolReportsTables,
     LrsTables,
     WellbeingTables {
@@ -464,6 +473,7 @@ const copy = (t: Tables): Tables => ({
   ...copyLtiTables(t),
   ...copyProgrammeTables(t),
   ...copyGraduationTables(t),
+  ...copyCredentialTables(t),
   ...copySchoolReportsTables(t),
   ...copyLrsTables(t),
   ...copyWellbeingTables(t),
@@ -2061,9 +2071,13 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           Object.assign(erased, progs.erased);
           Object.assign(anonymised, progs.anonymised);
           // graduation: scenarios and transcripts (064_graduation.sql)
-          const grad = eraseGraduation(db, t, who, anon);
+          const grad = eraseGraduation(db, t, who, anon, at);
           Object.assign(erased, grad.erased);
           Object.assign(anonymised, grad.anonymised);
+          // credentials: offers and awards go; a credential keeps its place, revoked and emptied (066_credentials.sql)
+          const cred = eraseCredentials(db, t, who, anon, at);
+          Object.assign(erased, cred.erased);
+          Object.assign(anonymised, cred.anonymised);
           // the evaluations a person answered, and their name on reports, forms, evaluations and exports (058_school_reports.sql)
           const reports = eraseSchoolReports(db, t, who, anon);
           Object.assign(erased, reports.erased);
@@ -2251,6 +2265,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         ...exportProgrammes(db, tenantId, s),
         ...exportReflections(db, tenantId, s),
         ...exportGraduation(db, tenantId, s),
+        ...exportCredentials(db, tenantId, s),
       };
       // the parts in the order of EXPORT_PARTS, as inst.export_parts (028_iam.sql) and the PostgreSQL adapter give them
       return Promise.resolve(Object.fromEntries(EXPORT_PARTS.map(p => [p, out[p]])) as typeof out);
@@ -2331,6 +2346,15 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       out['oral_checks'] = sweepOralChecks(db.t, (tenantId, at) => old(tenantId, 'oral_checks', at));
       out['wellbeing_alerts'] = sweepWellbeing(db.t, (tenantId, at) => old(tenantId, 'wellbeing_alerts', at));
       out['lrs_statements'] = sweepLrs(db.t, (tenantId, at) => old(tenantId, 'lrs_statements', at));
+      // wallet offers, from their redemption else their end; the grades sent to platforms, sent or failed (S1-19)
+      const offers = [...db.t.credentialOffers.values()].filter(o => old(o.tenantId, 'wallet_offers', o.issuedAt ?? o.expiresAt));
+      for (const o of offers) db.t.credentialOffers.delete(o.id);
+      out['wallet_offers'] = offers.length;
+      const scores = [...db.t.ltiScores.values()].filter(
+        x => (x.status === 'sent' || x.status === 'failed') && old(x.tenantId, 'lti_scores', x.updatedAt),
+      );
+      for (const x of scores) db.t.ltiScores.delete(x.id);
+      out['lti_scores'] = scores.length;
       // an erased client kept for its money, once its newest entry is old enough, with its ledger, packages and bookings
       const lapsed = new Set(
         [...db.t.tutorClients.values()]
@@ -3270,6 +3294,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
     ...emptyLtiTables(),
     ...emptyProgrammeTables(),
     ...emptyGraduationTables(),
+    ...emptyCredentialTables(),
     ...emptySchoolReportsTables(),
     ...emptyLrsTables(),
     ...emptyWellbeingTables(),
@@ -3337,6 +3362,7 @@ export function memoryTenancy(outbox: ServerOutbox, opts: MemoryTenancyOptions =
             lti: ltiFor(db, factsFor(db, person)),
             programmes: programmesFor(db, factsFor(db, person)),
             graduation: graduationFor(db, factsFor(db, person)),
+            credentials: credentialsFor(db, factsFor(db, person)),
             caseLinks: caseLinksFor(db, factsFor(db, person)),
             schoolReports: schoolReportsFor(db, factsFor(db, person)),
             lrs: lrsFor(db, factsFor(db, person)),

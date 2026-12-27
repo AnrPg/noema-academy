@@ -1,10 +1,12 @@
 /**
  * GraduationStore in memory, as cloud/sql/institutions/064_graduation.sql: the generated row rules (policyOf), one rule
- * per programme, a version's number and intake year once each per rule, versions and transcripts never changed, the
- * programme's unit on each row. Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of
+ * per programme, a version's number and intake year once each per rule, versions never changed, a transcript changed
+ * only by its revocation (once) at a place in the status list no credential or transcript holds, the programme's unit on
+ * each row. Its tables live in the memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of
  * work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
+import type { Credential } from '../../contracts/credentials.ts';
 import type { GradRule, RuleVersion, Scenario, Transcript } from '../../contracts/graduation.ts';
 import type { Programme } from '../../contracts/programmes.ts';
 import type { GraduationStore } from '../../ports/graduation.ts';
@@ -31,22 +33,33 @@ export const copyGraduationTables = (t: GraduationTables): GraduationTables => (
 });
 
 interface Db {
-  t: GraduationTables & { programmes: Map<string, Programme> };
+  t: GraduationTables & { programmes: Map<string, Programme>; credentials: Map<string, Credential> };
 }
 
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
 /** a copy as the database gives it back (jsonb) */
 const json = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
-/** inst.erase_step for these tables: the person's scenarios and transcripts go; their name on the rest is anonymised. */
+/**
+ * inst.erase_step for these tables: the person's scenarios go; a transcript of theirs keeps its place in the status list,
+ * revoked (withdrawn) and emptied (phase-5 review S1-09); their name on the rest is anonymised.
+ */
 export function eraseGraduation(
   db: Db,
   t: string,
   who: string,
   anon: string,
+  at: number,
 ): { erased: Record<string, number>; anonymised: Record<string, number> } {
-  const erased = { what_if_scenarios: 0, transcripts: 0 };
-  const a = { what_if_scenarios_updated_by: 0, transcripts_issued_by: 0, grad_rules_updated_by: 0, grad_rule_versions_published_by: 0 };
+  const erased = { what_if_scenarios: 0 };
+  const a = {
+    transcripts_holder: 0,
+    transcripts_revoked_by: 0,
+    what_if_scenarios_updated_by: 0,
+    transcripts_issued_by: 0,
+    grad_rules_updated_by: 0,
+    grad_rule_versions_published_by: 0,
+  };
   for (const [id, s] of db.t.whatIfScenarios)
     if (s.tenantId === t && s.personId === who) {
       db.t.whatIfScenarios.delete(id);
@@ -54,8 +67,18 @@ export function eraseGraduation(
     }
   for (const [id, x] of db.t.transcripts)
     if (x.tenantId === t && x.personId === who) {
-      db.t.transcripts.delete(id);
-      erased.transcripts++;
+      a.transcripts_holder++;
+      db.t.transcripts.set(id, {
+        ...x,
+        personId: anon,
+        snapshot: {} as Transcript['snapshot'],
+        revoked: x.revoked ? { ...x.revoked, note: '' } : { at, by: anon, reason: 'withdrawn', note: '' },
+      });
+    }
+  for (const [id, x] of db.t.transcripts)
+    if (x.tenantId === t && x.revoked?.by === who) {
+      a.transcripts_revoked_by++;
+      db.t.transcripts.set(id, { ...x, revoked: { ...x.revoked, by: anon } });
     }
   for (const [id, s] of db.t.whatIfScenarios)
     if (s.tenantId === t && s.updatedBy === who) {
@@ -110,6 +133,13 @@ export const exportGraduation = (
       pdf_digest: x.pdfDigest,
       issued_by: x.issuedBy,
       issued_at: x.issuedAt,
+      status_list: x.status.list,
+      status_index: x.status.index,
+      revoked_at: x.revoked?.at ?? null,
+      revoked_by: x.revoked?.by ?? null,
+      revoke_reason: x.revoked?.reason ?? null,
+      revoke_note: x.revoked?.note ?? '',
+      superseded_by: x.supersededBy,
     })),
 });
 
@@ -135,7 +165,18 @@ export function graduationFor(db: Db, f: RowFacts): GraduationStore {
     person_id: t.personId,
     unit_id: unitOf(t.tenantId, t.programmeId),
     issued_by: t.issuedBy,
+    revoked_by: t.revoked?.by ?? null,
   });
+  /** the place is a credential's or a transcript's of the tenant already (the unique places of 064 and 066) */
+  const placeTaken = (t: Transcript): boolean =>
+    [...db.t.transcripts.values()].some(
+      x => x.tenantId === t.tenantId && x.status.list === t.status.list && x.status.index === t.status.index,
+    ) ||
+    [...db.t.credentials.values()].some(
+      c => c.tenantId === t.tenantId && c.statusList === t.status.list && c.statusIndex === t.status.index,
+    );
+  /** emptied by the erasure of its learner (006) */
+  const emptied = (t: Transcript): boolean => Object.keys(t.snapshot).length === 0;
 
   return {
     saveRule(r, expected) {
@@ -225,9 +266,20 @@ export function graduationFor(db: Db, f: RowFacts): GraduationStore {
       const p = db.t.programmes.get(t.programmeId);
       if (!p || p.tenantId !== t.tenantId) return Promise.reject(new Error('transcripts: no programme'));
       if (db.t.transcripts.has(t.id)) return Promise.reject(new Error('transcripts: the id is taken'));
+      if (placeTaken(t)) return Promise.reject(new Error('transcripts: the place in the status list is taken'));
+      if (t.revoked || t.supersededBy) return Promise.reject(new Error('transcripts: issued revoked'));
       if (!rowAllowed(P.transcript.insert, transcriptRow(t), f)) return refused('this transcript');
       db.t.transcripts.set(t.id, { ...json(t), unitId: p.unitId });
       return Promise.resolve();
+    },
+    revokeTranscript(tenantId, id, r, supersededBy) {
+      const was = db.t.transcripts.get(id);
+      if (!was || was.tenantId !== tenantId || was.revoked) return Promise.resolve(false);
+      if (!P.transcript.update || !rowAllowed(P.transcript.update, transcriptRow(was), f)) return Promise.resolve(false);
+      const next: Transcript = { ...was, revoked: { ...r }, supersededBy };
+      if (!rowAllowed(P.transcript.updateCheck ?? P.transcript.update, transcriptRow(next), f)) return refused('this revocation');
+      db.t.transcripts.set(id, next);
+      return Promise.resolve(true);
     },
     transcripts(tenantId, filter) {
       return Promise.resolve(
@@ -238,6 +290,7 @@ export function graduationFor(db: Db, f: RowFacts): GraduationStore {
               (filter.personId === undefined || t.personId === filter.personId) &&
               (!filter.ids || filter.ids.includes(t.id)) &&
               (filter.programmeId === undefined || t.programmeId === filter.programmeId) &&
+              !emptied(t) &&
               rowAllowed(P.transcript.select, transcriptRow(t), f),
           )
           .sort((a, b) => b.issuedAt - a.issuedAt || b.id.localeCompare(a.id))

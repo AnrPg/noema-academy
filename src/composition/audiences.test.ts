@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultRegistry } from '../contracts/operations/index.ts';
-import { PERSON_SCOPES } from './api.ts';
+import { PERSON_SCOPES } from '../contracts/scopes.ts';
 
 const covers = (scope: string): boolean => PERSON_SCOPES.some(p => p === scope || (p.endsWith(':*') && scope.startsWith(p.slice(0, -1))));
 const PEOPLE: readonly string[] = ['learner', 'teacher', 'admin', 'guardian'];

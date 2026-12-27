@@ -14,7 +14,8 @@
   issued (`TranscriptSnapshot`, format 1): the institution, the learner's name, the programme, the intake year, the
   language, one line per completed course (code, title, term, ECTS, the final grade as its class's scale writes it, the
   day completed), the totals (ECTS, the ECTS-weighted average on a scale: the one the rule's average names, or the one
-  asked, else percent), whether the rule's version is met, the day issued and the printed words in the language chosen.
+  asked, else percent), whether the rule's version is met, the day issued, the printed words in the language chosen and
+  its status entry (`status`: `statusListCredential` and `statusListIndex`, ADR 105; null in a preview).
 - Its digest is the sha-256 of its canonical JSON. The Signer signs `noema-transcript-v1:<digest>`; the transcript keeps
   the snapshot, its digest, the signature (alg, kid, value) and the sha-256 of the PDF printed.
 
@@ -50,13 +51,45 @@
   whether they met the rule, the ECTS earned and left and the last issued. cred.issue_transcript issues to up to 100
   learners at once (only those who met the rule, if asked; the others are listed as skipped with the reason), in one of
   the five languages; event TranscriptIssued (ids only). Nobody ready: nothing is issued and no event is emitted.
-- A learner previews and reads their own; a guardian reads their child's issued ones; a manager (owner, admin) previews,
-  issues and lists. A transcript shows grades, so the office's staff without a manager's role do not issue (ADR 101).
+- A learner previews and reads their own; a guardian reads their child's issued ones; the office (owner, admin and its
+  staff: `TRANSCRIPT_OFFICE`) previews any learner's, issues and lists (see "The office's staff issue" below).
 - The printed words are the reviewed catalogue's (i18n/inst-cred, `inst.cred.transcript.<word>`); a language whose
   catalogue is still a draft prints English until it is reviewed. The snapshot keeps the words it printed, so a later
   change of words does not change an issued transcript.
-- Erasure: the transcripts issued to a person go with their data (export: part of their export); the name of whoever
-  issued stays, anonymised.
+- Erasure: a transcript issued to a person keeps its place in the status list, revoked (`withdrawn`, unless it was
+  revoked before) and emptied of everything about them (its snapshot; the learner's id anonymised), so a copy they handed
+  on is answered revoked and the place is never given again (export: part of their export); the name of whoever issued
+  or revoked it stays, anonymised. A transcript emptied so is no one's to read.
+
+### Revocation (phase-5 review S1-09, 2026-12-27)
+
+- A transcript is revocable as a credential is (ADR 105). When it is issued it takes a place in the institution's status
+  lists, the same lists as the credentials (`inst.cred_take_place`: the first list under three quarters full or a new
+  one, the index at random, that one place locked to the end of the transaction so no two issues take it while others
+  go on (ADR 105, review 2 S1-R2-12), counted over credentials and transcripts whoever asks); the place is signed in its
+  snapshot. A database that ran the first form of 064, with no place on its transcripts, gets one for each, oldest
+  first, before the places are required (review 2 S1-R2-01, ADR 014 §Migrations).
+- cred.revoke_transcript (a manager, owner or admin: the staff who issue do not revoke; human oversight `approve` for agents): for good, with a reason
+  (issued in error, misconduct, replaced, withdrawn, other), a note and, when it is replaced, the later transcript of the
+  same learner and programme in force that replaces it (`supersede_unknown` otherwise). Only the revocation's columns
+  (and `superseded_by`) are granted to the app, and a trigger refuses a change once revoked; row-level security: the
+  office or the programme unit's managers, in their own name. The learner is told (`cred.revoked`, with the transcript's
+  id); event TranscriptRevoked (ids only). The public check answers `revoked`, when, why, and the replacement's code;
+  the status list's bit is set.
+
+### The office's staff issue (review 2, 2026-12-27; the owner's decision pending)
+
+- The owner was asked whether the registrar (the office's staff, role `staff`) may issue transcripts. Until they answer,
+  the recommended option is built: the staff preview any learner's record as a transcript, get the batch list and issue;
+  revoking stays a manager's. This replaces the first rule (a manager only, as ADR 101 keeps for grades), which left the
+  office that issues transcripts in a school without them.
+- A transcript is made from the learner's grades, which the staff do not read in the gradebook (`grade_entries`: the
+  learner, their guardian, the class's teachers and the managers). The record's grades are read through
+  `inst.record_grades(tenant, learner, classes)` (GradebookStore.recordEntries, rule `RECORD_GRADE_READERS` in
+  src/contracts/authz.ts): the learner, their guardian and the office, its staff included, the completed classes only.
+  The degree audit and the transcript read the grades so, whoever asks.
+- To revert if the owner says no: `TRANSCRIPT_OFFICE` back to owner and admin, and the staff out of `inst.record_grades`
+  and `RECORD_GRADE_READERS`; the commit "Review 2 (owner question)" holds the whole change.
 
 ## Consequences
 

@@ -18,14 +18,18 @@
  */
 import type { AsyncResult } from '../kernel/result.ts';
 import type {
+  DueRoster,
   LaunchRule,
   LtiContext,
+  LtiContextPatch,
   LtiDeployment,
   LtiLaunch,
   LtiLineItem,
   LtiPlatform,
+  LtiPlatformHealth,
   LtiScore,
   LtiUser,
+  RosterSyncEntry,
   ScoreStatus,
   ScoreWork,
 } from '../contracts/lti.ts';
@@ -53,6 +57,11 @@ export interface LtiStore {
    * active platform (null when there are several).
    */
   findPlatform(issuer: string, clientId: string | null): Promise<FoundPlatform | null>;
+  /**
+   * How the platform is doing (the managers'): people who launched since `since`, courses and their services and class
+   * lists, deep-linking requests answered since `picksSince`, line items, and the scores by status.
+   */
+  health(tenantId: string, platformId: string, since: number, picksSince: number): Promise<LtiPlatformHealth>;
 
   /* ── links ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
   user(platformId: string, sub: string): Promise<LtiUser | null>;
@@ -63,11 +72,25 @@ export interface LtiStore {
   context(platformId: string, contextId: string): Promise<LtiContext | null>;
   /** The course a class is linked to (null: none the person may read). */
   contextOfClass(tenantId: string, classId: string): Promise<LtiContext | null>;
-  /** Keep a course's link (a new one, or its services as the last launch gave them). */
-  saveContext(c: LtiContext): Promise<void>;
+  /**
+   * Serialise the launches and class-list syncs of one course until the unit of work ends (phase-5 review S1-03): the
+   * first launches into a new course make one class, and one person is enrolled once.
+   */
+  lockContext(platformId: string, contextId: string): Promise<void>;
+  /**
+   * Link a course to a class when nobody has linked it yet; the course's link as it is kept (another launch's when it won:
+   * then its class, not `c.classId`).
+   */
+  linkContext(c: LtiContext): Promise<LtiContext>;
+  /** Change only what the patch names of a course's link (never its roster log); false: no such link the caller may change. */
+  updateContext(platformId: string, contextId: string, patch: LtiContextPatch): Promise<boolean>;
+  /** Put a sync's entry first in the course's class-list log, the oldest beyond LTI_LIMITS.maxRosterLog dropped. */
+  logRoster(platformId: string, contextId: string, entry: RosterSyncEntry, at: number): Promise<void>;
 
   /* ── line items ────────────────────────────────────────────────────────────────────────────────────────────────── */
   lineItem(tenantId: string, classId: string, assignmentId: string): Promise<LtiLineItem | null>;
+  /** A class's line items, oldest first. */
+  lineItemsOfClass(tenantId: string, classId: string): Promise<readonly LtiLineItem[]>;
   /** Keep a line item (by id: new or changed). */
   saveLineItem(l: LtiLineItem): Promise<void>;
 
@@ -82,6 +105,16 @@ export interface LtiStore {
   addScores(s: readonly LtiScore[]): Promise<void>;
   /** A line item's scores, newest first. */
   scores(tenantId: string, lineItemId: string): Promise<readonly LtiScore[]>;
+  /** A class's scores, newest first. */
+  scoresOfClass(tenantId: string, classId: string): Promise<readonly LtiScore[]>;
+}
+
+export interface LtiRosterDue {
+  /**
+   * The worker's (inst.lti_roster_due): the courses whose class list follows the platform and whose last sync is older
+   * than `every` (or none), of active platforms of tenants whose switch `lti` is on, oldest first.
+   */
+  due(now: number, every: number, limit: number): Promise<readonly DueRoster[]>;
 }
 
 export interface ScoreOutcome {
@@ -98,11 +131,18 @@ export interface ScoreOutcome {
 export interface LtiScoreQueue {
   /**
    * Claim up to `limit` scores that are due (pending and due, or claimed by a stopped worker 10 minutes ago), of active
-   * platforms of tenants whose switch `lti` is on, oldest first; each try's number goes up by one.
+   * platforms of tenants whose switch `lti` is on, oldest first, at most `perPlatform` of one platform (S1-12: one
+   * platform's backlog does not fill a claim); with `platformId`, only that platform's (S1-R2-08: a platform that answers
+   * is claimed again within the run); each try's number goes up by one.
    */
-  claim(now: number, limit: number): Promise<readonly ScoreWork[]>;
+  claim(now: number, limit: number, perPlatform: number, platformId?: string | null): Promise<readonly ScoreWork[]>;
   /** What became of a claimed try; false when the claim is no longer this try's. */
   finish(id: string, attempt: number, o: ScoreOutcome): Promise<boolean>;
+  /**
+   * Put a claimed score back untried (its platform stopped answering in this run, S1-12): pending, due at `retryAt`, the
+   * try not counted; false when the claim is no longer this try's.
+   */
+  release(id: string, attempt: number, at: number, retryAt: number): Promise<boolean>;
 }
 
 /** A public key of the tool, as a JWK (RFC 7517). */

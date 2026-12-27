@@ -31,6 +31,12 @@ export const NOTIFY_KINDS = [
   // no note: only who would like to talk, and about whom)
   'wellbeing.escalated',
   'wellbeing.contact',
+  // credentials (C1-CRED, docs/adr/104, 105): a credential issued to the reader, and one of theirs revoked (with its reason)
+  'cred.issued',
+  'cred.revoked',
+  // a learning platform registered or changed (U1-LTI, docs/adr/092; phase-5 review S1-13): the tenant's other owners
+  // are told, since its launches sign people in; params { platformId, change: registered | changed }
+  'integ.lti_platform',
 ] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 /** What happened to a peer observation, the `event` of a notification of kind tdev.observation (its words choose by it). */
@@ -63,6 +69,9 @@ export const DEFAULT_CHANNELS: Readonly<Record<NotifyKind, readonly NotifyChanne
   'tdev.observation': ['email'],
   'wellbeing.escalated': ['email'],
   'wellbeing.contact': ['email'],
+  'cred.issued': ['email'],
+  'cred.revoked': ['email'],
+  'integ.lti_platform': ['email'],
 });
 
 export const NOTIFICATION_ID_PATTERN = '^nt_[A-Za-z0-9_-]{6,64}$';

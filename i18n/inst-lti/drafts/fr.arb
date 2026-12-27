@@ -1,6 +1,7 @@
 {
   "inst.lti.page.refused_title": "Ce lancement n’a pas fonctionné",
   "inst.lti.page.try_again": "Retourne sur ta plateforme d’apprentissage et ouvre à nouveau le lien. Si cela se reproduit, préviens la personne qui y a configuré Noema Academy.",
+  "inst.lti.page.storage_title": "Ouverture de Noema Academy…",
   "inst.lti.deeplink.title": "Envoi de ton choix",
   "inst.lti.deeplink.sending": "Ton choix est renvoyé à ta plateforme d’apprentissage…",
   "inst.lti.deeplink.continue": "Continuer",
@@ -31,7 +32,10 @@
   "inst.lti.launch.deep_linking_settings": "La demande de choix de contenu ne dit pas où envoyer le choix.",
   "inst.lti.launch.registrar_gone": "La personne qui a connecté cette plateforme d’apprentissage ne gère plus ici. Quelqu’un qui gère ici doit la reconnecter.",
   "inst.lti.launch.too_many_members": "Il n’y a plus de place pour d’autres membres ici.",
+  "inst.lti.launch.role_not_in_class": "Ton rôle dans ce cours (parent, observateur, concepteur de contenu ou administrateur) n’a pas de place dans la classe ici. Un parent ou un tuteur suit son enfant dans l’espace famille.",
   "inst.lti.launch.unavailable": "Noema Academy ne peut pas accepter de lancements pour le moment. Réessaie dans un instant.",
+  "inst.lti.launch.busy": "Beaucoup de personnes ouvrent Noema Academy depuis cette plateforme d’apprentissage en ce moment. Attends une minute, puis rouvre le lien.",
+  "inst.lti.launch.too_large": "La plateforme d’apprentissage a envoyé plus de données qu’un lancement ne peut en contenir.",
   "inst.lti.problem.erasing": "Cet espace est en cours d’effacement : plus rien ne peut changer.",
   "inst.lti.problem.not_a_person": "Seule une personne peut faire cela, pas un agent ni un service.",
   "inst.lti.problem.url": "Les adresses de la plateforme d’apprentissage doivent commencer par https://.",
@@ -51,5 +55,16 @@
   "inst.lti.problem.keys_unset": "LTI n’est pas encore configuré sur ce serveur (ses clés manquent).",
   "inst.lti.problem.registrar_gone": "La personne qui a connecté cette plateforme d’apprentissage ne gère plus ici : reconnecte-la.",
   "inst.lti.problem.platform_refused": "La plateforme d’apprentissage a refusé la demande.",
-  "inst.lti.problem.platform_unreachable": "La plateforme d’apprentissage ne répond pas. Réessaie plus tard."
+  "inst.lti.problem.platform_unreachable": "La plateforme d’apprentissage ne répond pas. Réessaie plus tard.",
+  "inst.lti.problem.no_key": "La clé des dossiers n’est pas définie sur le serveur : personne ne peut encore quitter la classe via le LMS. Demande à l’opérateur de la plateforme.",
+  "inst.lti.problem.plan_changed": "La liste de la classe dans le LMS a changé après ton aperçu : rien n’a été appliqué. Consulte le nouvel aperçu et applique à nouveau.",
+  "inst.lti.door.title": "Ouverture depuis ta plateforme d’apprentissage",
+  "inst.lti.door.signing": "Connexion en cours…",
+  "inst.lti.door.failed": "Ce lien de ta plateforme d’apprentissage n’a pas marché. Retourne au cours et rouvre-le.",
+  "inst.lti.from.line": "Depuis {lms} · les notes y retournent",
+  "inst.lti.from.back": "Retour à {lms}",
+  "inst.lti.from.lineAny": "Depuis ta plateforme d’apprentissage · les notes y retournent",
+  "inst.lti.from.backAny": "Retour à ta plateforme d’apprentissage",
+  "inst.lti.from.lineOnly": "Depuis {lms}",
+  "inst.lti.from.lineAnyOnly": "Depuis ta plateforme d’apprentissage"
 }

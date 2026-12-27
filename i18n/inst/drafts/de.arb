@@ -166,5 +166,18 @@
   "inst.area.enrol": "Aufnahme und Akten",
   "inst.space.group.setup": "Einrichtung",
   "inst.space.group.people": "Personen",
-  "inst.space.group.pick": "Seitengruppe"
+  "inst.space.group.pick": "Seitengruppe",
+  "inst.space.group.label": "Gruppe",
+  "inst.area.prog": "Studiengänge und Anmeldung",
+  "inst.area.lms": "Lernplattformen",
+  "inst.area.grad": "Abschluss und Leistungsnachweise",
+  "inst.area.cred": "Zertifikate und Nachweise",
+  "inst.area.qa": "Qualitätssicherung",
+  "inst.space.group.programmes": "Studiengänge & Anmeldung",
+  "inst.space.group.graduation": "Abschluss & Nachweise",
+  "inst.space.group.marks": "Noten",
+  "inst.space.group.registration": "Anmeldung",
+  "inst.space.group.degree": "Mein Abschluss",
+  "inst.views": "Ansichten",
+  "inst.space.group.quality": "Qualitätssicherung"
 }
