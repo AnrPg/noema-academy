@@ -37,19 +37,23 @@
   `OpenBadgeCredential_ldp_vc` and `OpenBadgeCredential_jwt_vc_json`, proofs `jwt` with EdDSA or ES256, binding
   `did:jwk` and `did:key`), the authorisation server's metadata at `/.well-known/oauth-authorization-server/…` with
   `pre-authorized_grant_anonymous_access_supported`.
-- cred.offer_to_wallet (the holder, or the office for them) makes an offer: a pre-authorized code (256 random bits) and a
-  six-digit transaction code, both kept only as their SHA-256, good for ten minutes; the app shows
+- cred.offer_to_wallet (the holder, or the office for them) makes an offer: a pre-authorized code (256 random bits) and
+  a six-digit transaction code (each digit uniform: a random byte of 250 or more is drawn again, review S1-24), both
+  kept only as their SHA-256, good for ten minutes; the app shows
   `openid-credential-offer://?credential_offer_uri=…/offers/<code>` as a QR code and the transaction code. The wallet
-  fetches the Credential Offer, exchanges the code (with the transaction code; five wrong ones end the offer) at the token
-  endpoint for an access token (five minutes), asks the nonce endpoint for a `c_nonce` (five minutes), and sends the
-  credential request with a `jwt` proof (`typ` openid4vci-proof+jwt, its key in `jwk` or a `did:jwk`/`did:key` kid,
-  `aud` the issuer, `iat`, the `nonce`). The credential endpoint answers `{credentials: [{credential}]}`: a copy bound to
-  the proof's key (`credentialSubject.id` its DID), its own id, the same status entry, signed again. The code and the
+  fetches the Credential Offer, exchanges the code (with the transaction code; five wrong ones end the offer) at the
+  token endpoint for an access token (five minutes), asks the nonce endpoint for a `c_nonce` (five minutes), and sends
+  the credential request with a `jwt` proof (`typ` openid4vci-proof+jwt, its key in `jwk` or a `did:jwk`/`did:key` kid,
+  `aud` the issuer, `iat`, the `nonce`). The credential endpoint answers `{credentials: [{credential}]}`: a copy bound
+  to the proof's key (`credentialSubject.id` its DID), its own id, the same status entry, signed again. The code and the
   offer are used once (database state offered → token → issued); a code is taken only at the token endpoint of the
   institution whose offer it is (a code sent to another issuer's endpoint is neither used up nor counted, review S1-16),
-  and an offer is only ever for its credential's holder (a trigger, review S1-18). The access token and the c_nonce are JWS of the
-  tenant's key (no table); `invalid_proof`, `invalid_nonce`, `invalid_token`, `invalid_grant` as the spec names them.
-  Events CredentialOfferedToWallet; cred.get_credential_offer shows where an offer stands.
+  and an offer is only ever for its credential's holder (a trigger, review S1-18). The access token and the c_nonce are
+  JWS of the tenant's key (no table); both name the issuer (`aud`) and are checked against it, so a nonce or a token of
+  one institution is no good at another's even where institutions share the deployment-wide key `*` — tenants on that
+  key are cryptographically alike, and the issuer URL in what is signed is what binds them (review S1-25);
+  `invalid_proof`, `invalid_nonce`, `invalid_token`, `invalid_grant` as the spec names them. Events
+  CredentialOfferedToWallet; cred.get_credential_offer shows where an offer stands.
 
 ### The public check
 

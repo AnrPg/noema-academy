@@ -86,11 +86,16 @@ portable to the learner's digital wallet as a standard verifiable credential tha
   meets them for a person to confirm or decline), auto (the sweep issues). cred.award_micro awards, sweeps, confirms and
   declines; each award is kept (`inst.credential_awards`: held, issued, declined, with the criteria's results) and
   emits MicroCredentialAwarded; an issued one emits CredentialIssued. One open award per learner and micro-credential.
+  An award is claimed before its credential is made: the award is written first (the database's unique open award
+  decides between two officers at once; a confirmation or a decline is written at the revision read), and only the
+  winner issues the credential and records it on the award in the same transaction; the loser's learner is skipped
+  (`already_awarded`, `award_decided`) and nothing is issued for them (phase-5 review S1-07).
   The sweep runs when the office asks (a scheduled sweep is an open question).
 
 ### Who and where
 
-- The office (or a role that manages enrolments in the unit, as ADR 101) defines, awards, issues and revokes; every
+- The office (or a role that manages enrolments in the unit, as ADR 101) defines, awards, issues and revokes; a
+  micro-credential moved to another unit needs the office of both (phase-5 review S1-15); every
   member reads the definitions; a holder, their guardian and the office read a holder's credentials (row-level security,
   TABLE_POLICIES). Words: i18n/inst-cred (`inst.cred.problem.<rule>`, `inst.cred.certificate.<word>`).
 - The tenant's switch `credentials` (setting `credentials.enabled`) governs the nine signed-in operations; the public

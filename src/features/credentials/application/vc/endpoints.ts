@@ -228,7 +228,9 @@ export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) =
   const nonce = async (tenantId: string): Promise<Response> => {
     const signer = d.signer;
     if (!signer || !(await known(tenantId))) return notFound();
+    // the nonce names its issuer: one tenant's is no good at another's, even under a shared key (phase-5 review S1-25)
     const c = await selfToken(signer, tenantId, NONCE_TYP, {
+      aud: issuerUrl(base, tenantId),
       n: base64url(d.random(16)),
       exp: Math.floor((d.now() + CL.nonceTtlMs) / 1000),
     });
@@ -266,8 +268,8 @@ export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) =
     if (p['aud'] !== issuer || typeof iat !== 'number' || Math.abs(iat * 1000 - now) > CL.proofSkewMs)
       return oauthError('invalid_proof', 'aud or iat is wrong');
     const n = p['nonce'];
-    if (typeof n !== 'string' || !(await readSelfToken(signer, tenantId, NONCE_TYP, n, now)))
-      return oauthError('invalid_nonce', 'a fresh c_nonce is needed');
+    const nc = typeof n === 'string' ? await readSelfToken(signer, tenantId, NONCE_TYP, n, now) : null;
+    if (!nc || nc['aud'] !== issuer) return oauthError('invalid_nonce', 'a fresh c_nonce is needed');
     const got = await d.transact(NOBODY, t => t.credentials.redeemOffer(String(claims['sub']), held.did, now, CL.tokenTtlMs));
     if (!got || got.tenantId !== tenantId) return json({ error: 'invalid_token' }, 401, NO_STORE);
     if (!got.configurations.includes(config as WalletConfiguration)) return oauthError('unknown_credential_configuration', 'not offered');

@@ -127,6 +127,7 @@ process.on('exit', () => {
   const { handleClassroomOperations } = await src('features/classroom/application/spaces.ts');
   const { handleFeatureSwitchOperations } = await src('features/org/application/features.ts');
   const { handleSchoolOperations } = await src('features/org/application/school.ts');
+  const { handleUnitRoleOperations } = await src('features/identity/application/unit-roles.ts');
   const { handleGraduationOperations } = await src('features/credentials/application/rules/rules.ts');
   const { handleCredentialOperations } = await src('features/credentials/application/vc/credentials.ts');
   const { credentialEndpoints } = await src('features/credentials/application/vc/endpoints.ts');
@@ -149,7 +150,15 @@ process.on('exit', () => {
   const outbox = memoryOutbox(clock);
   const store = memoryTenancy(outbox);
   const deps = { transact: store.transact, now: clock, newId };
-  const random = k => new Uint8Array(crypto.randomBytes(k));
+  // S1-24: the first draw of a transaction code's six bytes is all 255 (the top of a byte, which biases `b % 10`)
+  let biased = false;
+  const random = k => {
+    if (k === 6 && biased) {
+      biased = false;
+      return new Uint8Array(6).fill(255);
+    }
+    return new Uint8Array(crypto.randomBytes(k));
+  };
   const cipher = ephemeralCipher();
   const registry = defaultRegistry();
   const bus = createOperationBus({ registry, clock: { now: clock }, newId: () => `op${++n}` });
@@ -160,6 +169,7 @@ process.on('exit', () => {
   handleClassroomOperations(bus, deps);
   handleFeatureSwitchOperations(bus, deps);
   handleSchoolOperations(bus, { ...deps, random, dns: fixedDns() });
+  handleUnitRoleOperations(bus, deps);
   const signer = ringSigner(await ephemeralSigningKeys());
   const words = {};
   for (const loc of ['en', 'el', 'ru', 'de', 'fr'])
@@ -665,7 +675,9 @@ process.on('exit', () => {
     code(await run('cred.offer_to_wallet', { tenantId, credentialId: microCred?.id }, 'm')) === 'state.not_found',
     'another learner offers nothing of l’s',
   );
+  biased = true;
   const offer = data(await run('cred.offer_to_wallet', { tenantId, credentialId: microCred?.id }, 'l'));
+  ok(!biased && offer?.txCode !== '555555', 'S1-24: a byte of 250 or more is drawn again (each digit uniform)');
   ok(
     offer?.offerUri?.startsWith('openid-credential-offer://?credential_offer_uri=') && /^\d{6}$/.test(offer.txCode ?? ''),
     'an offer by reference and a six-digit transaction code',
@@ -766,6 +778,19 @@ process.on('exit', () => {
       .status === 401,
     'without the access token: 401',
   );
+  // S1-25: the c_nonce names its issuer; one signed with the same key for another issuer is refused
+  const noncePayload = JSON.parse(Buffer.from(String(nonceRes.json?.c_nonce).split('.')[1] ?? '', 'base64url').toString('utf8'));
+  ok(noncePayload.aud === issuerUrl, 'S1-25: a c_nonce names its issuer (aud)');
+  const { selfToken } = await src('features/credentials/application/vc/issue.ts');
+  const strayNonce = await selfToken(signer, tenantId, 'noema-c-nonce+jwt', {
+    aud: `${apiBase}/cred/v1/issuers/tn_another1`,
+    n: 'x',
+    exp: Math.floor(now / 1000) + 60,
+  });
+  ok(
+    (await credReq(proofJwt({ aud: issuerUrl, iat, nonce: strayNonce }))).json?.error === 'invalid_nonce',
+    'S1-25: a c_nonce of another issuer under the same key: invalid_nonce',
+  );
   const got = await credReq(proofJwt({ aud: issuerUrl, iat, nonce: nonceRes.json?.c_nonce }));
   const walletVc = got.json?.credentials?.[0]?.credential;
   const didJwk = `did:jwk:${b64u(Buffer.from(JSON.stringify({ kty: 'OKP', crv: 'Ed25519', x: holderJwk.x })))}`;
@@ -825,6 +850,77 @@ process.on('exit', () => {
       `S1-26: HEAD ${u.slice(apiBase.length)}: headers, no body`,
     );
   }
+
+  // S1-07: the award is claimed before its credential is issued; a lost race (another officer's award, or decision,
+  // committed in between: the store's answer false) issues nothing
+  let lose = () => false;
+  const racing = (person, work) =>
+    store.transact(person, tx =>
+      work(
+        new Proxy(tx, {
+          get: (t, k) =>
+            k === 'credentials'
+              ? { ...t.credentials, saveAward: (a, e) => (lose(a, e) ? Promise.resolve(false) : t.credentials.saveAward(a, e)) }
+              : t[k],
+        }),
+      ),
+    );
+  const busRace = createOperationBus({ registry, clock: { now: clock }, newId: () => `op${++n}` });
+  handleCredentialOperations(busRace, { ...deps, transact: racing, random, signer, printer, vc, words, apiBase, checkBase });
+  const race = (op, input) => busRace.call(op, input, who('o'));
+  const heldBy = async p => (await store.transact(p, tx => tx.credentials.mine())).length;
+  const raceMicro = data(
+    await run(
+      'cred.define_micro',
+      { ...microIn, name: 'Course done', criteria: [{ kind: 'course', courseId: course?.id }], awardMode: 'manual' },
+      's',
+    ),
+  );
+  const before = await heldBy('l');
+  lose = (a, e) => e === 0;
+  const lost = data(await race('cred.award_micro', { tenantId, microId: raceMicro?.id, action: 'award', personIds: ['l'] }));
+  ok(
+    lost?.skipped?.[0]?.rule === 'already_awarded' && (await heldBy('l')) === before,
+    'S1-07: an award lost to another officer issues no credential',
+  );
+  lose = () => false;
+  const reviewMicro = data(
+    await run(
+      'cred.define_micro',
+      { ...microIn, name: 'Course done, reviewed', criteria: [{ kind: 'course', courseId: course?.id }] },
+      's',
+    ),
+  );
+  const held = data(await run('cred.award_micro', { tenantId, microId: reviewMicro?.id, action: 'sweep' }, 'o'))?.awards?.[0];
+  lose = (a, e) => e === held?.revision;
+  const decided = data(await race('cred.award_micro', { tenantId, microId: reviewMicro?.id, action: 'confirm', awardIds: [held?.id] }));
+  ok(
+    held?.state === 'held' && decided?.skipped?.[0]?.rule === 'award_decided' && (await heldBy('l')) === before,
+    'S1-07: a confirmation lost to another decision is a skip, and issues nothing',
+  );
+  lose = () => false;
+  const won = data(await race('cred.award_micro', { tenantId, microId: raceMicro?.id, action: 'award', personIds: ['l'] }));
+  ok(
+    won?.awards?.[0]?.state === 'issued' && won.awards[0].credentialId === won.credentials?.[0]?.id && (await heldBy('l')) === before + 1,
+    'S1-07: otherwise the award is kept with its credential',
+  );
+
+  // S1-15: an officer of one unit moves no micro-credential out of another's
+  const deptX = data(await call('org.create_unit', { tenantId, parentId: root, kind: 'department', name: 'Statistics' }, 'o'))?.id;
+  const deptY = data(await call('org.create_unit', { tenantId, parentId: root, kind: 'department', name: 'Computing' }, 'o'))?.id;
+  ok(
+    code(await call('iam.assign_role', { tenantId, unitId: deptX, personId: 't', role: 'admin' }, 'o')) === 'ok',
+    'S1-15 setup: t runs Statistics',
+  );
+  const ofX = data(await run('cred.define_micro', { ...microIn, name: 'Statistics badge', unitId: deptX }, 't'));
+  const ofY = data(await run('cred.define_micro', { ...microIn, name: 'Computing badge', unitId: deptY }, 's'));
+  ok(ofX?.id && ofY?.id, 'S1-15: the office of a unit defines its own micro-credentials');
+  const moved = await run(
+    'cred.define_micro',
+    { ...microIn, name: 'Mine now', microId: ofY?.id, revision: ofY?.revision, unitId: deptX },
+    't',
+  );
+  ok(code(moved) === 'auth.forbidden', 'S1-15: moving another unit’s micro-credential into one’s own is refused (not stale)');
 
   /* 11 · events and words */
   for (const op of [

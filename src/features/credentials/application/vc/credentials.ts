@@ -168,6 +168,13 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     return err(forbidden(op));
   };
   const randomId = (prefix: string, bytes = 16): string => `${prefix}${base64url(d.random(bytes))}`;
+  /** the wallet's transaction code: each digit uniform (a byte of 250 or more is drawn again; phase-5 review S1-24) */
+  const txDigits = (): string => {
+    let out = '';
+    while (out.length < CL.txCodeLength)
+      for (const b of d.random(CL.txCodeLength)) if (b < 250 && out.length < CL.txCodeLength) out += String(b % 10);
+    return out;
+  };
 
   /** the gate: a member (else not found), the switch `credentials` on, a writer not being erased */
   const gate = async (tx: TenancyTx, ctx: CallContext, op: string, tenantId: string, write = false): Promise<Result<Tenant>> => {
@@ -587,7 +594,11 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         const was = input.microId ? (await tx.credentials.micros(input.tenantId, { ids: [input.microId] }))[0] : undefined;
         if (input.microId && !was && (input.revision ?? 0) > 0) return err(notFound('micro-credential', input.microId));
         const unitId = input.unitId ?? was?.unitId ?? null;
-        if (!(await office(tx, ctx.principal.id, input.tenantId, unitId)))
+        // the office of the unit it belongs to now, and of the unit it moves to (phase-5 review S1-15)
+        if (
+          !(await office(tx, ctx.principal.id, input.tenantId, unitId)) ||
+          (was && was.unitId !== unitId && !(await office(tx, ctx.principal.id, input.tenantId, was.unitId)))
+        )
           return notAllowed(tx, ctx, input.tenantId, op, input.microId ?? null);
         if (input.source.kind === 'roadmap' && !(input.source.roadmapId && input.source.subjects.length))
           return refuse(tx, ctx, input.tenantId, op, input.microId ?? null, 'roadmap_subjects', 'Pick the Roadmap and its subjects.');
@@ -859,10 +870,16 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
               decidedAt: hold ? null : now,
               revision: 1,
             };
-            if (!hold) a = { ...a, credentialId: (await issueTo(p, name, awardId)).id };
+            // the award is claimed first (one open award per learner and micro-credential, the database's arbiter), then
+            // its credential issued: a lost race issues nothing (phase-5 review S1-07)
             if (!(await tx.credentials.saveAward(a, 0))) {
               skipped.push({ personId: p, rule: 'already_awarded' });
               continue;
+            }
+            if (!hold) {
+              const issued: Award = { ...a, credentialId: (await issueTo(p, name, awardId)).id, revision: 2 };
+              if (!(await tx.credentials.saveAward(issued, 1))) throw new Error('an award claimed in this unit of work moved');
+              a = issued;
             }
             changed(a);
           }
@@ -892,9 +909,21 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
               decidedAt: now,
               revision: a.revision + 1,
             };
-            if (input.action === 'confirm')
-              next = { ...next, credentialId: (await issueTo(a.personId, names.get(a.personId) ?? a.personId, a.id)).id };
-            if (!(await tx.credentials.saveAward(next, a.revision))) return err(stale('award'));
+            // decided first (the revision read): another officer's decision in between is a skip, and nothing is issued
+            // (phase-5 review S1-07)
+            if (!(await tx.credentials.saveAward(next, a.revision))) {
+              skipped.push({ awardId: id, personId: a.personId, rule: 'award_decided' });
+              continue;
+            }
+            if (input.action === 'confirm') {
+              const issued: Award = {
+                ...next,
+                credentialId: (await issueTo(a.personId, names.get(a.personId) ?? a.personId, a.id)).id,
+                revision: next.revision + 1,
+              };
+              if (!(await tx.credentials.saveAward(issued, next.revision))) throw new Error('an award decided in this unit of work moved');
+              next = issued;
+            }
             changed(next);
           }
         }
@@ -1214,7 +1243,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           return refuse(tx, ctx, input.tenantId, op, c.id, 'expired', 'This credential has expired.');
         const code = base64url(d.random(32));
         const askTx = input.txCode !== false;
-        const digits = askTx ? Array.from(d.random(CL.txCodeLength), b => String(b % 10)).join('') : null;
+        const digits = askTx ? txDigits() : null;
         const configurations = [...new Set(input.configurations ?? [...WALLET_CONFIGURATIONS])];
         const o: WalletOffer = {
           id: randomId('of_'),
