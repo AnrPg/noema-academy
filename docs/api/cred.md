@@ -3294,6 +3294,11 @@ Output:
               "revision"
             ],
             "additionalProperties": false
+          },
+          "rule": {
+            "enum": [
+              "grades_unreadable"
+            ]
           }
         },
         "required": [
@@ -3701,6 +3706,11 @@ Output:
             "revision"
           ],
           "additionalProperties": false
+        },
+        "rule": {
+          "enum": [
+            "grades_unreadable"
+          ]
         }
       },
       "required": [

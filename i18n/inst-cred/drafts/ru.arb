@@ -50,6 +50,7 @@
   "inst.cred.problem.credential_unknown": "Документа с таким кодом нет.",
   "inst.cred.problem.file_unreadable": "Этот файл не похож на документ, который мы можем прочитать.",
   "inst.cred.problem.achievement_needed": "Укажи, за что сертификат: курс, программа или название с критериями.",
+  "inst.cred.problem.grades_unreadable": "Вы не видите оценки этого учащегося, поэтому его критерии нельзя проверить: обратитесь к администратору или к преподавателям его классов.",
   "inst.cred.certificate.title": "Сертификат",
   "inst.cred.certificate.title_micro": "Микросертификат",
   "inst.cred.certificate.awarded_to": "Выдан",

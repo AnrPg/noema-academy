@@ -204,6 +204,10 @@
   "@inst.cred.problem.achievement_needed": {
     "description": "Refusal: a certificate needs what it is for: a course, a programme, a micro-credential or a name and criteria."
   },
+  "inst.cred.problem.grades_unreadable": "You can’t see this learner’s grades, so their criteria can’t be weighed: ask a manager or the teachers of their classes.",
+  "@inst.cred.problem.grades_unreadable": {
+    "description": "A refusal or a skip of the micro-credential and certificate operations (phase-5 review S1-11): the caller may manage the unit but cannot read the learner's grades, so the criteria were not weighed (not 'not met'). One sentence."
+  },
   "inst.cred.certificate.title": "Certificate",
   "@inst.cred.certificate.title": {
     "description": "Printed on a certificate PDF: its big title (a course or programme certificate)."

@@ -81,7 +81,12 @@ portable to the learner's digital wallet as a standard verifiable credential tha
 - The evidence is read with the caller's rights: the gradebook entries tagged with an outcome (their mean against the
   class's mastery threshold; developing from 50 %), the approved exam diagnoses (ADR 090), the courses completed and
   their final grade. Grades are read by the gradebook's readers (ADR 045: a manager reads every grade), so the candidates
-  and the awards are the office's managers' (or a unit role that reads them).
+  and the awards are the office's managers' (or a unit role that reads them). An officer who may manage the unit but
+  does not read the learner's grades (neither the learner, their guardian, a manager, nor a teacher of each of the
+  learner's classes) is not given a verdict computed from an empty gradebook: the learner is `grades_unreadable` (a
+  candidate not weighed, an award or a certificate skipped), never "not met"; a programme's degree audit the officer may
+  not run is the same (phase-5 review S1-11). Criteria of a course completed without a minimum grade read no grade. The
+  degree audit itself (ADR 101) is run only by the learner, their guardian or a manager, who all read the grades.
 - How it is awarded (`awardMode`): manual (a person awards learners who meet the criteria), review (a sweep holds who
   meets them for a person to confirm or decline), auto (the sweep issues). cred.award_micro awards, sweeps, confirms and
   declines; each award is kept (`inst.credential_awards`: held, issued, declined, with the criteria's results) and

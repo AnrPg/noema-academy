@@ -50,6 +50,7 @@
   "inst.cred.problem.credential_unknown": "Δεν υπάρχει πιστοποιητικό με αυτόν τον κωδικό.",
   "inst.cred.problem.file_unreadable": "Αυτό το αρχείο δεν είναι πιστοποιητικό που μπορούμε να διαβάσουμε.",
   "inst.cred.problem.achievement_needed": "Πες για τι είναι το πιστοποιητικό: ένα μάθημα, ένα πρόγραμμα ή ένα όνομα με τα κριτήριά του.",
+  "inst.cred.problem.grades_unreadable": "Δεν βλέπετε τους βαθμούς αυτού του εκπαιδευόμενου, οπότε τα κριτήριά του δεν μπορούν να ελεγχθούν: ζητήστε το από έναν διαχειριστή ή από τους διδάσκοντες των τάξεών του.",
   "inst.cred.certificate.title": "Πιστοποιητικό",
   "inst.cred.certificate.title_micro": "Μικροπιστοποιητικό",
   "inst.cred.certificate.awarded_to": "Απονέμεται σε",

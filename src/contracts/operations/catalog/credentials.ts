@@ -601,6 +601,8 @@ const candidate = obj(
     results: arr(result),
     /** the award they have (held, issued, declined), if any */
     award: awardView,
+    /** not weighed: the caller does not read the learner's grades (a teacher of each of their classes, a manager) */
+    rule: oneOf(['grades_unreadable']),
   },
   ['personId', 'met', 'nearly', 'metCount', 'results'],
 );

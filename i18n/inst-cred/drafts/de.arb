@@ -50,6 +50,7 @@
   "inst.cred.problem.credential_unknown": "Es gibt keinen Nachweis mit diesem Code.",
   "inst.cred.problem.file_unreadable": "Diese Datei ist kein Nachweis, den wir lesen können.",
   "inst.cred.problem.achievement_needed": "Gib an, wofür das Zertifikat ist: ein Kurs, ein Studiengang oder ein Name mit Kriterien.",
+  "inst.cred.problem.grades_unreadable": "Sie sehen die Noten dieser lernenden Person nicht, daher lassen sich ihre Kriterien nicht prüfen: Fragen Sie eine Leitung oder die Lehrenden ihrer Klassen.",
   "inst.cred.certificate.title": "Zertifikat",
   "inst.cred.certificate.title_micro": "Micro-Credential",
   "inst.cred.certificate.awarded_to": "Verliehen an",

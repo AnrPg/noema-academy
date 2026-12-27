@@ -311,6 +311,7 @@ export const CRED_RULES = [
   'credential_unknown',
   'file_unreadable',
   'achievement_needed',
+  'grades_unreadable',
 ] as const;
 export type CredRefusal = (typeof CRED_RULES)[number];
 

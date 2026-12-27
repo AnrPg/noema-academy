@@ -922,6 +922,37 @@ process.on('exit', () => {
   );
   ok(code(moved) === 'auth.forbidden', 'S1-15: moving another unit’s micro-credential into one’s own is refused (not stale)');
 
+  // S1-11: the staff manage enrolments but read no grade of a class they do not teach: not weighed, not "not met"
+  const sCands = data(await run('cred.list_micro', { tenantId, microId: micro?.id, candidates: true }, 's'))?.candidates ?? [];
+  ok(
+    sCands.find(c => c.personId === 'l')?.rule === 'grades_unreadable' && !sCands.some(c => c.met),
+    'S1-11: candidates the office cannot weigh say so (grades_unreadable)',
+  );
+  const sAward = data(await run('cred.award_micro', { tenantId, microId: raceMicro?.id, action: 'award', personIds: ['m'] }, 's'));
+  ok(sAward?.skipped?.[0]?.rule === 'criteria_not_met', 'S1-11: a criterion of a completed course without a minimum grade reads no grade');
+  const gradeMicro = data(
+    await run(
+      'cred.define_micro',
+      {
+        ...microIn,
+        name: 'Course with a grade',
+        awardMode: 'manual',
+        criteria: [{ kind: 'outcome', outcomeId: 'lo_stats01', min: 'mastered' }],
+      },
+      's',
+    ),
+  );
+  ok(
+    data(await run('cred.award_micro', { tenantId, microId: gradeMicro?.id, action: 'award', personIds: ['l'] }, 's'))?.skipped?.[0]
+      ?.rule === 'grades_unreadable',
+    'S1-11: an award the office cannot weigh is skipped as grades_unreadable',
+  );
+  ok(
+    data(await run('cred.award_micro', { tenantId, microId: gradeMicro?.id, action: 'award', personIds: ['l'] }, 'o'))?.awards?.[0]
+      ?.state === 'issued',
+    'S1-11: a manager weighs it and awards',
+  );
+
   // S1-06: for life — a holder who has left, under a switch turned off, still takes their PDF, their signed credential and
   // a wallet offer; the office does nothing for them then
   await run('org.set_feature', { tenantId, feature: 'credentials', enabled: false }, 'o');

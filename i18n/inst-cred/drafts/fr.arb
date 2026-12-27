@@ -50,6 +50,7 @@
   "inst.cred.problem.credential_unknown": "Aucune attestation n’a ce code.",
   "inst.cred.problem.file_unreadable": "Ce fichier n’est pas une attestation que nous savons lire.",
   "inst.cred.problem.achievement_needed": "Indique pour quoi est le certificat : un cours, un programme ou un nom avec ses critères.",
+  "inst.cred.problem.grades_unreadable": "Vous ne voyez pas les notes de cet apprenant, ses critères ne peuvent donc pas être évalués : demandez à un responsable ou aux enseignants de ses classes.",
   "inst.cred.certificate.title": "Certificat",
   "inst.cred.certificate.title_micro": "Micro-certification",
   "inst.cred.certificate.awarded_to": "Décerné à",
