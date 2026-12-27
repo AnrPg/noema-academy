@@ -39,6 +39,8 @@ export interface InstTab {
   readonly href: string;
   readonly icon: string;
   readonly label: string;
+  /** a shorter name for the narrow foot bar (phase-4 review S3-15), its full name stays the accessible one */
+  readonly short?: string;
   readonly title: string;
   readonly badge?: number;
 }

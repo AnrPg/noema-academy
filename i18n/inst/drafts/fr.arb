@@ -184,5 +184,7 @@
   "inst.space.tab.news": "Annonces",
   "inst.space.tab.hours": "Horaires",
   "inst.space.tab.profile": "Profil",
-  "inst.space.group.settings": "Réglages"
+  "inst.space.group.settings": "Réglages",
+  "inst.space.tab.library": "Bibliothèque",
+  "inst.space.sec.workShort": "Travaux"
 }

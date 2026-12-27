@@ -113,7 +113,7 @@
   "inst.grades.setup.newScaleHint": "Eine Skala bleibt, wie sie ist, damit alte Noten ihre Bedeutung behalten.",
   "inst.grades.setup.scaleName": "Name",
   "inst.grades.setup.scaleKind": "Art",
-  "inst.grades.setup.kindNumeric": "Zahlen von einem Minimum bis zu einem Maximum",
+  "inst.grades.setup.kindNumeric": "Zahlen (von–bis)",
   "inst.grades.setup.kindBands": "Stufen mit Bezeichnungen",
   "inst.grades.setup.min": "Minimum",
   "inst.grades.setup.max": "Maximum",

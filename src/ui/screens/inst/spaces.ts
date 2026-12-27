@@ -62,6 +62,8 @@ export interface SectionDef {
   readonly icon: string;
   /** its name: an i18n key, or a term (docs/adr/073 §Words) */
   readonly label: { readonly key: string } | { readonly term: Term };
+  /** a shorter name for the narrow foot bar, an i18n key (phase-4 review S3-15: "Work & exams" → "Work") */
+  readonly short?: string;
   /** the screens it holds: by id … */
   readonly ids?: readonly string[];
   /** … and by area */
@@ -112,6 +114,8 @@ const teaching: SectionDef = {
     'teach.plans': { icon: 'edit', short: 'inst.space.tab.plans' },
     'catalog.home': { icon: 'book', short: 'inst.space.tab.catalog' },
     'training.home': { icon: 'target', short: 'inst.space.tab.training' },
+    // phase-4 review S3-21: a sub-tab only for staff who do not teach (they have no Teaching page and its tile)
+    'course.library': { icon: 'book', short: 'inst.space.tab.library' },
   },
 };
 const messages: SectionDef = {
@@ -191,7 +195,14 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     today(),
     classes,
     { key: 'clients', icon: 'people', label: { term: 'clients' }, areas: ['tutor'] },
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign', 'load', 'exam'], tabs: WORK_TABS },
+    {
+      key: 'work',
+      icon: 'doc',
+      label: { key: 'inst.space.sec.work' },
+      short: 'inst.space.sec.workShort',
+      areas: ['assign', 'load', 'exam'],
+      tabs: WORK_TABS,
+    },
     grades,
     teaching,
     messages,
@@ -210,7 +221,14 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     },
     { key: 'clients', icon: 'people', label: { term: 'clients' }, areas: ['tutor'] },
     classes,
-    { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.work' }, areas: ['assign', 'load', 'exam'], tabs: WORK_TABS },
+    {
+      key: 'work',
+      icon: 'doc',
+      label: { key: 'inst.space.sec.work' },
+      short: 'inst.space.sec.workShort',
+      areas: ['assign', 'load', 'exam'],
+      tabs: WORK_TABS,
+    },
     grades,
     teaching,
     messages,

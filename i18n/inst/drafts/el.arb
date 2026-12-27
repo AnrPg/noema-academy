@@ -184,5 +184,7 @@
   "inst.space.tab.news": "Ανακοινώσεις",
   "inst.space.tab.hours": "Ώρες",
   "inst.space.tab.profile": "Προφίλ",
-  "inst.space.group.settings": "Παράμετροι"
+  "inst.space.group.settings": "Παράμετροι",
+  "inst.space.tab.library": "Βιβλιοθήκη",
+  "inst.space.sec.workShort": "Εργασίες"
 }

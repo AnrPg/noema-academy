@@ -113,7 +113,7 @@
   "inst.grades.setup.newScaleHint": "Une fois créée, l’échelle ne change plus : les anciennes notes gardent leur sens.",
   "inst.grades.setup.scaleName": "Nom",
   "inst.grades.setup.scaleKind": "Type",
-  "inst.grades.setup.kindNumeric": "Nombres d’un minimum à un maximum",
+  "inst.grades.setup.kindNumeric": "Nombres (de–à)",
   "inst.grades.setup.kindBands": "Paliers avec libellés",
   "inst.grades.setup.min": "Minimum",
   "inst.grades.setup.max": "Maximum",

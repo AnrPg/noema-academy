@@ -113,7 +113,7 @@
   "inst.grades.setup.newScaleHint": "Μόλις φτιαχτεί, η κλίμακα δεν αλλάζει, ώστε οι παλιοί βαθμοί να κρατούν το νόημά τους.",
   "inst.grades.setup.scaleName": "Όνομα",
   "inst.grades.setup.scaleKind": "Είδος",
-  "inst.grades.setup.kindNumeric": "Αριθμοί από ελάχιστο έως μέγιστο",
+  "inst.grades.setup.kindNumeric": "Αριθμοί (από–έως)",
   "inst.grades.setup.kindBands": "Ζώνες με ετικέτες",
   "inst.grades.setup.min": "Ελάχιστο",
   "inst.grades.setup.max": "Μέγιστο",

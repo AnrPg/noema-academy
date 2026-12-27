@@ -184,5 +184,7 @@
   "inst.space.tab.news": "Объявления",
   "inst.space.tab.hours": "Приём",
   "inst.space.tab.profile": "Профиль",
-  "inst.space.group.settings": "Параметры"
+  "inst.space.group.settings": "Параметры",
+  "inst.space.tab.library": "Библиотека",
+  "inst.space.sec.workShort": "Задания"
 }

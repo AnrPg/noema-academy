@@ -95,9 +95,9 @@ export const P4_CSS = css`
 .ia-p4 .p4-table{container-type:inline-size;min-width:0}
 .ia-p4 .p4-table table{inline-size:100%;border-collapse:collapse}
 .ia-p4 .p4-table th,.ia-p4 .p4-table td{padding:8px 6px;border-block-end:1px solid var(--ia-line);text-align:start;vertical-align:top}
-.ia-p4 .p4-table thead th{color:var(--ia-ink2);font-weight:500;font-size:.85rem;overflow-wrap:normal;word-break:normal;hyphens:auto}
+.ia-p4 .p4-table thead th{color:var(--ia-ink2);font-weight:500;font-size:.85rem;overflow-wrap:normal;word-break:normal;hyphens:manual}
 .ia-p4 .p4-table tr.p4-sub th{padding-inline-start:18px;font-weight:400}
-.ia-p4 .p4-table tbody th[scope='row']{overflow-wrap:normal;word-break:normal;hyphens:auto;min-inline-size:9rem}
+.ia-p4 .p4-table tbody th[scope='row']{overflow-wrap:normal;word-break:normal;hyphens:manual;min-inline-size:9rem}
 @container (max-width:560px){
 .ia-p4 .p4-table thead{display:none}
 .ia-p4 .p4-table tr{display:grid;gap:2px;margin-block-end:8px;padding:10px 12px;border:1px solid var(--ia-line);border-radius:12px}

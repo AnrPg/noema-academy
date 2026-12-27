@@ -29,7 +29,7 @@ import { instScreens } from './inst-screens.ts';
 
 export const FAKE_API_URL = 'https://api.inst.test';
 export const fakeToken = (person: string): string => 'fake:' + person;
-/** how far the fake's clock moves on with each request (phase-4 review S3-28) */
+/** how far the fake's clock moves on with each request of a browser page (tests/inst_harness.js, phase-4 review S3-28) */
 export const FAKE_TICK_MS = 100;
 /** the fake's key of the secret box (32 bytes of 7, base64): a test key, never a real one */
 const FAKE_SECRETS_KEY = 'BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=';
@@ -89,12 +89,7 @@ export function fakeInstitutions(o: { readonly now?: number } = {}): FakeInstitu
     },
   );
   // the contracts agreed in the second review that this tree's server does not answer yet (inst-fake-contracts.ts)
-  // phase-4 review S3-28: the clock moves on 100 ms with every request (deterministic, as the ids are), so a gate's
-  // calls fall in the minutes a person's real calls would, never all in one rate-limit window
-  const served = agreedContracts(req => {
-    now += FAKE_TICK_MS;
-    return made.fetch(req);
-  }, store);
+  const served = agreedContracts(req => made.fetch(req), store);
   const api: Api = { ...made, fetch: served };
   const transport = (person: string, service = false): HttpOpsTransport =>
     httpOpsTransport({

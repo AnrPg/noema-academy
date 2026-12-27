@@ -452,7 +452,7 @@
   "@inst.grades.setup.scaleKind": {
     "description": "Field: numbers or bands."
   },
-  "inst.grades.setup.kindNumeric": "Numbers from a minimum to a maximum",
+  "inst.grades.setup.kindNumeric": "Numbers (min–max)",
   "@inst.grades.setup.kindNumeric": {
     "description": "Scale kind."
   },

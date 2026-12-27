@@ -739,5 +739,13 @@
   "inst.space.group.settings": "Settings",
   "@inst.space.group.settings": {
     "description": "The Organisation section’s group of its settings and webhooks."
+  },
+  "inst.space.tab.library": "Library",
+  "@inst.space.tab.library": {
+    "description": "A phone sub-tab’s short name (one word, under its icon): the school library."
+  },
+  "inst.space.sec.workShort": "Work",
+  "@inst.space.sec.workShort": {
+    "description": "The short name of the Work & exams section in the narrow phone foot bar (one word); the full name stays the accessible one."
   }
 }

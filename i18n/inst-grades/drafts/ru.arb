@@ -113,7 +113,7 @@
   "inst.grades.setup.newScaleHint": "Созданная шкала не меняется, чтобы старые оценки сохраняли смысл.",
   "inst.grades.setup.scaleName": "Название",
   "inst.grades.setup.scaleKind": "Тип",
-  "inst.grades.setup.kindNumeric": "Числа от минимума до максимума",
+  "inst.grades.setup.kindNumeric": "Числа (от–до)",
   "inst.grades.setup.kindBands": "Диапазоны с метками",
   "inst.grades.setup.min": "Минимум",
   "inst.grades.setup.max": "Максимум",

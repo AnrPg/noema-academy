@@ -41,11 +41,12 @@ async function axe(page, what) {
     );
   ok(!bad.length, `${what}: axe finds no serious or critical violation`);
 }
-const noSideways = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+// phase-4 review S3-10: the page and every control of the screen fit, and the open section is lit (tests/inst_harness.js fits)
+const noSideways = page => require('./inst_harness').fits(page);
 const shot = async (page, name) => {
   if (SHOTS) {
     fs.mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true });
+    await require('./inst_harness').shot(page, path.join(SHOTS, name + '.png'));
   }
 };
 const go = (page, hash) =>
@@ -86,6 +87,11 @@ async function visit(browser, url, fake, person, pages) {
       ok(await noSideways(page), `${what} at ${W.w} px: nothing scrolls sideways`);
       if (W.axe) await axe(page, `${what} at ${W.w} px`);
       if (W.shots && name) await shot(page, `${name}-${W.name}`);
+      // phase-4 review S3-10: a keyboard path in the area (Tab reaches the screen; Enter opens its ⋮ or tip; Escape gives the focus back)
+      if (W.axe) {
+        const kb = await require('./inst_harness').keyboardHere(page);
+        ok(!kb.length, `${what} at ${W.w} px: by keyboard, Tab, Enter, Escape` + (kb.length ? ' — ' + kb.join('; ') : ''));
+      }
     }
     await ctx.close();
   }
@@ -215,6 +221,17 @@ async function visit(browser, url, fake, person, pages) {
 
     await go(page, at(`${X.marking}/marking`));
     await ready(page, `${tag('marking')} .ex-script`);
+    // phase-4 review S3-18: the crumb above names the exam (its title), not "Exam"
+    const title = await page.$eval(`${tag('marking')} .ex-back`, el => el.textContent.trim()).catch(() => '');
+    ok(
+      !!title &&
+        (await until(
+          page,
+          t => [...document.querySelectorAll('.ns-crumbs *')].some(c => !c.children.length && c.textContent.trim() === t),
+          title,
+        )),
+      `marking: the crumbs name the exam (“${title}”)`,
+    );
     const code = await page.$eval(`${tag('marking')} .ex-script`, el => el.getAttribute('data-code'));
     await page.click(`${tag('marking')} .ex-script .ex-pts:last-child`);
     ok(

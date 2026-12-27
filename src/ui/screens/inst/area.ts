@@ -73,6 +73,8 @@ export interface AreaSpaceTab {
   /** a line icon of the frame's art */
   readonly icon: string;
   readonly label: string;
+  /** a shorter name for the narrow foot bar (phase-4 review S3-15) */
+  readonly short?: string;
   readonly title: string;
   readonly badge?: number;
 }
@@ -635,6 +637,9 @@ export class NoemaInstArea extends InstScreen {
   ): void {
     const d = this.deps,
       kind = spaceKindOf(ctx.tenant);
+    // the kind of space and its open section, for the gates' checks (phase-4 review S3-10)
+    if (kind) this.dataset['space'] = kind;
+    this.dataset['section'] = cur ? 'inst:' + cur.def.key : '';
     if (!d?.space || !kind) return;
     const reg = d.registry;
     const all = (x: SpaceSection): readonly InstScreenDef[] => (x.subs.length ? x.subs : [x.first]);
@@ -646,7 +651,15 @@ export class NoemaInstArea extends InstScreen {
       tabs: sections.map(x => {
         const label = this.sectionName(x.def, ctx.tenant);
         const n = count(all(x));
-        return { key: 'inst:' + x.def.key, href: reg.href(x.first.id), icon: x.def.icon, label, title: label, ...(n ? { badge: n } : {}) };
+        return {
+          key: 'inst:' + x.def.key,
+          href: reg.href(x.first.id),
+          icon: x.def.icon,
+          label,
+          ...(x.def.short ? { short: this.t(x.def.short) } : {}),
+          title: label,
+          ...(n ? { badge: n } : {}),
+        };
       }),
       tab: cur ? 'inst:' + cur.def.key : null,
       tenants,
