@@ -220,12 +220,24 @@ async function everyScreen(page, list, size, pics) {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
     const page = await openInst(ctx, url, { fake, person: owner, hash: '#/inst/school/structure' });
     await everyScreen(page, list, '320');
-    // the Organisation section's sub-tabs come in two groups, picked from a list
-    await go(page, '#/inst/school/calendar', 'noema-inst-area #ia-subgroup');
+    // the Organisation section's pages on a phone: one list, grouped (Setup, People …), in one row (round 2 S3-R2-11)
+    await go(page, '#/inst/school/calendar', 'noema-inst-area #ia-subpick');
     ok(await page.$eval('noema-inst-area #ia-subgroup', x => x.value === 'setup'), 'the calendar sits in the Setup group');
-    await page.selectOption('noema-inst-area #ia-subgroup', 'people');
-    ok(await seen(page, 'noema-inst-area nav.ia-sub a[href$="enrol/applications"]'), 'the People group shows its sub-tabs');
-    ok(await noSideways(page), 'the grouped sub-tabs fit at 320 px');
+    ok(
+      await page.$eval('noema-inst-area #ia-subpick', x => x.selectedOptions[0]?.parentElement?.tagName === 'OPTGROUP' && x.options.length > 6),
+      'one list holds every page of the section, by group',
+    );
+    ok(
+      await page.$eval('noema-inst-area nav.ia-subgrouped', n => {
+        const shown = [...n.children].filter(c => !c.classList.contains('ia-vh') && c.getBoundingClientRect().height > 1);
+        return shown.length === 1 && n.getBoundingClientRect().height < 64;
+      }),
+      'the pages take one row at 320 px (no links over three rows)',
+    );
+    await page.selectOption('noema-inst-area #ia-subpick', 'enrol.apps');
+    await page.waitForFunction(() => location.hash.startsWith('#/inst/enrol/applications'), null, { timeout: 10000 }).catch(() => null);
+    ok(await page.evaluate(() => location.hash.startsWith('#/inst/enrol/applications')), 'picking a page of the People group opens it');
+    ok(await noSideways(page), 'the section’s page list fits at 320 px');
     await ctx.close();
   }
 
@@ -305,6 +317,13 @@ async function everyScreen(page, list, size, pics) {
     ok(
       (await seen(page, `${B} .sb-notsure`)) && (await seen(page, `${B} .sb-copy`)),
       'under the record: ask your IT or the Noema Academy team, and Copy the record',
+    );
+    // phase-4 review round 2 S3-R2-07: asking the team is a message to its support address with the domain and the record,
+    // not the problem report
+    const ask = await page.$eval(`${B} a.sb-askteam`, a => a.getAttribute('href') ?? '').catch(() => '');
+    ok(
+      ask.startsWith('mailto:support@noema-academy.com?') && decodeURIComponent(ask).includes('learn.demo-school.example.org'),
+      'Ask the Noema Academy team writes to the support address about this domain and its record',
     );
     await page.click(`${B} .sb-skip`);
     ok(await seen(page, `${B} .sb-preview`), 'the preview is the last step');

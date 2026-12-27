@@ -177,7 +177,7 @@
   "inst.space.tab.tasks": "Devoirs",
   "inst.space.tab.exams": "Examens",
   "inst.space.tab.load": "Charge",
-  "inst.space.tab.years": "Niveaux",
+  "inst.space.tab.years": "{UnitsWord}",
   "inst.space.tab.oral": "Oral",
   "inst.space.tab.inbox": "Alertes",
   "inst.space.tab.chats": "Messages",
@@ -186,5 +186,7 @@
   "inst.space.tab.profile": "Profil",
   "inst.space.group.settings": "Réglages",
   "inst.space.tab.library": "Bibliothèque",
-  "inst.space.sec.workShort": "Travaux"
+  "inst.space.sec.workShort": "Travaux",
+  "inst.space.group.page": "Page de la rubrique",
+  "inst.state.refused": "Cette page n’est pas ouverte à ton rôle ici."
 }

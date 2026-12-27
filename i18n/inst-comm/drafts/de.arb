@@ -107,7 +107,7 @@
   "inst.comm.cancel": "Abbrechen",
   "inst.comm.more": "Mehr anzeigen",
   "inst.comm.ann.nav": "Ankündigungen",
-  "inst.comm.ann.navSub": "Hinweise an die Schule, eine Einheit, eine Klasse oder die Familien",
+  "inst.comm.ann.navSub": "Hinweise an die Schule, eine Einheit ({unitWord}), eine Klasse ({classWord}) oder die Familien",
   "inst.comm.ann.title": "Ankündigungen",
   "inst.comm.ann.view.a": "Schreiben",
   "inst.comm.ann.view.b": "Liste",

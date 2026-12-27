@@ -139,7 +139,7 @@
   "inst.exam.ui.yes": "Да",
   "inst.exam.ui.no": "Нет",
   "inst.exam.ui.of": "{n} из {of}",
-  "inst.exam.ui.aClass": "{classWord} без названия",
+  "inst.exam.ui.aClass": "Без названия ({classWord})",
   "inst.exam.ui.line.when": "{kind} · {day} · {starts}",
   "inst.exam.ui.line.noDay": "{kind} · дня пока нет",
   "inst.exam.ui.view.list.list": "Список",

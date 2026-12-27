@@ -31,12 +31,13 @@
  */
 import { css, html, nothing, type CSSResult, type ReactiveController, type TemplateResult } from 'lit';
 import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
-import type { I18n } from '../../../ports/i18n.ts';
+import type { I18n, MessageParams } from '../../../ports/i18n.ts';
 import { icon } from '../../kit/icons.ts';
 import { NoemaScreen } from '../screen.ts';
 import type { InstContext, InstPeople } from './registry.ts';
 import type { Role } from '../../../contracts/tenancy.ts';
 import { termWord } from './spaces.ts';
+import { initialCap, undouble } from './words.ts';
 
 const ADOPTED = new WeakMap<Document, Set<string>>();
 
@@ -79,8 +80,28 @@ export const instLoading = (t: I18n['t']): TemplateResult =>
     <span class="ia-spin" aria-hidden="true"></span>${t('inst.state.loading')}
   </div>`;
 
-export const instError = (i18n: I18n, e: unknown, retry?: () => void): TemplateResult =>
-  html`<div class="ia-state ia-error" role="alert">
+/** a refusal of the person's role (auth.forbidden, auth.missing_scope): asking again cannot help (S3-R2-12) */
+const refused = (e: unknown): boolean => {
+  const code = typeof e === 'object' && e !== null ? (e as { code?: unknown }).code : undefined;
+  return code === 'auth.forbidden' || code === 'auth.missing_scope';
+};
+
+/**
+ * A part that could not be read, with Try again. A refusal of the person's role says the page is not for them, with
+ * the way back to the start of the space and no Try again (phase-4 review round 2 S3-R2-12); a refusal whose reason
+ * has its own words keeps them.
+ */
+export const instError = (i18n: I18n, e: unknown, retry?: () => void): TemplateResult => {
+  if (refused(e)) {
+    const said = errorText(i18n, e);
+    const own = said !== i18n.t('inst.err.auth.forbidden') && said !== i18n.t('inst.err.other') ? said : '';
+    return html`<div class="ia-state ia-error ia-refused" role="alert">
+      <span class="ia-ico" aria-hidden="true">${icon('lock')}</span>
+      <p>${own || i18n.t('inst.state.refused')}</p>
+      <a class="ia-btn" href="#/inst">${icon('back')}<span>${i18n.t('inst.state.home')}</span></a>
+    </div>`;
+  }
+  return html`<div class="ia-state ia-error" role="alert">
     <span class="ia-ico" aria-hidden="true">${icon('alert')}</span>
     <p>${errorText(i18n, e)}</p>
     ${
@@ -91,6 +112,7 @@ export const instError = (i18n: I18n, e: unknown, retry?: () => void): TemplateR
         : nothing
     }
   </div>`;
+};
 
 export const instEmpty = (text: string, action?: { readonly label: string; readonly run: () => void }): TemplateResult =>
   html`<div class="ia-state ia-empty">
@@ -124,6 +146,20 @@ export class InstScreen extends NoemaScreen {
   /** the screen's I18n, for its helpers (InstCommand) */
   get words(): I18n {
     return this.i18n;
+  }
+
+  #named: { ctx: InstContext | null; locale: string; words: Record<string, string> } | null = null;
+
+  /**
+   * A message with the institution's own words at hand (phase-4 review round 2 S3-R2-09): every message may name
+   * {classWord}, {ClassesWord}, {unitsWord} … without each screen passing them; a bracket that only repeats its noun
+   * ("Einheit (Einheit)") goes (S3-R2-10).
+   */
+  protected override t(key: string, params?: MessageParams): string {
+    const locale = this.i18n.locale();
+    if (this.#named?.ctx !== this.ctx || this.#named.locale !== locale)
+      this.#named = { ctx: this.ctx, locale, words: this.ctx ? instWords(this.i18n, this.ctx) : {} };
+    return undouble(super.t(key, { ...this.#named.words, ...params }));
   }
 }
 
@@ -719,6 +755,17 @@ export const peopleSelect = (
  * An ⓘ button that shows a detail below the words it follows (the owner's rule: succinct text, details in ⓘ): a press
  * shows or hides it (aria-expanded), Escape hides it. `t`: the screen's translator (its label, inst.tip).
  */
+/**
+ * A day's head in a seven-day grid (rooms, office hours, the week's load): "Mon 1" on screen, so seven columns stay one
+ * line each; the whole date ("Mon, 1 Feb") for screen readers, the month being in the week's title (phase-4 review round 2
+ * S3-R2-14). `day` is YYYY-MM-DD.
+ */
+export const instDayHead = (i18n: I18n, day: string): TemplateResult => {
+  const at = day + 'T12:00:00Z';
+  return html`<span aria-hidden="true">${i18n.format.date(at, { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}</span
+    ><span class="ia-vh">${i18n.format.date(at, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}</span>`;
+};
+
 export const instTip = (t: (k: string) => string, text: string | TemplateResult): TemplateResult => {
   const flip = (b: HTMLElement, open?: boolean): void => {
     const box = b.nextElementSibling as HTMLElement | null;
@@ -844,10 +891,13 @@ export function instWord(
   return !inSentence || /^de\b/.test(loc) ? w : w.toLocaleLowerCase(loc);
 }
 
-/** the words a message of the areas may name, each as it stands inside a sentence */
+/**
+ * the words a message of the areas may name, each as it stands inside a sentence ({classWord}), and capitalised for the
+ * start of a sentence or a label ({ClassWord}: phase-4 review round 2 S3-R2-09, S3-R2-10)
+ */
 export function instWords(i18n: I18n, ctx: Pick<InstContext, 'tenant' | 'term'> | null | undefined): Record<string, string> {
   const w = (term: string): string => instWord(i18n, ctx, term, true);
-  return {
+  const words: Record<string, string> = {
     classWord: w('class'),
     classesWord: w('classes'),
     unitWord: w('unit'),
@@ -859,6 +909,9 @@ export function instWords(i18n: I18n, ctx: Pick<InstContext, 'tenant' | 'term'> 
     courseWord: w('class'),
     programmeWord: w('unit'),
   };
+  const loc = i18n.locale();
+  for (const [k, v] of Object.entries(words)) words[initialCap(k, 'en')] = initialCap(v, loc);
+  return words;
 }
 
 /** a view of a screen (its key is the address's ?view=) or an item of a choice row */
@@ -969,7 +1022,7 @@ export function problemText(i18n: I18n, e: unknown, prefixes: readonly string[],
       string,
       string | number
     >;
-    for (const pre of prefixes) if (i18n.has(pre + rule)) return i18n.t(pre + rule, { ...params, ...own, ...params });
+    for (const pre of prefixes) if (i18n.has(pre + rule)) return undouble(i18n.t(pre + rule, { ...params, ...own, ...params }));
   }
   return errorText(i18n, e);
 }

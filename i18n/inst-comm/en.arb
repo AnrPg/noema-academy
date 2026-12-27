@@ -428,7 +428,7 @@
   "@inst.comm.ann.nav": {
     "description": "Nav entry and sub-tab of the Messages section: announcements of the school."
   },
-  "inst.comm.ann.navSub": "Notices to the school, a unit, a class or the families",
+  "inst.comm.ann.navSub": "Notices to the school, a {unitWord}, a {classWord} or the families",
   "@inst.comm.ann.navSub": {
     "description": "One line under the nav entry."
   },

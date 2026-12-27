@@ -7,6 +7,8 @@
  * Phase-4 review: S3-19, the logo can be a picture uploaded here (platform.upload_logo, sent straight to the file store as
  * a submission's part is) beside its web address; S3-03, under the record: send it to the school's IT (Copy) or ask the
  * Noema Academy team (the app's "Report a problem" form).
+ * Phase-4 review round 2 S3-R2-07: asking the team is a message to its support address (config.js supportEmail), with
+ * the domain and the record already in it — not the problem report, which may take a picture of the page.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
@@ -137,6 +139,15 @@ export class SchoolBrand extends SchoolScreen {
     </div>`;
   }
 
+  /** a message to the team's support address about this domain and its record (S3-R2-07) */
+  #askTeam(domain: string, record: string): string {
+    const cfg = (globalThis as { NOEMA_CONFIG?: { supportEmail?: unknown } }).NOEMA_CONFIG;
+    const to = typeof cfg?.supportEmail === 'string' && cfg.supportEmail.includes('@') ? cfg.supportEmail : 'support@noema-academy.com';
+    const subject = this.t('inst.school.brand.askSubject', { domain });
+    const body = this.t('inst.school.brand.askBody', { domain, record, school: this.ctx?.tenant.name ?? '' });
+    return `mailto:${encodeURIComponent(to).replace('%40', '@')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
   async #copy(c: InstContext, text: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(text);
@@ -250,19 +261,12 @@ export class SchoolBrand extends SchoolScreen {
                         >
                           ${icon('copy')}<span>${this.t('inst.school.brand.copyRecord')}</span>
                         </button>
-                        ${
-                          document.getElementById('ns-report')
-                            ? html`<button
-                                type="button"
-                                class="ia-btn sb-askteam"
-                                @click=${() => {
-                                  document.getElementById('ns-report')?.click();
-                                }}
-                              >
-                                ${icon('chat')}<span>${this.t('inst.school.brand.askTeam')}</span>
-                              </button>`
-                            : nothing
-                        }
+                        <a
+                          class="ia-btn sb-askteam"
+                          href=${this.#askTeam(b.domain ?? '', `${b.record.type} ${b.record.name} ${b.record.value}`)}
+                        >
+                          ${icon('chat')}<span>${this.t('inst.school.brand.askTeam')}</span>
+                        </a>
                       </div>`
               }
             </div>`

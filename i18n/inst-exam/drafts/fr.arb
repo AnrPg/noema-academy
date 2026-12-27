@@ -139,7 +139,7 @@
   "inst.exam.ui.yes": "Oui",
   "inst.exam.ui.no": "Non",
   "inst.exam.ui.of": "{n} sur {of}",
-  "inst.exam.ui.aClass": "{classWord} sans nom",
+  "inst.exam.ui.aClass": "Sans nom ({classWord})",
   "inst.exam.ui.line.when": "{kind} · {day} · {starts}",
   "inst.exam.ui.line.noDay": "{kind} · pas encore de jour",
   "inst.exam.ui.view.list.list": "Liste",

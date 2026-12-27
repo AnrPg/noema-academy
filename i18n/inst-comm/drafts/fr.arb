@@ -107,7 +107,7 @@
   "inst.comm.cancel": "Annuler",
   "inst.comm.more": "Afficher plus",
   "inst.comm.ann.nav": "Annonces",
-  "inst.comm.ann.navSub": "Avis à l’école, une unité, une classe ou aux familles",
+  "inst.comm.ann.navSub": "Avis à l’école, à une unité ({unitWord}), à une classe ({classWord}) ou aux familles",
   "inst.comm.ann.title": "Annonces",
   "inst.comm.ann.view.a": "Écrire",
   "inst.comm.ann.view.b": "Liste",

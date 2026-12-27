@@ -10,13 +10,21 @@ import { httpOpsTransport } from '../adapters/http-ops/transport.ts';
 import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { systemClock } from '../adapters/browser/clock.ts';
 import { provideServices, type UiServices } from '../ui/core/services.ts';
-import { defineInst, type InstArea, type InstAreaDeps, type InstElements, type NoemaInstArea } from '../ui/screens/inst/index.ts';
+import {
+  defineInst,
+  instWords,
+  type InstArea,
+  type InstAreaDeps,
+  type InstElements,
+  type NoemaInstArea,
+} from '../ui/screens/inst/index.ts';
 import type { InstChrome, InstPageDeps, InstPiece, InstSpaceInfo } from './inst-door.ts';
 import { instScreens } from './inst-screens.ts';
 import { ROLES, type Role } from '../contracts/tenancy.ts';
 import { spaceKindOf, spaceSections, termWord } from '../ui/screens/inst/spaces.ts';
 import { NoemaInstWhere, type WhereSpace } from '../ui/screens/inst/where.ts';
 import type { InstTenant } from '../ui/screens/inst/registry.ts';
+import { undouble } from '../ui/screens/inst/words.ts';
 
 export interface InstRootOptions {
   readonly win?: Window;
@@ -146,7 +154,11 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       if (want && area.tenant && area.tenant.id !== want) void area.switchTo(want);
       area.hash = hash;
       host.replaceChildren(area);
-      const T = (k: string): string => services.i18n.t(k);
+      // the crumbs name a screen in the institution's own words ("Load across a Homeroom": round 2 S3-R2-09)
+      const here = area;
+      const tenant = here.tenant;
+      const named = instWords(services.i18n, tenant ? { tenant, term: (w: string) => here.term(w, tenant) } : null);
+      const T = (k: string): string => undouble(services.i18n.t(k, named));
       const m = registry.match(hash);
       // the space's name leads the top bar (the switcher, docs/adr/073): the crumbs start at the screen's section
       const crumbs: { label: string; href?: string }[] = [{ label: T('inst.space.sec.today'), href: '#/inst' }];

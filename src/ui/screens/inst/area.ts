@@ -19,7 +19,7 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from 'li
 import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
 import { ROLES, type Role } from '../../../contracts/tenancy.ts';
 import { icon } from '../../kit/icons.ts';
-import { adoptInstCss, errorText, instEmpty, instError, instLoading, instPeople, INST_CSS, InstScreen } from './kit.ts';
+import { adoptInstCss, errorText, instEmpty, instError, instLoading, instPeople, instWords, INST_CSS, InstScreen } from './kit.ts';
 import {
   groupOf,
   sectionOf,
@@ -255,6 +255,11 @@ const AREA_CSS = css`
       inset-inline-end: 4px;
     }
   }
+  /* the frame's still landscape stays out of the area's work screens: it showed through under the tables, the cards and
+     the notes of the reports, Learning and the calendar (phase-4 review round 2 S3-R2-16) */
+  body:has(noema-inst-area) .ns-land {
+    display: none;
+  }
   .ia-area nav.ia-subgrouped {
     display: flex;
     flex-wrap: wrap;
@@ -275,6 +280,19 @@ const AREA_CSS = css`
     color: var(--ink, #1f2330);
     font: inherit;
     font-size: 0.9rem;
+  }
+  .ia-area select.ia-subpick {
+    display: none;
+  }
+  @media (max-width: 759px) {
+    .ia-area nav.ia-subgrouped > select.ia-subgroup:not(.ia-subpick),
+    .ia-area nav.ia-subgrouped > ul {
+      display: none;
+    }
+    .ia-area nav.ia-subgrouped > select.ia-subpick {
+      display: block;
+      flex: 1 1 100%;
+    }
   }
   .ia-area nav.ia-sub a[aria-current='page'] {
     background: var(--acc-soft, #efebff);
@@ -1102,18 +1120,49 @@ export class NoemaInstArea extends InstScreen {
               .map(g => html`<option value=${g.key} ?selected=${g === groupAt}>${this.t(g.label)}</option>`)}
           </select>`
       : nothing;
+    // the sub-tabs' names in the institution's own words ("Homerooms", phase-4 review round 2 S3-R2-09)
+    const named = instWords(this.i18n, ctx);
+    // phase-4 review round 2 S3-R2-11: a phone has one picker of every page of the section, in its groups (one row), in
+    // place of the group's picker and its links (three rows at 390 px)
+    const pagePick = groups
+      ? html`<label class="ia-vh" for="ia-subpick">${this.t('inst.space.group.page')}</label
+          ><select
+            id="ia-subpick"
+            class="ia-subgroup ia-subpick"
+            @change=${(e: Event) => {
+              const to = cur.subs.find(x => x.id === (e.target as HTMLSelectElement).value);
+              if (to) ctx.go(reg.href(to.id));
+            }}
+          >
+            ${groups
+              .filter(g => cur.subs.some(x => groupOf(groups, x.id) === g))
+              .map(
+                g =>
+                  html`<optgroup label=${this.t(g.label)}>
+                    ${cur.subs
+                      .filter(x => groupOf(groups, x.id) === g)
+                      .map(
+                        e =>
+                          html`<option value=${e.id} ?selected=${e === subAt}>
+                            ${this.t(e.nav?.tab ?? e.nav?.label ?? e.title, named)}
+                          </option>`,
+                      )}
+                  </optgroup>`,
+              )}
+          </select>`
+      : nothing;
     const sub =
       cur && cur.subs.length > 1
         ? html`<nav
             class=${'ia-sub' + (groups ? ' ia-subgrouped' : '') + (cur.def.tabs && cur.subs.every(e => cur.def.tabs?.[e.id]) ? ' ia-subtabs' : '')}
             aria-label=${this.sectionName(cur.def, tenant)}
           >
-            ${groupPick}
+            ${groupPick}${pagePick}
             <ul>
               ${shown.map(e => {
                 const tab = cur.def.tabs?.[e.id];
-                const full = this.t(e.nav?.tab ?? e.nav?.label ?? e.title);
-                const short = tab?.short ? this.t(tab.short) : '';
+                const full = this.t(e.nav?.tab ?? e.nav?.label ?? e.title, named);
+                const short = tab?.short ? this.t(tab.short, named) : '';
                 // a phone: the icon over the short name; the full name stays the link's name (S3R3-13). A short name that
                 // is not a word of the full one («Практика» for «Тренировка») is said too: what is seen is in the name
                 // (WCAG 2.5.3 Label in Name)
