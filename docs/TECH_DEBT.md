@@ -18,6 +18,7 @@ what to think about first, and status. Newest at the top.
 | TD-15 | Online payment vendors (adapters) behind the payments port | ⏸ waits for a vendor subscription | 2026-12-22 |
 | TD-16 | Pedagogy catalogue: the term summaries in ru, de and fr read by a native reviewer | 📋 known gap | 2026-12-24 |
 | TD-17 | The language domain's module-level singletons (the progress hook, the words, the clock) | 📋 open | 2026-12-24 |
+| TD-18 | Institutions (phases 2–6): the new UI strings in el, ru, de and fr read by native speakers | ⏸ postponed by the owner | 2026-12-27 |
 
 ---
 
@@ -294,3 +295,12 @@ set — the progress hook (`lang-learner.ts setProgressHook`), the words (`lang-
 (`src/composition/langcore-api.ts`), but stay hidden global state: one runtime per realm, tests reset the hook. To close:
 pass them through the runtime (a `ProgressHook`, the texts and the clock as parameters of the functions that use them, or a
 runtime object made by the factory) once P2's screens no longer call the module's functions directly.
+
+### TD-18 · Institutions: the new UI strings read by native speakers — ⏸ postponed by the owner (2026-12-27)
+The screens of the institutions plan (phases 2 to 6: the staff workspace, the school, its learners and families) brought
+UI strings in en, el, ru, de and fr through the usual catalogues (`i18n/inst/en.arb` and `i18n/inst/drafts/*.arb`). The el, ru, de
+and fr texts are AI drafts, checked by the gates for completeness (same keys, no English left except words that are the
+same in a language, such as French «Classes» or German «Organisation»), but nobody fluent has read them. The owner chose
+on 2026-12-27 to skip that reading for now. To close: a fluent reader per language reads the institutions' strings in the
+running app (the persona demo), fixes wording, register and the institution-kind terms (`inst.term.*`), and the gates
+`i18n`, `i18n_runtime` and the `inst_*` suites stay green.

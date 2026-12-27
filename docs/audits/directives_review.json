@@ -500,6 +500,7 @@
   "LANGUAGES:86a7d43f": "owner OK 2026-12-24 23:35 UTC: approves every change needed to finish the language port (P2)",
   "LANGUAGES:89ea856e": "owner OK 2026-12-24 23:35 UTC: approves every change needed to finish the language port (P2)",
   "LANGUAGES:9d3836e9": "owner OK 2026-12-24 23:35 UTC: approves every change needed to finish the language port (P2)",
-  "LANGUAGES:d7307c6f": "owner OK 2026-12-24 23:35 UTC: approves every change needed to finish the language port (P2)"
+  "LANGUAGES:d7307c6f": "owner OK 2026-12-24 23:35 UTC: approves every change needed to finish the language port (P2)",
+  "API_SERVER:eeac8d33": "owner OK 2026-12-27 15:34 UTC: the NOEMA_SIGNING_KEYS row also names the certificates and verifiable credentials it signs (phase 5, docs/adr/104, 105)"
  }
 }
