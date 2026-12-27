@@ -107,6 +107,13 @@
   record, not part of the learner's export (as ADR 091's reviews of warnings); the statements are in the LRS of the school,
   which is its own controller's.
 - Switches per tenant: `lrs` and `wellbeing_alerts` (the latter also needs `school`: the roles are the units').
+- Webhooks (ADR 034) are default-deny since phase 4's review (S1-02): an event leaves the tenant only when a reviewer has
+  marked its catalogue entry `webhook: true` (src/contracts/events/catalog.json), never one of the agents' context C16 (the
+  wellbeing alerts, their review and routing, early warnings) nor one that names a learner or a child with their needs,
+  presence, answers or marks (`WEBHOOK_NEVER` in src/contracts/webhooks.ts: AccommodationApplied, AbsenceExcused,
+  ChildSignedIn and the children's cards, AppealFiled, live answers, criterion marks, orals, approved diagnoses, course
+  evaluations, conversation reads, office-hour bookings, student records, a learner's what-if); a test fails when a marked
+  event breaks these rules.
 
 ## Consequences
 

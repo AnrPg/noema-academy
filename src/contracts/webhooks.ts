@@ -6,6 +6,8 @@
  *
  *  · Only events that carry ids only and are not about a learner's learning can leave (WEBHOOK_EVENTS): what a tenant
  *    sees of a learner's learning goes through a share contract (ADR 024), never through a webhook.
+ *  · Default-deny (phase-4 review S1-02): an event leaves only when a reviewer marked its catalogue entry `webhook: true`;
+ *    a new event never does until then. The contexts and kinds below are never marked (webhooks.test.ts checks it).
  *  · The body is Standard Webhooks' `{ type, timestamp, data }`, with the CloudEvent as data; `webhook-id` is the event's
  *    id, so a replay is recognisable as the same message.
  */
@@ -14,12 +16,14 @@ import { EVENT_CATALOG } from './events/cloudevents.ts';
 export const WEBHOOK_ID_PATTERN = '^wh_[A-Za-z0-9_-]{6,64}$';
 export const WEBHOOK_DELIVERY_ID_PATTERN = '^wd_[A-Za-z0-9_-]{6,80}$';
 /** contexts of a learner's learning (C13 learning log, C14 evidence, C15 the learner's model), of a person's rights
- *  (C21: consent records, erasure and export requests, which name the person exercising them), and of a teacher's own
- *  practice (C18 teacher development: rehearsals, runs, diagnoses, theirs alone, docs/adr/062, 063): never by webhook;
- *  a manager would learn when, how often and how far a named teacher practised (phase-3 review S1-04) */
-const CLOSED_CONTEXTS = new Set(['C13', 'C14', 'C15', 'C18', 'C21']);
-/** a person's own business */
-const PERSONAL = new Set([
+ *  (C21: consent records, erasure and export requests, which name the person exercising them), of a teacher's own
+ *  practice (C18 teacher development: rehearsals, runs, diagnoses, theirs alone, docs/adr/062, 063: a manager would learn
+ *  when, how often and how far a named teacher practised, phase-3 review S1-04) and of the agents (C16: wellbeing alerts
+ *  and their history, early warnings, proposals; docs/adr/091, 097, phase-4 review S1-02): never by webhook */
+export const WEBHOOK_CLOSED_CONTEXTS: ReadonlySet<string> = new Set(['C13', 'C14', 'C15', 'C16', 'C18', 'C21']);
+/** events of open contexts that never leave: a person's own business, and what names a learner or a child with their needs,
+ *  their presence, their answers or their marks (phase-4 review S1-02) */
+export const WEBHOOK_NEVER: ReadonlySet<string> = new Set([
   'NotificationPreferencesSet',
   'NotificationsRead',
   'NotificationDispatched',
@@ -27,10 +31,29 @@ const PERSONAL = new Set([
   'PushUnsubscribed',
   // a teacher's prediction for their class is theirs alone (docs/adr/064); the class names its teachers (S1-04)
   'ClassPredictionRecorded',
+  // the learners an exam's accommodations apply to (special needs, GDPR art. 9); an excused absence (often medical)
+  'AccommodationApplied',
+  'AbsenceExcused',
+  // a child's sign-in and their picture cards
+  'ChildSignedIn',
+  'ChildCredentialsIssued',
+  'ChildCredentialReset',
+  // a learner's appeal, their answers, marks and diagnosis, their oral, their anonymous evaluation
+  'AppealFiled',
+  'LiveAnswerSubmitted',
+  'CriterionMarked',
+  'OralStarted',
+  'ExamDiagnosisApproved',
+  'EvaluationSubmitted',
+  // who read a conversation, who booked an office hour, a learner's record changed, a learner's own what-if
+  'ConversationRead',
+  'SlotBooked',
+  'StudentRecordUpdated',
+  'WhatIfScenarioSaved',
 ]);
-/** The names of the events a webhook may subscribe to. */
+/** The names of the events a webhook may subscribe to: those a reviewer marked (`webhook: true`). */
 export const WEBHOOK_EVENTS: readonly string[] = Object.freeze(
-  EVENT_CATALOG.filter(e => e.privacy === 'ids_only' && !CLOSED_CONTEXTS.has(e.context) && !PERSONAL.has(e.name))
+  EVENT_CATALOG.filter(e => e.webhook === true)
     .map(e => e.name)
     .sort(),
 );

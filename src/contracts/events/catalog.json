@@ -1,5 +1,5 @@
 {
-  "$comment": "The catalogue of the events of the institutions architecture (contracts catalogue §2, 245 events): name, CloudEvents type, producing context, the operations that emit it (or process: a saga, a scheduler or an agent), feature codes, privacy class and the JSON Schema of its data. An event not built yet has a stub schema (an open object) until its task gives it one (docs/adr/013). Checked by src/contracts/events/events.test.ts.",
+  "$comment": "The catalogue of the events of the institutions architecture (contracts catalogue §2, 245 events): name, CloudEvents type, producing context, the operations that emit it (or process: a saga, a scheduler or an agent), feature codes, privacy class and the JSON Schema of its data. An event not built yet has a stub schema (an open object) until its task gives it one (docs/adr/013). Checked by src/contracts/events/events.test.ts. An event may leave the tenant by webhook only when its entry says \"webhook\": true, set by a reviewer (default: never; phase-4 review S1-02; src/contracts/webhooks.ts).",
   "version": 1,
   "events": [
     {
@@ -82,6 +82,7 @@
       "process": false,
       "codes": ["Θ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -94,6 +95,7 @@
       "process": false,
       "codes": ["Θ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -118,6 +120,7 @@
       "process": false,
       "codes": ["ΣΤ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -130,6 +133,7 @@
       "process": false,
       "codes": ["ΣΤ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -142,6 +146,7 @@
       "process": false,
       "codes": ["Β6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -154,6 +159,7 @@
       "process": false,
       "codes": ["Β6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -166,6 +172,7 @@
       "process": false,
       "codes": ["ΣΤ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -178,6 +185,7 @@
       "process": false,
       "codes": ["ΣΤ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -190,6 +198,7 @@
       "process": false,
       "codes": ["Ε1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -202,6 +211,7 @@
       "process": false,
       "codes": ["Ε1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -214,6 +224,7 @@
       "process": false,
       "codes": ["Ε2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -226,6 +237,7 @@
       "process": false,
       "codes": ["Ε2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -238,6 +250,7 @@
       "process": false,
       "codes": ["Γ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -262,6 +275,7 @@
       "process": false,
       "codes": ["Γ7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -274,6 +288,7 @@
       "process": false,
       "codes": ["ΣΤ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -286,6 +301,7 @@
       "process": false,
       "codes": ["ΣΤ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -298,6 +314,7 @@
       "process": true,
       "codes": ["ΣΤ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -310,6 +327,7 @@
       "process": false,
       "codes": ["Ι2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -322,6 +340,7 @@
       "process": false,
       "codes": ["Ι2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -334,6 +353,7 @@
       "process": false,
       "codes": ["Α7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -346,6 +366,7 @@
       "process": false,
       "codes": ["Λ4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -381,6 +402,7 @@
       "process": false,
       "codes": ["Λ4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -403,6 +425,7 @@
       "process": false,
       "codes": ["Α6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -415,6 +438,7 @@
       "process": false,
       "codes": ["Ι3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -427,6 +451,7 @@
       "process": false,
       "codes": ["Γ7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -523,6 +548,7 @@
       "process": false,
       "codes": ["Γ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -547,6 +573,7 @@
       "process": false,
       "codes": ["Γ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -559,6 +586,7 @@
       "process": false,
       "codes": ["Γ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -571,6 +599,7 @@
       "process": false,
       "codes": ["Ι1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -583,6 +612,7 @@
       "process": false,
       "codes": ["Ι1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -635,6 +665,7 @@
       "process": false,
       "codes": ["Β7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -647,6 +678,7 @@
       "process": false,
       "codes": ["Γ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -659,6 +691,7 @@
       "process": false,
       "codes": ["Γ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -671,6 +704,7 @@
       "process": false,
       "codes": ["ΣΤ7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -683,6 +717,7 @@
       "process": false,
       "codes": ["Γ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -695,6 +730,7 @@
       "process": false,
       "codes": ["Γ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -707,6 +743,7 @@
       "process": false,
       "codes": ["Β7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -719,6 +756,7 @@
       "process": false,
       "codes": ["Β7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -731,6 +769,7 @@
       "process": true,
       "codes": ["Ξ29"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -756,6 +795,7 @@
       "process": false,
       "codes": ["Β7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -768,6 +808,7 @@
       "process": false,
       "codes": ["Β7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -780,6 +821,7 @@
       "process": false,
       "codes": ["ΣΤ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -792,6 +834,7 @@
       "process": false,
       "codes": ["ΣΤ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -804,6 +847,7 @@
       "process": false,
       "codes": ["Β7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -816,6 +860,7 @@
       "process": false,
       "codes": ["Γ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -953,6 +998,7 @@
       "process": false,
       "codes": ["Δ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -987,6 +1033,7 @@
       "process": true,
       "codes": ["Δ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -999,6 +1046,7 @@
       "process": true,
       "codes": ["Δ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1011,6 +1059,7 @@
       "process": false,
       "codes": ["Τ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1023,6 +1072,7 @@
       "process": false,
       "codes": ["Γ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1047,6 +1097,7 @@
       "process": false,
       "codes": ["Δ7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1094,6 +1145,7 @@
       "process": false,
       "codes": ["Η5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1106,6 +1158,7 @@
       "process": false,
       "codes": ["Η7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1118,6 +1171,7 @@
       "process": false,
       "codes": ["Η1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1142,6 +1196,7 @@
       "process": false,
       "codes": ["Κ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1166,6 +1221,7 @@
       "process": false,
       "codes": ["ΣΤ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1215,6 +1271,7 @@
       "process": true,
       "codes": ["Ξ27"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1227,6 +1284,7 @@
       "process": false,
       "codes": ["Ξ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1239,6 +1297,7 @@
       "process": false,
       "codes": ["Α7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1276,6 +1335,7 @@
       "process": false,
       "codes": ["Δ4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1288,6 +1348,7 @@
       "process": false,
       "codes": ["Β7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1300,6 +1361,7 @@
       "process": false,
       "codes": ["Β8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1312,6 +1374,7 @@
       "process": false,
       "codes": ["Β8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1324,6 +1387,7 @@
       "process": false,
       "codes": ["Β7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1336,6 +1400,7 @@
       "process": true,
       "codes": ["Β8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1348,6 +1413,7 @@
       "process": false,
       "codes": ["Β8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1360,6 +1426,7 @@
       "process": false,
       "codes": ["Β8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1372,6 +1439,7 @@
       "process": false,
       "codes": ["Β8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1432,6 +1500,7 @@
       "process": false,
       "codes": ["Κ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1444,6 +1513,7 @@
       "process": false,
       "codes": ["Κ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1456,6 +1526,7 @@
       "process": false,
       "codes": ["Κ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1468,6 +1539,7 @@
       "process": false,
       "codes": ["Κ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1504,6 +1576,7 @@
       "process": true,
       "codes": ["Κ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1516,6 +1589,7 @@
       "process": false,
       "codes": ["Ε3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1528,6 +1602,7 @@
       "process": true,
       "codes": ["Ε6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1552,6 +1627,7 @@
       "process": false,
       "codes": ["Flags"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1564,6 +1640,7 @@
       "process": false,
       "codes": ["Δ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1576,6 +1653,7 @@
       "process": false,
       "codes": ["Ζ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1600,6 +1678,7 @@
       "process": false,
       "codes": ["Ζ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1612,6 +1691,7 @@
       "process": false,
       "codes": ["Ζ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1624,6 +1704,7 @@
       "process": false,
       "codes": ["Πράκτορες υπηρεσίας"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1636,6 +1717,7 @@
       "process": false,
       "codes": ["Πράκτορες υπηρεσίας"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1648,6 +1730,7 @@
       "process": false,
       "codes": ["Γ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1660,6 +1743,7 @@
       "process": false,
       "codes": ["Ε5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1672,6 +1756,7 @@
       "process": false,
       "codes": ["Β5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1684,6 +1769,7 @@
       "process": false,
       "codes": ["Β6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1696,6 +1782,7 @@
       "process": false,
       "codes": ["Β9"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1756,6 +1843,7 @@
       "process": false,
       "codes": ["ΣΤ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1768,6 +1856,7 @@
       "process": false,
       "codes": ["Ε6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1792,6 +1881,7 @@
       "process": false,
       "codes": ["Β1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1804,6 +1894,7 @@
       "process": false,
       "codes": ["Β1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1816,6 +1907,7 @@
       "process": false,
       "codes": ["Β1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1828,6 +1920,7 @@
       "process": false,
       "codes": ["ΣΤ7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1840,6 +1933,7 @@
       "process": true,
       "codes": ["ΣΤ7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1852,6 +1946,7 @@
       "process": false,
       "codes": ["ΣΤ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1864,6 +1959,7 @@
       "process": false,
       "codes": ["ΣΤ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1876,6 +1972,7 @@
       "process": false,
       "codes": ["Εργασίες"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1888,6 +1985,7 @@
       "process": true,
       "codes": ["Εργασίες"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1900,6 +1998,7 @@
       "process": true,
       "codes": ["Εργασίες"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1912,6 +2011,7 @@
       "process": false,
       "codes": ["Ε3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1960,6 +2060,7 @@
       "process": false,
       "codes": ["Β10"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1972,6 +2073,7 @@
       "process": false,
       "codes": ["Δ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1984,6 +2086,7 @@
       "process": false,
       "codes": ["Δ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1996,6 +2099,7 @@
       "process": false,
       "codes": ["Δ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2008,6 +2112,7 @@
       "process": false,
       "codes": ["Δ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2020,6 +2125,7 @@
       "process": false,
       "codes": ["Δ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2032,6 +2138,7 @@
       "process": false,
       "codes": ["Δ3", "Τ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2044,6 +2151,7 @@
       "process": false,
       "codes": ["Δ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2056,6 +2164,7 @@
       "process": false,
       "codes": ["Δ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2068,6 +2177,7 @@
       "process": false,
       "codes": ["Δ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2080,6 +2190,7 @@
       "process": false,
       "codes": ["Δ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2092,6 +2203,7 @@
       "process": false,
       "codes": ["Δ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2104,6 +2216,7 @@
       "process": false,
       "codes": ["Δ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2116,6 +2229,7 @@
       "process": false,
       "codes": ["Δ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2128,6 +2242,7 @@
       "process": false,
       "codes": ["Δ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2140,6 +2255,7 @@
       "process": false,
       "codes": ["Δ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2152,6 +2268,7 @@
       "process": false,
       "codes": ["Δ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2176,6 +2293,7 @@
       "process": false,
       "codes": ["Γ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2188,6 +2306,7 @@
       "process": false,
       "codes": ["Γ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2200,6 +2319,7 @@
       "process": false,
       "codes": ["Γ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2212,6 +2332,7 @@
       "process": false,
       "codes": ["Λ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -2238,6 +2359,7 @@
       "process": false,
       "codes": ["Λ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -2273,6 +2395,7 @@
       "process": false,
       "codes": ["Λ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -2315,6 +2438,7 @@
       "process": false,
       "codes": ["Λ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -2348,6 +2472,7 @@
       "process": false,
       "codes": ["ΣΤ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2360,6 +2485,7 @@
       "process": false,
       "codes": ["ΣΤ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2384,6 +2510,7 @@
       "process": false,
       "codes": ["Α5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2396,6 +2523,7 @@
       "process": false,
       "codes": ["Α3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2408,6 +2536,7 @@
       "process": false,
       "codes": ["Α3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2444,6 +2573,7 @@
       "process": false,
       "codes": ["Η6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2469,6 +2599,7 @@
       "process": false,
       "codes": ["Ζ7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2481,6 +2612,7 @@
       "process": false,
       "codes": ["Ζ7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2493,6 +2625,7 @@
       "process": false,
       "codes": ["Ζ5", "Ζ7"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2618,6 +2751,7 @@
       "process": false,
       "codes": ["Θ4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2630,6 +2764,7 @@
       "process": false,
       "codes": ["Κ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2642,6 +2777,7 @@
       "process": false,
       "codes": ["Β2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -2672,6 +2808,7 @@
       "process": false,
       "codes": ["Ε8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2684,6 +2821,7 @@
       "process": false,
       "codes": ["Ε8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2696,6 +2834,7 @@
       "process": false,
       "codes": ["Ε8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2708,6 +2847,7 @@
       "process": false,
       "codes": ["Ε8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2720,6 +2860,7 @@
       "process": false,
       "codes": ["Ε9"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2732,6 +2873,7 @@
       "process": false,
       "codes": ["Ε9"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2744,6 +2886,7 @@
       "process": false,
       "codes": ["Ε9"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2757,6 +2900,7 @@
       "process": false,
       "codes": ["Ε9"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2781,6 +2925,7 @@
       "process": false,
       "codes": [],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "required": ["tenantId", "revision", "changed"],
@@ -2810,6 +2955,7 @@
       "process": false,
       "codes": ["Α2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2822,6 +2968,7 @@
       "process": false,
       "codes": ["Α2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2834,6 +2981,7 @@
       "process": false,
       "codes": ["Α2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2846,6 +2994,7 @@
       "process": false,
       "codes": ["Δ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2858,6 +3007,7 @@
       "process": false,
       "codes": ["Δ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2895,6 +3045,7 @@
       "process": false,
       "codes": ["Ε4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2907,6 +3058,7 @@
       "process": false,
       "codes": ["Ι3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2919,6 +3071,7 @@
       "process": false,
       "codes": ["Ι3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2931,6 +3084,7 @@
       "process": false,
       "codes": ["Ξ21"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2943,6 +3097,7 @@
       "process": false,
       "codes": ["Τ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2955,6 +3110,7 @@
       "process": false,
       "codes": ["Ξ21"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2967,6 +3123,7 @@
       "process": false,
       "codes": ["Δ3", "Τ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2979,6 +3136,7 @@
       "process": false,
       "codes": ["Τ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2991,6 +3149,7 @@
       "process": false,
       "codes": ["Τ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3003,6 +3162,7 @@
       "process": false,
       "codes": ["Ε5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3015,6 +3175,7 @@
       "process": false,
       "codes": ["Ε5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3027,6 +3188,7 @@
       "process": false,
       "codes": ["Δ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -3060,6 +3222,7 @@
       "process": false,
       "codes": ["Plugins"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3072,6 +3235,7 @@
       "process": false,
       "codes": ["ΣΤ9"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3084,6 +3248,7 @@
       "process": false,
       "codes": ["ΣΤ9"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3096,6 +3261,7 @@
       "process": false,
       "codes": ["ΣΤ9"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3108,6 +3274,7 @@
       "process": false,
       "codes": ["ΣΤ9"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3203,6 +3370,7 @@
       "process": false,
       "codes": ["Ι5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3215,6 +3383,7 @@
       "process": false,
       "codes": ["Ζ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3227,6 +3396,7 @@
       "process": false,
       "codes": ["Ζ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3239,6 +3409,7 @@
       "process": false,
       "codes": ["Ζ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3251,6 +3422,7 @@
       "process": false,
       "codes": ["Ζ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3263,6 +3435,7 @@
       "process": false,
       "codes": ["Ζ6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3336,6 +3509,7 @@
       "process": false,
       "codes": ["Κ4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3431,6 +3605,7 @@
       "process": false,
       "codes": ["Ι3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3520,6 +3695,7 @@
       "process": false,
       "codes": ["Ι4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3532,6 +3708,7 @@
       "process": false,
       "codes": ["Κ1", "Κ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3544,6 +3721,7 @@
       "process": false,
       "codes": ["Ι4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3556,6 +3734,7 @@
       "process": false,
       "codes": ["Α8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3568,6 +3747,7 @@
       "process": false,
       "codes": ["Α8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3580,6 +3760,7 @@
       "process": false,
       "codes": ["ΣΤ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3592,6 +3773,7 @@
       "process": false,
       "codes": ["Ε6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3604,6 +3786,7 @@
       "process": false,
       "codes": ["Ξ22"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3616,6 +3799,7 @@
       "process": false,
       "codes": ["Α4", "Γ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3628,6 +3812,7 @@
       "process": false,
       "codes": ["Α4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3640,6 +3825,7 @@
       "process": false,
       "codes": ["Α4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3665,6 +3851,7 @@
       "process": false,
       "codes": ["Β2", "Λ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -3695,6 +3882,7 @@
       "process": false,
       "codes": ["Β2", "Λ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -3725,6 +3913,7 @@
       "process": false,
       "codes": ["Β2", "Λ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -3752,6 +3941,7 @@
       "process": true,
       "codes": ["Λ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -3785,6 +3975,7 @@
       "process": false,
       "codes": ["Ε6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3797,6 +3988,7 @@
       "process": false,
       "codes": ["Η1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3821,6 +4013,7 @@
       "process": false,
       "codes": ["Λ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -3871,6 +4064,7 @@
       "process": false,
       "codes": ["Πράκτορες υπηρεσίας"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3883,6 +4077,7 @@
       "process": false,
       "codes": ["Πράκτορες υπηρεσίας"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3919,6 +4114,7 @@
       "process": false,
       "codes": ["Ρυθμίσεις"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4103,6 +4299,7 @@
       "process": false,
       "codes": ["Θ4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4115,6 +4312,7 @@
       "process": false,
       "codes": ["Θ4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4127,6 +4325,7 @@
       "process": false,
       "codes": ["Β3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -4160,6 +4359,7 @@
       "process": false,
       "codes": ["Β3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -4190,6 +4390,7 @@
       "process": true,
       "codes": ["Λ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4202,6 +4403,7 @@
       "process": false,
       "codes": ["Δ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -4247,6 +4449,7 @@
       "process": false,
       "codes": ["Β8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4283,6 +4486,7 @@
       "process": false,
       "codes": ["Ε6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4295,6 +4499,7 @@
       "process": false,
       "codes": ["Ε4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4307,6 +4512,7 @@
       "process": false,
       "codes": ["Ε4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4320,6 +4526,7 @@
       "process": true,
       "codes": ["Δ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4344,6 +4551,7 @@
       "process": false,
       "codes": ["Α1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4356,6 +4564,7 @@
       "process": false,
       "codes": ["Α1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4368,6 +4577,7 @@
       "process": false,
       "codes": ["Α6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4380,6 +4590,7 @@
       "process": false,
       "codes": ["Α6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4392,6 +4603,7 @@
       "process": false,
       "codes": ["Γ4"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -4467,6 +4679,7 @@
       "process": false,
       "codes": ["Η3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4479,6 +4692,7 @@
       "process": false,
       "codes": ["Ι2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4491,6 +4705,7 @@
       "process": false,
       "codes": ["ΣΤ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4503,6 +4718,7 @@
       "process": false,
       "codes": ["Γ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4523,6 +4739,7 @@
       "process": false,
       "codes": ["Β6"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4535,6 +4752,7 @@
       "process": false,
       "codes": ["Webhooks"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4547,6 +4765,7 @@
       "process": false,
       "codes": ["Webhooks"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4559,6 +4778,7 @@
       "process": false,
       "codes": ["Webhooks"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4625,6 +4845,7 @@
       "process": true,
       "codes": ["Ε8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4637,6 +4858,7 @@
       "process": false,
       "codes": ["Κ5"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4649,6 +4871,7 @@
       "process": false,
       "codes": ["Α8"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4661,6 +4884,7 @@
       "process": false,
       "codes": ["Θ1"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4685,6 +4909,7 @@
       "process": false,
       "codes": ["Θ2"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4709,6 +4934,7 @@
       "process": false,
       "codes": ["Ξ30"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -4743,6 +4969,7 @@
       "process": false,
       "codes": ["Ξ30"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -4813,6 +5040,7 @@
       "process": false,
       "codes": ["Λ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -4839,6 +5067,7 @@
       "process": false,
       "codes": ["Λ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -4862,6 +5091,7 @@
       "process": false,
       "codes": ["Λ3"],
       "privacy": "ids_only",
+      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {

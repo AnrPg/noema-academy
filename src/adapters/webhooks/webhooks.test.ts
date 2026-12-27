@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { newWebhookSecret, verifyWebhook, webhookHeaders, webhookSignature } from './standard.ts';
 import { httpWebhookSender } from './http.ts';
-import { endpointProblem, isPrivateAddress, WEBHOOK_EVENTS } from '../../contracts/webhooks.ts';
+import { endpointProblem, isPrivateAddress, WEBHOOK_CLOSED_CONTEXTS, WEBHOOK_EVENTS, WEBHOOK_NEVER } from '../../contracts/webhooks.ts';
 import { EVENT_CATALOG } from '../../contracts/events/cloudevents.ts';
 
 test('Standard Webhooks: the secret, the signature over "id.timestamp.body", and its check', () => {
@@ -51,6 +51,34 @@ test('endpoints: https to a public name only; private and cluster addresses are 
   for (const e of EVENT_CATALOG.filter(x => x.context === 'C18' || x.name === 'ClassPredictionRecorded'))
     assert.ok(!WEBHOOK_EVENTS.includes(e.name), e.name);
   assert.ok(EVENT_CATALOG.some(x => x.name === 'SimulationActionTaken' && x.context === 'C18'));
+});
+
+test('default-deny: only events a reviewer marked leave, and never an event of a closed context, a personal or sensitive one, or one that names a learner (phase-4 review S1-02)', () => {
+  const marked = EVENT_CATALOG.filter(e => e.webhook === true);
+  assert.deepEqual([...WEBHOOK_EVENTS], marked.map(e => e.name).sort());
+  for (const e of marked) {
+    assert.equal(e.privacy, 'ids_only', `${e.name}: ids only`);
+    assert.ok(!WEBHOOK_CLOSED_CONTEXTS.has(e.context), `${e.name}: ${e.context} is closed`);
+    assert.ok(!WEBHOOK_NEVER.has(e.name), `${e.name} never leaves`);
+  }
+  for (const name of WEBHOOK_NEVER)
+    assert.ok(
+      EVENT_CATALOG.some(e => e.name === name),
+      `${name} is an event`,
+    );
+  for (const name of [
+    'WellbeingAlertReviewed',
+    'WellbeingAlertRouted',
+    'WellbeingScanned',
+    'EarlyWarningReviewed',
+    'AccommodationApplied',
+    'ChildSignedIn',
+  ])
+    assert.ok(!WEBHOOK_EVENTS.includes(name), name);
+  // a schema that declares a learner's or a child's id is never marked (the stubs grow their schemas task by task)
+  const names = (x: unknown): string[] => (x && typeof x === 'object' ? Object.entries(x).flatMap(([k, v]) => [k, ...names(v)]) : []);
+  for (const e of marked)
+    assert.ok(!names(e.schema.properties ?? {}).some(k => /^(learnerIds?|wardId|minorId|childId)$/.test(k)), `${e.name} names a learner`);
 });
 
 test('the sender: refuses a name that resolves to a private address; signs what it sends', async () => {
