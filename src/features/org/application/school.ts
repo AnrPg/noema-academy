@@ -23,6 +23,7 @@ import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import { defaultOrgSettings } from '../../../contracts/org.ts';
 import {
   DEFAULT_SCHOOL_DAYS,
+  LOGO_BUCKET,
   SCHOOL_LIMITS,
   domainRecordName,
   domainRecordValue,
@@ -61,6 +62,7 @@ import {
   suggestColour,
   type PeriodInput,
 } from '../domain/calendar.ts';
+import type { FileStore } from '../../../ports/files.ts';
 import { accentContrast, accentPasses, cleanDomain, darkerAccent, domainToken, logoOk } from '../domain/branding.ts';
 
 export interface SchoolDeps {
@@ -71,9 +73,18 @@ export interface SchoolDeps {
   readonly random: (n: number) => Uint8Array;
   /** the DNS the domain's record is looked up in */
   readonly dns: DnsTxt;
+  /** the file store an uploaded logo goes to (platform.upload_logo; null or absent: no upload, an https address only) */
+  readonly files?: FileStore | null;
 }
 
 const iso = (t: number): string => new Date(t).toISOString();
+const LOGO_REF = `vault:${LOGO_BUCKET}/`;
+/** the store path of this tenant's uploaded logo (null: not one: an https address, another vault file, another tenant's) */
+const uploadedLogo = (tenantId: string, logo: string | null): string | null => {
+  if (!logo?.startsWith(LOGO_REF)) return null;
+  const path = logo.slice(LOGO_REF.length);
+  return path.startsWith(tenantId + '/') && !path.includes('..') ? path : null;
+};
 const safeId = (prefix: string, raw: string): string => `${prefix}${raw.replace(/[^A-Za-z0-9_-]/g, '')}`;
 const notFound = (entity: string, id?: string): NoemaError =>
   new NoemaError('state.not_found', `no ${entity}${id ? ` ${id}` : ''}`, { params: { entity, ...(id ? { id } : {}) } });
@@ -605,7 +616,17 @@ export function handleSchoolOperations(bus: OperationBus, d: SchoolDeps): void {
       const g = await gate(tx, ctx, 'platform.get_branding', input.tenantId, 'tenant.read');
       if (!g.ok) return g;
       const b = (await tx.school.branding(input.tenantId)) ?? noBranding(input.tenantId, ctx.principal.id, 0);
-      return ok({ data: brandingView(b) });
+      const up = uploadedLogo(input.tenantId, b.logo);
+      const logoUrl = !b.logo
+        ? null
+        : up === null
+          ? /^https:/.test(b.logo)
+            ? b.logo
+            : null
+          : d.files
+            ? await d.files.signDownload(LOGO_BUCKET, up, 86_400)
+            : null;
+      return ok({ data: { ...brandingView(b), ...(logoUrl ? { logoUrl } : {}) } });
     }),
   );
 
@@ -632,6 +653,12 @@ export function handleSchoolOperations(bus: OperationBus, d: SchoolDeps): void {
         if (was.revision !== input.revision) return err(stale(was.revision));
         const clear = new Set(input.clear ?? []);
         if (input.logo !== undefined && !logoOk(input.logo)) return refuse(tx, ctx, input.tenantId, op, null, 'logo');
+        // an uploaded logo (platform.upload_logo): this tenant's, and arrived in the store
+        if (input.logo !== undefined && input.logo.startsWith(`${LOGO_REF}${input.tenantId}/`)) {
+          const path = uploadedLogo(input.tenantId, input.logo);
+          if (path === null || !d.files || !(await d.files.info(LOGO_BUCKET, path)))
+            return refuse(tx, ctx, input.tenantId, op, null, 'logo');
+        }
         let accent = clear.has('accent') ? null : was.accent;
         if (input.accent !== undefined) {
           const a = input.accent.toLowerCase();
@@ -668,6 +695,36 @@ export function handleSchoolOperations(bus: OperationBus, d: SchoolDeps): void {
       });
     },
   );
+
+  // phase-4 review S3-19: a logo uploaded as a picture, beside an https address
+  bus.handle('platform.upload_logo', async (input: { tenantId: string; mime: string; size: number }, ctx) => {
+    const person = ctx.principal.id;
+    return d.transact(person, async tx => {
+      const op = 'platform.upload_logo';
+      const g = await gate(tx, ctx, op, input.tenantId, 'tenant.update', undefined, true);
+      if (!g.ok) return g;
+      const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[input.mime];
+      if (!d.files || !ext || input.size > SCHOOL_LIMITS.maxLogoBytes) return refuse(tx, ctx, input.tenantId, op, null, 'logo');
+      const now = d.now();
+      const path = `${input.tenantId}/${safeId('logo_', d.newId())}.${ext}`;
+      const upload = await d.files.signUpload(LOGO_BUCKET, path, now);
+      await audited(tx, ctx, now, input.tenantId, op, input.tenantId);
+      const events = await emit(
+        tx,
+        event(ctx, 'noema.platform.LogoUploadStarted.v1', input.tenantId, input.tenantId, {
+          tenantId: input.tenantId,
+          logo: LOGO_REF + path,
+        }),
+      );
+      return ok({
+        data: {
+          logo: LOGO_REF + path,
+          upload: { ...upload, expiresAt: iso(upload.expiresAt) },
+        },
+        events,
+      });
+    });
+  });
 
   bus.handle('platform.verify_domain', async (input: { tenantId: string }, ctx) => {
     const person = ctx.principal.id;

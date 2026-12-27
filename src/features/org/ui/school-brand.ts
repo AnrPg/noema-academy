@@ -4,12 +4,17 @@
  * an accent under 4.5:1 and suggests a darker one). 2 · Address (optional): the school's own web address and the DNS
  * record that proves it, checked on request — the school's IT or the Noema Academy team can add it; Skip goes on.
  * 3 · Preview: the name and a button in the accent beside the note that each person's character and theme stay theirs.
+ * Phase-4 review: S3-19, the logo can be a picture uploaded here (platform.upload_logo, sent straight to the file store as
+ * a submission's part is) beside its web address; S3-03, under the record: send it to the school's IT (Copy) or ask the
+ * Noema Academy team (the app's "Report a problem" form).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import type { PlatformGetBrandingOutput } from '../../../contracts/generated/ops-sdk.ts';
+import { LOGO_MIMES, SCHOOL_LIMITS } from '../../../contracts/school.ts';
+import { tusUpload } from '../../assignments/ui/inst-device.ts';
 import { field, pill, SchoolScreen, stepList } from './school-kit.ts';
 
 type Branding = PlatformGetBrandingOutput;
@@ -32,6 +37,9 @@ export class SchoolBrand extends SchoolScreen {
   declare accent: string;
   declare logo: string;
   #for = -1;
+  /** the picture uploaded in this visit (its name), until Next saves it */
+  #picked = '';
+  #uploading = false;
   #data = new InstLoad(this, ctx => ctx.ops.platformGetBranding({ tenantId: ctx.tenant.id }));
 
   constructor() {
@@ -46,6 +54,96 @@ export class SchoolBrand extends SchoolScreen {
     this.#for = b.revision;
     if (b.accent) this.accent = b.accent;
     this.logo = b.logo ?? '';
+    this.#picked = '';
+  }
+
+  /** S3-19: a picture for the logo, sent straight to the file store; Next saves the logo it names */
+  async #upload(e: Event, c: InstContext): Promise<void> {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > SCHOOL_LIMITS.maxLogoBytes || !(LOGO_MIMES as readonly string[]).includes(file.type)) {
+      c.toast(this.t('inst.school.problem.logo'));
+      return;
+    }
+    this.#uploading = true;
+    this.requestUpdate();
+    const call = { tenantId: c.tenant.id, mime: file.type as (typeof LOGO_MIMES)[number], size: file.size };
+    const r = await this.act('look', call, key => c.ops.platformUploadLogo(call, { idempotencyKey: key }));
+    try {
+      if (r) {
+        await tusUpload(file, r.upload, 'logo', () => undefined, null);
+        this.logo = r.logo;
+        this.#picked = file.name;
+      }
+    } catch {
+      c.toast(this.t('inst.school.brand.uploadFailed'));
+    } finally {
+      this.#uploading = false;
+      this.requestUpdate();
+    }
+  }
+
+  #logo(c: InstContext): TemplateResult {
+    if (this.logo.startsWith('vault:'))
+      return html`<div class="p4-field sb-logoset">
+        <span class="sb-label">${this.t('inst.school.brand.logo')}</span>
+        <span class="ia-row sb-uploaded"
+          >${icon('check')}<span
+            >${this.#picked ? this.t('inst.school.brand.uploaded', { name: this.#picked }) : this.t('inst.school.brand.uploadedSaved')}</span
+          >
+          <button
+            type="button"
+            class="ia-btn sb-useaddr"
+            @click=${() => {
+              this.logo = '';
+              this.#picked = '';
+            }}
+          >
+            ${icon('link')}<span>${this.t('inst.school.brand.useAddress')}</span>
+          </button></span
+        >
+      </div>`;
+    return html`<div class="p4-field sb-logoset">
+      <span class="sb-label" id="sb-logo-l">${this.t('inst.school.brand.logo')}</span>
+      <label class="ia-btn sb-upload" ?data-busy=${this.#uploading}>
+        ${icon('upload')}<span>${this.t(this.#uploading ? 'inst.school.brand.uploading' : 'inst.school.brand.upload')}</span>
+        <input
+          class="sb-file"
+          type="file"
+          accept=${LOGO_MIMES.join(',')}
+          aria-describedby="sb-logo-l"
+          ?disabled=${this.#uploading || !!this.busy}
+          @change=${(e: Event) => void this.#upload(e, c)}
+        />
+      </label>
+      ${field(
+        'sb-logo',
+        this.t('inst.school.brand.logoAddress'),
+        html`<input
+          id="sb-logo"
+          name="logo"
+          type="url"
+          inputmode="url"
+          placeholder="https://"
+          .value=${this.logo}
+          @input=${(e: Event) => {
+            this.logo = (e.target as HTMLInputElement).value;
+          }}
+        />`,
+        this.t('inst.school.brand.logoTip'),
+      )}
+    </div>`;
+  }
+
+  async #copy(c: InstContext, text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      c.toast(this.t('inst.school.brand.copied'));
+    } catch {
+      c.toast(text);
+    }
   }
 
   async #saveLook(e: Event, c: InstContext, b: Branding): Promise<void> {
@@ -92,22 +190,7 @@ export class SchoolBrand extends SchoolScreen {
     return html`<form @submit=${(e: Event) => void this.#saveLook(e, c, b)} novalidate>
       <h2>${this.t('inst.school.brand.lookTitle')}</h2>
       <div class="sc-two">
-        ${field(
-          'sb-logo',
-          this.t('inst.school.brand.logo'),
-          html`<input
-            id="sb-logo"
-            name="logo"
-            type="url"
-            inputmode="url"
-            placeholder="https://"
-            .value=${this.logo}
-            @input=${(e: Event) => {
-              this.logo = (e.target as HTMLInputElement).value;
-            }}
-          />`,
-          this.t('inst.school.brand.logoTip'),
-        )}
+        ${this.#logo(c)}
         ${field(
           'sb-accent',
           this.t('inst.school.brand.accent'),
@@ -155,10 +238,31 @@ export class SchoolBrand extends SchoolScreen {
                   ? nothing
                   : html`<p class="ia-muted">${this.t('inst.school.brand.recordLead')}</p>
                       <div class="sc-code">${b.record.type} ${b.record.name} → ${b.record.value}</div>
+                      <p class="sc-note sb-notsure">${icon('info')}<span>${this.t('inst.school.brand.notSure')}</span></p>
                       <div class="ia-actions">
                         <button type="button" class="ia-btn sb-check" ?disabled=${!!this.busy} @click=${() => void this.#verify(c)}>
                           ${icon('regenerate')}<span>${this.t('inst.school.brand.check')}</span>
                         </button>
+                        <button
+                          type="button"
+                          class="ia-btn sb-copy"
+                          @click=${() => void this.#copy(c, `${b.record?.type ?? 'TXT'} ${b.record?.name ?? ''} ${b.record?.value ?? ''}`)}
+                        >
+                          ${icon('copy')}<span>${this.t('inst.school.brand.copyRecord')}</span>
+                        </button>
+                        ${
+                          document.getElementById('ns-report')
+                            ? html`<button
+                                type="button"
+                                class="ia-btn sb-askteam"
+                                @click=${() => {
+                                  document.getElementById('ns-report')?.click();
+                                }}
+                              >
+                                ${icon('chat')}<span>${this.t('inst.school.brand.askTeam')}</span>
+                              </button>`
+                            : nothing
+                        }
                       </div>`
               }
             </div>`
@@ -184,7 +288,7 @@ export class SchoolBrand extends SchoolScreen {
     return html`<h2>${this.t('inst.school.brand.previewTitle')}</h2>
       <div class="ia-card sb-preview">
         <span class="ia-row">
-          ${b.logo && /^https:/.test(b.logo) ? html`<img class="sb-logo" src=${b.logo} alt=${this.t('inst.school.brand.logoAlt', { name: c.tenant.name })} />` : html`<span class="sc-ico">${icon('school')}</span>`}
+          ${b.logoUrl && /^https:/.test(b.logoUrl) ? html`<img class="sb-logo" src=${b.logoUrl} alt=${this.t('inst.school.brand.logoAlt', { name: c.tenant.name })} />` : html`<span class="sc-ico">${icon('school')}</span>`}
           <b class="sb-name" style="color:${acc}">${c.tenant.name}</b>
         </span>
         <span><span class="sb-btn" style="background:${acc}">${this.t('inst.school.brand.sampleButton')}</span></span>

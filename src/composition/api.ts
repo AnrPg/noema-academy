@@ -625,6 +625,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       newId,
       random: n => crypto.getRandomValues(new Uint8Array(n)),
       dns: parts.dns ?? nodeDns(),
+      // an uploaded logo (phase-4 review S3-19)
+      files: parts.files !== undefined ? parts.files : filesFrom(env),
     });
     // the institution's library, course templates and course copies (S1-LIB)
     handleSchoolLibraryOperations(own, { transact: tenancy, now, newId });

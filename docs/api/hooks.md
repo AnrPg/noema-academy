@@ -461,6 +461,7 @@ Input:
           "LiveSessionStarted",
           "LoadLimitsCleared",
           "LoadLimitsSet",
+          "LogoUploadStarted",
           "LrsConfigured",
           "LrsRemoved",
           "LrsSendingSet",
@@ -592,7 +593,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 263
+      "maxItems": 264
     },
     "description": {
       "type": "string",

@@ -90,3 +90,14 @@
 - Timetables (S1-CLS, D1-SYL), exams and homework load ask the calendar the same way, in the tenant's time zone.
 - A double booking cannot happen even through a race or a direct write.
 - The branding is the institution's mark, never a costume over a person's own app.
+
+## Addendum (phase 4 review, S3-03 and S3-19): the logo as an uploaded picture; help with the record
+
+- `platform.upload_logo` (owner or admin) signs a resumable upload of a PNG, JPEG or WebP picture of at most 512 KB
+  straight to the file store, as `assign.upload_part` does for a submission's parts, into the private bucket `branding`
+  (migration `066_branding_logos.sql`). The logo is then the ref `vault:branding/<tenant>/<id>.<ext>`; `platform.set_branding`
+  accepts it only when the picture arrived and the path is the tenant's own, and `platform.get_branding` gives `logoUrl`, a
+  link signed for a day (an https logo is its own link). The event `LogoUploadStarted` carries the ref only. The screen has
+  "Upload a picture" beside the address field.
+- The domain step says, under the record, that the school's IT or the Noema Academy team can add it, with a button that
+  copies the record and one that opens the app's "Report a problem" form to the Noema Academy team.

@@ -15,6 +15,7 @@ import {
   COLOUR_PATTERN,
   DAY_PATTERN,
   DOMAIN_STATUSES,
+  LOGO_MIMES,
   PERIOD_ID_PATTERN,
   PERIOD_KINDS,
   RESERVATION_ID_PATTERN,
@@ -130,6 +131,8 @@ const branding = obj(
   {
     tenantId: TENANT_ID,
     logo: str(),
+    // phase-4 review S3-19: where the logo can be shown (an uploaded one: a link signed for a day)
+    logoUrl: str(),
     accent: COLOUR,
     contrast: obj({ withWhiteText: num(), onWhitePage: num() }, ['withWhiteText', 'onWhitePage']),
     domain: str(),
@@ -527,6 +530,39 @@ export const SCHOOL_OPERATIONS: readonly OperationDescriptor[] = [
     nextActions: ['platform.verify_domain'],
     runs: 'server',
     mcp: true,
+  }),
+  command({
+    name: 'platform.upload_logo',
+    context: 'C22',
+    summary:
+      'Get a signed, resumable (TUS) upload for the tenant’s logo, a PNG, JPEG or WebP picture of at most 512 KB, to send straight to the file store within two hours (chunks of chunkSize bytes to endpoint, the token in the x-signature header); then save the logo it names with platform.set_branding, which checks that the picture arrived. An owner or admin.',
+    audiences: ['admin'],
+    input: obj({ tenantId: TENANT_ID, mime: oneOf([...LOGO_MIMES]), size: int({ minimum: 1, maximum: L.maxLogoBytes }) }, [
+      'tenantId',
+      'mime',
+      'size',
+    ]),
+    output: obj(
+      {
+        logo: REF,
+        upload: obj({ endpoint: str(), bucket: str(), path: str(), token: str(), expiresAt: WHEN, chunkSize: int({ minimum: 1 }) }, [
+          'endpoint',
+          'bucket',
+          'path',
+          'token',
+          'expiresAt',
+          'chunkSize',
+        ]),
+      },
+      ['logo', 'upload'],
+    ),
+    errors: ['state.not_found', 'input.constraint'],
+    emits: ['LogoUploadStarted'],
+    idempotent: false,
+    examples: [{ title: 'Our logo as a picture', audience: 'admin', input: { tenantId: 'tn_abc123', mime: 'image/png', size: 48000 } }],
+    nextActions: ['platform.set_branding'],
+    runs: 'server',
+    mcp: false,
   }),
   command({
     name: 'platform.verify_domain',

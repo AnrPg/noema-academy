@@ -439,6 +439,31 @@ export const SCHOOL_CSS = css`
     width: 88px;
     padding: 2px;
   }
+  .sb-page .sb-logoset {
+    display: grid;
+    gap: 0.4rem;
+    align-content: start;
+  }
+  .sb-page .sb-label {
+    font-weight: 600;
+  }
+  .sb-page .sb-upload {
+    position: relative;
+    justify-self: start;
+    cursor: pointer;
+  }
+  .sb-page .sb-upload:focus-within {
+    outline: 2px solid var(--focus, currentColor);
+    outline-offset: 2px;
+  }
+  .sb-page .sb-file {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    cursor: pointer;
+  }
   .sb-page .sb-logo {
     max-width: 48px;
     max-height: 48px;

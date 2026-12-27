@@ -174,11 +174,33 @@ async function everyScreen(page, list, size, pics) {
     // branding: the look saved, an address kept, the preview
     const B = 'noema-inst-school-brand';
     await go(page, '#/inst/school/branding', `${B} #sb-accent`);
+    // S3-19: the logo uploaded as a picture beside its address (the fake's file store takes the device's bytes by token)
+    if (!page.fakeUploadSet) {
+      await page.exposeFunction('fakeUpload', (token, size, mime) => fake.files.put(token, size, mime, fake.now()));
+      page.fakeUploadSet = true;
+    }
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.fetch = async (u, o = {}) => {
+        const url = String(u);
+        const h = new Headers(o.headers);
+        if (url.startsWith('memory://upload')) return new Response(null, { status: 201, headers: { location: 'https://upload.test/' + h.get('x-signature') } });
+        if (!url.startsWith('https://upload.test/')) return real(u, o);
+        const size = o.body?.size ?? 0;
+        await window.fakeUpload(url.slice('https://upload.test/'.length), size, 'image/png');
+        return new Response(null, { status: 204, headers: { 'upload-offset': String(size) } });
+      };
+    });
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await page.setInputFiles(`${B} .sb-file`, { name: 'crest.png', mimeType: 'image/png', buffer: png });
+    ok(await seen(page, `${B} .sb-uploaded`), 'Upload a picture sends the logo; the step names it');
     await page.click(`${B} .sb-next`);
     ok(await seen(page, `${B} #sb-domain`), 'the look is saved and the address step opens');
     await page.fill(`${B} #sb-domain`, 'learn.demo-school.example.org');
     await page.click(`${B} .sb-savedomain`);
     ok(await seen(page, `${B} .sb-check`), 'the address is kept with its record to add');
+    // S3-03: who can add the record, with the record to copy and the way to the Noema Academy team
+    ok(await seen(page, `${B} .sb-notsure`) && await seen(page, `${B} .sb-copy`), 'under the record: ask your IT or the Noema Academy team, and Copy the record');
     await page.click(`${B} .sb-skip`);
     ok(await seen(page, `${B} .sb-preview`), 'the preview is the last step');
     // rooms: a free slot booked, a free room found

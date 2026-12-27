@@ -1244,6 +1244,18 @@
       }
     },
     {
+      "name": "LogoUploadStarted",
+      "type": "noema.platform.LogoUploadStarted.v1",
+      "context": "C22",
+      "from": ["platform.upload_logo"],
+      "process": false,
+      "codes": ["Α7"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "DpaSigned",
       "type": "noema.audit.DpaSigned.v1",
       "context": "C21",
