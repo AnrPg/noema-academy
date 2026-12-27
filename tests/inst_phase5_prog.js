@@ -272,6 +272,15 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       const ctx = await sized(w);
       const page = await openInst(ctx, url, { fake, person: ana, hash: '#/inst' });
       await fresh(page);
+      // review 1 S2-17: the Grades overview holds the classes Ana learns in now, by their titles, and reads nothing refused
+      const refused = [];
+      page.on('response', r => {
+        if (r.status() >= 400 && /api\.inst\.test/.test(r.url())) refused.push(r.status() + ' ' + r.url().split('?')[0]);
+      });
+      ok(await go(page, '#/inst/grades', 'noema-inst-grades-dashboard .gr-own'), 'the Grades overview: my classes');
+      const own = await text(page, 'noema-inst-grades-dashboard .gr-own');
+      ok(/PHY201/.test(own) && !/A class/.test(own), 'each class by its title, none as “A class”');
+      ok(refused.length === 0, 'no read refused: ' + refused.join(', '));
       const pe = 'noema-inst-prog-mine';
       ok(await go(page, '#/inst/prog/mine', `${pe} .pg-meter`), 'my programme: what I earned');
       ok(/ECTS earned/.test(await text(page, pe)), 'the credits so far');
