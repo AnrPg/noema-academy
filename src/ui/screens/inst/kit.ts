@@ -438,8 +438,14 @@ export const INST_CSS = css`
   }
   .ia-field {
     display: grid;
+    /* one column no wider than the field: a control's own least width (a file field's) never widens the page (review 1 S2-07) */
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
     min-width: 0;
+  }
+  .ia-field input[type='file'] {
+    min-width: 0;
+    width: 100%;
   }
   .ia-field input,
   .ia-field select {

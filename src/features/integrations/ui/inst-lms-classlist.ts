@@ -153,7 +153,8 @@ export class LmsClassList extends LmsScreen {
   }
 
   #auto(c: InstContext, st: Status): TemplateResult {
-    const log = [...(st.rosterLog ?? [])].reverse();
+    // the status keeps the log newest first (docs/adr/103: at most 20), as the mockup shows it
+    const log = st.rosterLog ?? [];
     const on = st.rosterSync === true;
     return html`<div class="ia-card lm-card">
         <label class="lm-switch" for="lm-auto">
@@ -180,7 +181,7 @@ export class LmsClassList extends LmsScreen {
           ? html`<ol class="lm-log">
               ${log.map(
                 e =>
-                  html`<li>
+                  html`<li data-at=${e.at}>
                     <span class="ia-row"
                       ><b>${this.when(e.at)}</b><span class="ia-pill">${this.w('roster.trigger.' + e.trigger)}</span>${
                         e.error ? html`<span class="ia-pill lm-warn">${this.w('roster.failed')}</span>` : nothing

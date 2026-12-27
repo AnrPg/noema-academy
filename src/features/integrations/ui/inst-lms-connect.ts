@@ -169,6 +169,7 @@ export class LmsConnect extends LmsScreen {
               data-kind=${k}
               aria-pressed=${k === this.kind ? 'true' : 'false'}
               @click=${() => {
+                if (k !== this.kind) this.#saved = null;
                 this.kind = k;
                 this.#go(1);
               }}
@@ -207,6 +208,7 @@ export class LmsConnect extends LmsScreen {
           if (f === 'issuer') this.requestUpdate(); // the usual addresses follow the issuer
           if (el.name === 'on') this.#on = el.checked;
           this.#cmd.clear();
+          this.#saved = null; // a change after a save is saved again (review 1 S2-14)
         }}
       >
         ${PLATFORM_FIELDS.map(

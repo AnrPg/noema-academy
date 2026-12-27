@@ -151,9 +151,19 @@ const noKeys = async (page, what) => {
         await until(page, () => /is connected/.test(document.querySelector('noema-inst-lms-connect')?.textContent || '')),
         'saved: Moodle is connected, with what comes next',
       );
+      // back to "Paste back", a field fixed: Save again, and the server keeps the change (review 1 S2-14)
+      await page.click('noema-inst-lms-connect .lm-steps [data-step="paste"]');
+      await page.fill('noema-inst-lms-connect #lm-f-deploymentIds', '7, 8, 9');
+      await page.click('noema-inst-lms-connect .lm-steps [data-step="save"]');
+      ok(await until(page, () => !!document.querySelector('noema-inst-lms-connect .lm-save')), 'a change after saving: Save again');
+      await page.click('noema-inst-lms-connect .lm-save');
+      ok(
+        await until(page, () => /is connected/.test(document.querySelector('noema-inst-lms-connect')?.textContent || '')),
+        'saved again',
+      );
       const list = await fake.client(P.owner).integListLtiPlatforms({ tenantId: T });
       const made = list.platforms.find(p => p.issuer === 'https://moodle.uni.test');
-      ok(!!made && made.deploymentIds.join() === '7,8' && made.clientId === 'abc123', 'the server keeps it, with its two deployments');
+      ok(!!made && made.deploymentIds.join() === '7,8,9' && made.clientId === 'abc123', 'the server keeps it, with its three deployments');
       ok(
         (await go(page, '#/inst/lms', 'noema-inst-lms-home [data-platform]')) &&
           (await until(page, () => document.querySelectorAll('noema-inst-lms-home [data-platform]').length === 2)),
@@ -186,7 +196,9 @@ const noKeys = async (page, what) => {
       );
       await page.click(`${cl} [data-view="auto"]`);
       await page.waitForSelector(`${cl} #lm-auto`, { timeout: 5000 });
-      ok((await page.$$(`${cl} .lm-log li`)).length === 3, 'automatic: the log, the sync just applied first');
+      const at = await page.$$eval(`${cl} .lm-log li`, l => l.map(e => Number(e.dataset.at)));
+      ok(at.length === 3, 'automatic: the log of three syncs');
+      ok(at.every((x, i) => i === 0 || at[i - 1] >= x), 'newest first: the sync just applied at the top (review 1 S2-09)');
       await page.click(`${cl} #lm-auto`);
       ok(
         await until(page, s => document.querySelector(s)?.checked === true, `${cl} #lm-auto`),

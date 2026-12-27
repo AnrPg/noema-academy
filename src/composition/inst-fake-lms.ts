@@ -138,9 +138,10 @@ export async function seedDemoLms(fake: FakeInstitutions, demo: DemoSchool): Pro
         lineItemsUrl: course + '/lineitems',
         agsScopes: [LTI.scope.lineItem, LTI.scope.score],
         rosterSync: false,
+        // newest first, as the store keeps it (roster.ts, docs/adr/103)
         rosterLog: [
-          { at: now - 26 * H, trigger: 'manual', joined: 5, left: 0, same: 1, waiting: 3, error: null },
           { at: now - 3 * H, trigger: 'launch', joined: 0, left: 0, same: 6, waiting: 2, error: null },
+          { at: now - 26 * H, trigger: 'manual', joined: 5, left: 0, same: 1, waiting: 3, error: null },
         ],
         createdAt: now - 48 * H,
         updatedAt: now - 3 * H,
