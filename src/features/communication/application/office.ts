@@ -207,13 +207,24 @@ export function handleOfficeOperations(bus: OperationBus, d: OfficeDeps): void {
     ...(b.rescheduledFrom !== null ? { rescheduledFrom: b.rescheduledFrom } : {}),
     ...(b.rescheduledTo !== null ? { rescheduledTo: b.rescheduledTo } : {}),
   });
+  /**
+   * When the staff member is busy: their private lessons (T1-TUT) and the class meetings the school's timetable gives them
+   * (D1-SYL, review S2-17), so nobody books an office hour while they teach.
+   */
+  const busyOf = async (tx: TenancyTx, tenantId: string, staffId: string, from: number, to: number) => {
+    const [lessons, meetings] = await Promise.all([
+      tx.tutoring.busy(tenantId, staffId, from, to),
+      tx.schedule.meetings(tenantId, { teacherId: staffId }, from, to),
+    ]);
+    return [...lessons, ...meetings.map(m => ({ startsAt: m.startsAt, endsAt: m.endsAt }))];
+  };
   /** the slot of a staff member's office hours at [startsAt, endsAt), how many it holds, and the state for the person */
   const slotFor = async (tx: TenancyTx, h: OfficeHours, startsAt: number, endsAt: number, leaving: OfficeBooking | null) => {
     const cal = await calendarOf(tx, h.tenantId, h.unitId);
     const s = slotAt(h, cal, startsAt, endsAt);
     if (!s) return null;
     const loads = await tx.office.load(h.tenantId, h.staffId, s.startsAt, s.endsAt);
-    const lessons = await tx.tutoring.busy(h.tenantId, h.staffId, s.startsAt, s.endsAt);
+    const lessons = await busyOf(tx, h.tenantId, h.staffId, s.startsAt, s.endsAt);
     const taken = takenIn(loads, s) - (leaving && leaving.startsAt < s.endsAt && leaving.endsAt > s.startsAt ? 1 : 0);
     const state = clashes(lessons, s) ? 'full' : slotState(s, h, taken, false, d.now());
     return { slot: s, taken, state };
@@ -368,7 +379,7 @@ export function handleOfficeOperations(bus: OperationBus, d: OfficeDeps): void {
       const [loads, mine, lessons] = await Promise.all([
         tx.office.load(input.tenantId, h.staffId, from, to),
         tx.office.bookings(input.tenantId, { from, to, staffId: h.staffId, personId: me }),
-        tx.tutoring.busy(input.tenantId, h.staffId, from, to),
+        busyOf(tx, input.tenantId, h.staffId, from, to),
       ]);
       const out = [];
       for (const day of days) {
