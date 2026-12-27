@@ -169,3 +169,17 @@ changes.
   each stretch, read from the trend cells the run already keeps. It is a change while a policy was in force, never a cause,
   and the screen says so; it is never per class or teacher and never ranked.
 - A class unit gets only the coverage view (`class_unit`), as before for the heat map and trend.
+
+## Addendum (phase 4 review, round 2: S2-R2-06, S2-R2-08, S2-R2-09, S2-R2-12)
+
+- **A policy's stretch starts from the week before it (S2-R2-06).** The share mastered at a stretch's start is read at the
+  last week before the policy came into force (the opening state, 0, for the first stretch), so the change shown is the
+  change while it was in force.
+- **Codes and diagnoses in one read (S2-R2-08).** The worker reads each approved diagnosis with its misconception codes
+  from one function, `inst.programme_coded_diagnoses` (migration `067_phase4_r2_features.sql`), in place of
+  `inst.programme_diagnoses` and `inst.programme_misconception_codes`, so the codes always belong to the row they are read
+  with.
+- **Few learners who still show a code are not counted out (S2-R2-09).** "Still shows it" is shown only when it is 0 or at
+  least 5 learners; otherwise the view says `stillFew` and gives no number or share.
+- **The last week ends at the run (S2-R2-12).** A week's end is the earlier of its own end and the time the run was
+  computed, so a policy published after the run does not count as in force in its last week.

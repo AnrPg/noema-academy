@@ -135,7 +135,7 @@ drop policy if exists oversight_items_remove on inst.oversight_items;
 drop policy if exists oversight_items_own on inst.oversight_items;
 create policy oversight_items_read on inst.oversight_items for select using ((requested_by = inst.current_person() and inst.person_holds(tenant_id)) or inst.person_holds(tenant_id, array['owner', 'admin']));
 create policy oversight_items_create on inst.oversight_items for insert with check (requested_by = inst.current_person() and inst.person_holds(tenant_id) and status = 'pending' and decided_by is null and decided_at is null);
-create policy oversight_items_change on inst.oversight_items for update using (inst.person_holds(tenant_id, array['owner', 'admin']) and status = 'pending') with check (inst.person_holds(tenant_id, array['owner', 'admin']) and (status = 'approved' or status = 'rejected') and decided_by = inst.current_person());
+create policy oversight_items_change on inst.oversight_items for update using ((inst.person_holds(tenant_id, array['owner', 'admin']) or (requested_by = inst.current_person() and decider = 'requester')) and status = 'pending') with check ((inst.person_holds(tenant_id, array['owner', 'admin']) or (requested_by = inst.current_person() and decider = 'requester')) and (status = 'approved' or status = 'rejected') and decided_by = inst.current_person());
 
 -- consents
 alter table inst.consents enable row level security;

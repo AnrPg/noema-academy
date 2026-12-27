@@ -370,6 +370,8 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         const next: Application = { ...a, status: 'lapsed', updatedBy: person, updatedAt: now, revision: a.revision + 1 };
         if (await closeOffer(tx, a, next)) out.lapsed.push(a.id);
       }
+    // the intake is locked before its places are counted, to the end of the unit of work (S2-06, S2-R2-07)
+    await tx.enrolment.lockIntakes(intake.tenantId, [intake.id]);
     let free = freePlaces(intake, await tx.enrolment.intakeTaken(intake.tenantId, intake.id, now));
     const line = waitlist(await tx.enrolment.applications(intake.tenantId, { intakeId: intake.id, status: 'waitlisted' }), intake.id);
     for (const a of line) {
@@ -716,6 +718,7 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
         const before = await promote(tx, ctx.principal.id, intake);
         const fresh = (await tx.enrolment.application(input.tenantId, a.id)) ?? a;
         if (fresh.revision !== a.revision) return err(stale(fresh.revision));
+        await tx.enrolment.lockIntakes(input.tenantId, [intake.id]);
         const free = freePlaces(intake, await tx.enrolment.intakeTaken(input.tenantId, intake.id, now));
         const r = decide(a, input.decision, free);
         if (!r.ok) return refuse(tx, ctx, input.tenantId, op, a.id, r.rule, r.message, { status: a.status });

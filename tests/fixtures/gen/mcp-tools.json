@@ -1166,7 +1166,7 @@
   {
     "name": "noema_assess_check_blueprint",
     "title": "assess.check_blueprint",
-    "description": "The grid view of an exam’s blueprint against the bank it draws on: for each cell the items needed, those available and their isomorph families, and how many short; `variants` (default: one per learner or seat) asks for enough families that variants differ. The exam’s staff.",
+    "description": "The grid view of an exam’s blueprint against the bank it draws on: for each cell the items needed, those available and their isomorph families, and how many short; `variants` (default: one per learner or seat) asks for enough families that variants differ. The exam’s staff. Every variant is drawn to one marks plan: each cell’s share of it (`points`: how many places take items of each points value) and the `total` every variant carries.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1277,6 +1277,32 @@
                     "type": "integer",
                     "minimum": 0,
                     "description": "places no variant can fill: the families it could use are needed by other cells"
+                  },
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "points": {
+                          "type": "number"
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "families": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "points",
+                        "count",
+                        "families"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "description": "the cell’s share of the marks every variant carries: how many places take items of each points value"
                   }
                 },
                 "required": [
@@ -1297,6 +1323,11 @@
             },
             "distinct": {
               "type": "boolean"
+            },
+            "total": {
+              "type": "number",
+              "minimum": 0,
+              "description": "the marks every variant carries (absent while the bank cannot fill the blueprint)"
             },
             "variants": {
               "type": "integer",

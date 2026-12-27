@@ -511,5 +511,13 @@ export function schoolFor(db: { t: SchoolTables }, f: RowFacts): SchoolStore {
           .sort((a, b) => a.addedAt - b.addedAt || a.personId.localeCompare(b.personId)),
       );
     },
+    classStaffIn(tenantId, classIds) {
+      const want = new Set(classIds);
+      return Promise.resolve(
+        db.t.classStaff
+          .filter(s => s.tenantId === tenantId && want.has(s.classId) && rowAllowed(P.staff.select, staffRow(s), f))
+          .sort((a, b) => a.classId.localeCompare(b.classId) || a.addedAt - b.addedAt || a.personId.localeCompare(b.personId)),
+      );
+    },
   };
 }

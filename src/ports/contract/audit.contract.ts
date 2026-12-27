@@ -175,6 +175,30 @@ export function auditContract(name: string, make: TenancyFactory): void {
       assert.deepEqual([no?.id, no?.decidedAt], ['ov_item0002', T0 + 7]);
       assert.equal(await run('o', tx => tx.oversight.lastRejected('tn_audit01', 'grade.lock_period', 'a'.repeat(64))), null);
     });
+
+    test('oversight: an agent’s message keeps what its approver reads while pending, and its requester may decide it (S2-R2-05)', async () => {
+      const run = await practice();
+      const copy = { to: 'p_parent', body: 'Your child’s work is late.' };
+      const msg = { ...item('ov_msg00001', 'tn_audit01', 't'), operation: 'comm.send_message', decider: 'requester' as const, copy };
+      // what an approver reads belongs to an approve item its requester may decide, nothing else
+      await assert.rejects(run('t', tx => tx.oversight.enqueue({ ...msg, id: 'ov_msg00009', kind: 'review' })));
+      await run('t', tx => tx.oversight.enqueue(msg));
+      const seen = (await run('o', tx => tx.oversight.pending('tn_audit01'))).find(i => i.id === 'ov_msg00001');
+      assert.deepEqual([seen?.decider, seen?.copy], ['requester', copy], 'a manager reads it');
+      assert.deepEqual(
+        (await run('t', tx => tx.oversight.pending('tn_audit01'))).find(i => i.id === 'ov_msg00001')?.copy,
+        copy,
+        'so does its requester',
+      );
+      assert.equal((await run('x', tx => tx.oversight.pending('tn_audit01'))).length, 0, 'nobody else');
+      // its requester decides it, and what was read goes with the decision
+      assert.equal(await run('t', tx => tx.oversight.decide('tn_audit01', 'ov_msg00001', 'rejected', T0 + 3)), true);
+      const no = await run('t', tx => tx.oversight.lastRejected('tn_audit01', 'comm.send_message', 'a'.repeat(64)));
+      assert.deepEqual([no?.id, no?.decidedBy, no?.copy ?? null], ['ov_msg00001', 't', null]);
+      // an item without a requester's decision stays the managers'
+      await run('t', tx => tx.oversight.enqueue(item('ov_msg00002', 'tn_audit01', 't')));
+      assert.equal(await run('t', tx => tx.oversight.decide('tn_audit01', 'ov_msg00002', 'approved', T0 + 4)), false);
+    });
   });
 }
 

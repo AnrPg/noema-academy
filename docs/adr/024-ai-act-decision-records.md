@@ -68,3 +68,11 @@ data in education.
   one an agent's.
 - A run that answers `invariant.failed` gives its approval back, as any failed run does (review R2-S1-17).
 - A service's acts are audited with the actor kind `service`, never `person` (review R2-S1-12).
+
+## Phase-4 review, round 2 (2026-12-27)
+
+- An approval shows what it approves (review S2-R2-05): an operation may name the input fields an approver must read
+  (`approverReads`); its item keeps a copy of them, readable by those who may decide it and cleared once it is decided or
+  its requester is erased (migration `067_phase4_r2_features.sql`, columns `copy` and `decider`). For such an item the
+  requester, the person the agent acted for, decides it too (`decider = 'requester'`); for every other item only a
+  manager does, as before.

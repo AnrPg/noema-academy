@@ -384,11 +384,17 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
         { isNull: 'decided_at' },
       ],
     },
-    // a manager decides a pending item; the decision names them
-    update: { all: [manager('tenant_id'), { is: { column: 'status', value: 'pending' } }] },
+    // a manager decides a pending item; the decision names them. An item its requester may decide (decider 'requester': an
+    // agent's message, which its approver reads; phase-4 review S2-R2-05) is also decided by the person the agent acted for
+    update: {
+      all: [
+        { any: [manager('tenant_id'), { all: [{ self: 'requested_by' }, { is: { column: 'decider', value: 'requester' } }] }] },
+        { is: { column: 'status', value: 'pending' } },
+      ],
+    },
     updateCheck: {
       all: [
-        manager('tenant_id'),
+        { any: [manager('tenant_id'), { all: [{ self: 'requested_by' }, { is: { column: 'decider', value: 'requester' } }] }] },
         { any: [{ is: { column: 'status', value: 'approved' } }, { is: { column: 'status', value: 'rejected' } }] },
         { self: 'decided_by' },
       ],

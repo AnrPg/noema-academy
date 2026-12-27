@@ -1207,7 +1207,7 @@ Example (teacher): Mark the multiple choice
 
 ## `assess.check_blueprint`
 
-The grid view of an exam’s blueprint against the bank it draws on: for each cell the items needed, those available and their isomorph families, and how many short; `variants` (default: one per learner or seat) asks for enough families that variants differ. The exam’s staff.
+The grid view of an exam’s blueprint against the bank it draws on: for each cell the items needed, those available and their isomorph families, and how many short; `variants` (default: one per learner or seat) asks for enough families that variants differ. The exam’s staff. Every variant is drawn to one marks plan: each cell’s share of it (`points`: how many places take items of each points value) and the `total` every variant carries.
 
 | | |
 |---|---|
@@ -1328,6 +1328,32 @@ Output:
             "type": "integer",
             "minimum": 0,
             "description": "places no variant can fill: the families it could use are needed by other cells"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "points": {
+                  "type": "number"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "families": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "points",
+                "count",
+                "families"
+              ],
+              "additionalProperties": false
+            },
+            "description": "the cell’s share of the marks every variant carries: how many places take items of each points value"
           }
         },
         "required": [
@@ -1348,6 +1374,11 @@ Output:
     },
     "distinct": {
       "type": "boolean"
+    },
+    "total": {
+      "type": "number",
+      "minimum": 0,
+      "description": "the marks every variant carries (absent while the bank cannot fill the blueprint)"
     },
     "variants": {
       "type": "integer",
@@ -3417,7 +3448,7 @@ Example (teacher): Lock the marks
 
 ## `assess.generate_variants`
 
-Draw the exam’s variants from its blueprint and the bank: one per learner (or seat), each from the exam’s seed and the learner, so the same seed always gives the same variant; every variant fills every cell with items of different families, and the draw keeps each variant’s mean difficulty nearest the bank’s. Refused (not_comparable) when the variants would differ by more than the tolerance; bank_short names the cells the bank cannot fill. Each learner gets a sitting; the oral check’s learners are chosen by the seed. The exam’s staff; before the exam starts. Each draw is a matching of cells to families, so the variants are drawn whenever the bank can fill the blueprint; every variant also carries the same total points, or the generation is refused (points_unequal).
+Draw the exam’s variants from its blueprint and the bank: one per learner (or seat), each from the exam’s seed and the learner, so the same seed always gives the same variant; every variant fills every cell with items of different families, and the draw keeps each variant’s mean difficulty nearest the bank’s. Refused (not_comparable) when the variants would differ by more than the tolerance; bank_short names the cells the bank cannot fill. Each learner gets a sitting; the oral check’s learners are chosen by the seed. The exam’s staff; before the exam starts. Each draw is a matching of cells to families, so the variants are drawn whenever the bank can fill the blueprint; every variant also carries the same total points, or the generation is refused (points_unequal). Every variant is drawn to one marks plan (the check’s `points` per cell), so the totals are equal whenever the bank can fill the blueprint.
 
 | | |
 |---|---|
@@ -6554,7 +6585,7 @@ Example (teacher): The oral’s sheet
 
 ## `assess.get_results`
 
-Results: of an exam (examId: the exam’s staff see every script — by code until the identities are revealed, then by learner — with each item’s points; a learner or guardian only their own, once released), or of a learner (learnerId: their released results). Each with whether it is comparable (an accommodation changed what was measured: not).
+Results: of an exam (examId: the exam’s staff see every script — by code until the identities are revealed, then by learner — with each item’s points; a learner or guardian only their own, once released), or of a learner (learnerId: their released results). Each with whether it is comparable (an accommodation changed what was measured: not). While a blind marking’s names are hidden, the staff’s results carry no codes and no learner’s results are given (blind_marking).
 
 | | |
 |---|---|

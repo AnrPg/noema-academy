@@ -96,4 +96,15 @@ export interface OversightItem {
   /** epoch ms */
   readonly createdAt: number;
   readonly decidedAt: number | null;
+  /**
+   * Who decides it besides the tenant's managers (absent: nobody else): `requester`, the person the agent acted for — an
+   * operation whose descriptor names what its approver reads (`risk.approverReads`: a message), review S2-R2-05.
+   */
+  readonly decider?: 'requester';
+  /**
+   * approve: the call's input as its approver reads it (the descriptor's `approverReads` fields: whom a message goes to,
+   * and its text), kept only while the item is pending — erased once it is decided (or its requester's data is erased).
+   * Read by those who read the item: the requester and the managers.
+   */
+  readonly copy?: Readonly<Record<string, unknown>> | null;
 }

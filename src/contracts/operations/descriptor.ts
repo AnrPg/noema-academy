@@ -79,7 +79,16 @@ export interface OperationDescriptor {
    * URL (access logs, history, Referer), and never cached (phase-2 review S1-21)
    */
   readonly sensitiveInput?: boolean;
-  readonly risk?: { readonly aiActHighRisk: boolean; readonly humanOversight: Oversight };
+  readonly risk?: {
+    readonly aiActHighRisk: boolean;
+    readonly humanOversight: Oversight;
+    /**
+     * `approve` only: the input's fields kept with the waiting item for whoever approves it to read (a message's
+     * recipients and text), erased once it is decided; the person the agent acts for may then approve it too (docs/adr/024,
+     * phase-4 review S2-R2-05)
+     */
+    readonly approverReads?: readonly string[];
+  };
   /** the events it may emit (names of src/contracts/events/catalog.json) */
   readonly emits: readonly string[];
   readonly nextActions?: readonly string[];
@@ -133,6 +142,11 @@ export function checkDescriptor(d: OperationDescriptor, events?: ReadonlySet<str
   } else {
     if (!d.emits.length) p(`a ${d.kind} emits at least one event`);
     if (!d.capabilities.sideEffects) p(`a ${d.kind} has side effects`);
+  }
+  if (d.risk?.approverReads) {
+    if (d.risk.humanOversight !== 'approve') p('approverReads is for an approve operation');
+    const fields = (d.input['properties'] ?? {}) as Record<string, unknown>;
+    for (const f of d.risk.approverReads) if (!(f in fields)) p('approverReads names no input field ' + f);
   }
   if (d.kind === 'job' && !d.capabilities.async) p('a job is async');
   if (d.capabilities.timeoutMs <= 0 || d.capabilities.timeoutMs > 600_000) p('timeoutMs');

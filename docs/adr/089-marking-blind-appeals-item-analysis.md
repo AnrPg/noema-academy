@@ -154,6 +154,14 @@ final, released only by a person, open to appeal, and the items that misbehave m
   kind (or another learner's response to the item), not from whether this learner's response row exists, so an unanswered
   choice item scores 0 on the same 0/1 scale and no longer turns the item polytomous or refuses 2PL.
 
+### Review round 2 (S2-R2-01)
+
+- **Results keep the codes apart from the learners while marking is blind (S2-R2-01).** `assess.get_results` for staff,
+  while the exam's blind marking is open and the names are not revealed, shows neither the learners nor the anonymous codes
+  of the scripts, and a request for one learner's result is refused (`blind_marking`). Every staff read of scripts and
+  codes was checked for a path from a code to a learner; the exam's own views follow docs/adr/087 (review round 2). The
+  learner still reads their own result once released, and staff read everything once the names are revealed.
+
 ## Consequences
 
 - Migration `053_marking.sql` (seven tables under row-level security, erasure in `006_retention.sql` before the sittings,

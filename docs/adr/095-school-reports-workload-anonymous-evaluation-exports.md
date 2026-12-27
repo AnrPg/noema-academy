@@ -151,6 +151,19 @@
   what the school asks of learners, not what they achieve, and keep their class rows. Each hidden row says why
   (`hidden`: `few_learners`, `one_teacher`, `differencing`).
 
+### Review round 2 (S2-R2-02, S2-R2-04, S2-R2-10)
+
+- **One suppression for every scope (S2-R2-02).** The rows a learner report hides are worked out once, over the widest
+  part of the school the caller may read whose classes stay within the limit (`over`: the school for a manager, else the
+  highest unit the caller heads), and every narrower scope the caller asks for reuses that set: a row hidden in the
+  larger report is hidden in the smaller one too, so a small cell cannot be recovered by asking at two scopes and
+  subtracting. The table says which tree it was worked over (`over`), and a saved snapshot is served only to a caller
+  whose tree is the same. A caller who reads two disjoint trees cannot join them, since neither reaches the other.
+- **A group is counted in learners (S2-R2-04).** The minimum of 5 counts distinct learners, never grades: a results row
+  counts each graded learner once, and the bins of a distribution are merged until each holds 5 learners.
+- **Staff per class are read in one query (S2-R2-10).** `SchoolStore.classStaffIn` reads the teachers of many classes at
+  once; the members of the classes are read in parallel.
+
 ## Consequences
 
 - The screens of UI-4 show the tabs, the workload sheet, the questionnaires, the learner's form, the results, the review

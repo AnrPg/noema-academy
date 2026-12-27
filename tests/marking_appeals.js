@@ -430,15 +430,50 @@ const ok = (cond, what) => {
   const headRole = data(await run('iam.assign_role', { tenantId, unitId: root, personId: 'mk2', role: head }, 'o'));
   const staffQueue = data(await q('question', { itemId: sample[0].itemId }, 'mk2'));
   const headSees = staffQueue.responses?.find(r => r.code === sample[0].code);
-  ok(staffQueue.staff === true && headSees && headSees.points === undefined && headSees.scores === undefined, 'a second marker on the exam’s staff does not see the first mark while theirs is due');
+  ok(
+    staffQueue.staff === true && headSees && headSees.points === undefined && headSees.scores === undefined,
+    'a second marker on the exam’s staff does not see the first mark while theirs is due',
+  );
   const tSees = data(await q('question', { itemId: sample[0].itemId }, 't')).responses?.find(r => r.code === sample[0].code);
   ok(tSees?.points === 4 && tSees.scores?.length >= 1, 'the class’s teacher, who does not mark it, sees the first mark');
   // review S2-08: while the blind marking is open its markers read no link between a learner and a variant
-  ok(why(await run('assess.preview_variant', { tenantId, examId: exam.id, learnerId: 'l' }, 'mk2')) === 'blind_marking', 'a blind marker previews no learner’s paper (blind_marking)');
+  ok(
+    why(await run('assess.preview_variant', { tenantId, examId: exam.id, learnerId: 'l' }, 'mk2')) === 'blind_marking',
+    'a blind marker previews no learner’s paper (blind_marking)',
+  );
   const headReport = data(await run('assess.get_variant_report', { tenantId, examId: exam.id }, 'mk2'));
-  ok(headReport.variants?.length > 0 && headReport.variants.every(v => v.learners === undefined), '… reads the variants without their learners');
-  ok(data(await run('assess.get', { tenantId, examId: exam.id }, 'mk2')).sittings?.every(x => x.variantId === undefined && x.variantNumber === undefined), '… and the sittings without their variants');
-  ok(code(await run('assess.preview_variant', { tenantId, examId: exam.id, learnerId: 'l' }, 't')) === 'ok', 'the teacher, who does not mark it, previews l’s paper');
+  ok(
+    headReport.variants?.length > 0 && headReport.variants.every(v => v.learners === undefined),
+    '… reads the variants without their learners',
+  );
+  ok(
+    data(await run('assess.get', { tenantId, examId: exam.id }, 'mk2')).sittings?.every(
+      x => x.variantId === undefined && x.variantNumber === undefined,
+    ),
+    '… and the sittings without their variants',
+  );
+  // review S2-R2-01: the exam's staff read the same queue, so no staff path links a learner to a code while it is blind
+  ok(
+    why(await run('assess.preview_variant', { tenantId, examId: exam.id, learnerId: 'l' }, 't')) === 'blind_marking',
+    'nor does the teacher, who does not mark it (S2-R2-01)',
+  );
+  ok(
+    data(await run('assess.get', { tenantId, examId: exam.id }, 't')).sittings?.every(x => x.variantId === undefined),
+    '… whose sittings show no variants either',
+  );
+  ok(
+    why(await run('assess.get_results', { tenantId, examId: exam.id, learnerId: 'l' }, 'mk2')) === 'blind_marking',
+    'a staff marker asks for no learner’s result while blind (blind_marking)',
+  );
+  ok(
+    why(await run('assess.get_results', { tenantId, examId: exam.id, learnerId: 'l' }, 't')) === 'blind_marking',
+    '… nor does the teacher',
+  );
+  const blindResults = data(await run('assess.get_results', { tenantId, examId: exam.id }, 't')).results;
+  ok(
+    blindResults?.length === 6 && blindResults.every(x => x.code === undefined && x.learnerId === undefined),
+    'the staff’s results carry no codes and no learners while blind',
+  );
   await run('iam.revoke_role', { tenantId, unitRoleId: headRole.id }, 'o');
   const sec = await run(
     'assess.mark',

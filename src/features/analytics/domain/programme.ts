@@ -615,7 +615,10 @@ export interface PolicyInForce {
   readonly publishedAt: number;
 }
 
-/** a policy's stretch of the window and the unit's mastery at its first and its last week (basis points; null: held back) */
+/**
+ * a policy's stretch of the window and the unit's mastery as it began (the end of the week before; the window's opening
+ * for the first) and at the end of its last week (basis points; null: held back)
+ */
 export interface PolicyStretch {
   /** the policy's id, or 'catalogue-defaults' before the first published one */
   readonly policy: string;
@@ -629,7 +632,7 @@ export interface PolicyStretch {
 /**
  * Which policy was in force each week of the window (the last published before the week's end; ADR 064 "Where a published
  * policy applies") and, per stretch of weeks, the share mastered of the unit's fixed cohort (its '' cells: every outcome
- * together) at the stretch's first and last week. A change over the weeks a policy was in force, not a cause: the screen
+ * together) as the stretch began (the end of the week before it) and at its last week's end. A change over the weeks a policy was in force, not a cause: the screen
  * says so. A held-back cell holds the stretch back with its reason. Stretches in the order of the weeks.
  */
 export function policyStretches(
@@ -648,8 +651,14 @@ export function policyStretches(
   let cur: { policy: string; from: number; to: number } | null = null;
   const close = (): void => {
     if (!cur) return;
-    const a = byWeek.get(cur.from),
+    // a week's cell is the cohort's state at the week's end, so a stretch starts from the week before it (review S2-R2-06):
+    // the change of its first week is its own, and a one-week stretch shows that week's change. The first stretch starts
+    // from the window's opening, when the series holds no state yet (every learner counted, none mastered)
+    const before = cur.from > 1 ? byWeek.get(cur.from - 1) : undefined,
+      first = byWeek.get(cur.from),
       b = byWeek.get(cur.to);
+    const a: ResultCell | undefined =
+      cur.from > 1 ? before : first && { ...first, mastered: 0, developing: 0, notYet: 0, none: first.counted };
     const held = [a, b].find(c => c && c.hidden !== null)?.hidden ?? null;
     const share = (c: ResultCell | undefined): number | null =>
       c && c.hidden === null && c.counted > 0 ? bp(c.mastered, c.counted) : null;

@@ -458,6 +458,13 @@ export function schoolContract(name: string, make: TenancyFactory): void {
         ['h'],
       );
       assert.deepEqual(await run('x', tx => tx.school.classStaff(TN, 'cl_c2b0001')), [], 'an outsider sees none');
+      // several classes in one read (review S2-R2-10): the same rows, by class
+      assert.deepEqual(
+        (await run('h', tx => tx.school.classStaffIn(TN, ['cl_c2b0001', 'cl_nosuch0001']))).map(x => [x.classId, x.personId]),
+        [['cl_c2b0001', 'h']],
+      );
+      assert.deepEqual(await run('h', tx => tx.school.classStaffIn(TN, [])), []);
+      assert.deepEqual(await run('x', tx => tx.school.classStaffIn(TN, ['cl_c2b0001'])), [], 'an outsider sees none');
     });
   });
 }

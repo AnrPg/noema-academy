@@ -236,8 +236,14 @@ const ok = (cond, what) => {
   );
   // review S2-05: 7A is t's class alone, so its attendance is not shown (teachers are never compared); review S2-04: the
   // school, its root and year 7 (three levels above the classes) stay shown, each with both classes hidden beneath it
-  ok(a7?.hidden === 'one_teacher' && learnerCols.every(k => a7.cells[k] === null), '7A is one teacher’s: its attendance is not shown (one_teacher)');
-  ok(rows.find(r => r.id === c7b)?.hidden === 'few_learners' && rows.filter(r => r.level !== 'class').every(r => !r.hidden), 'year 7 and the levels above stand on two teachers and nine learners: shown');
+  ok(
+    a7?.hidden === 'one_teacher' && learnerCols.every(k => a7.cells[k] === null),
+    '7A is one teacher’s: its attendance is not shown (one_teacher)',
+  );
+  ok(
+    rows.find(r => r.id === c7b)?.hidden === 'few_learners' && rows.filter(r => r.level !== 'class').every(r => !r.hidden),
+    'year 7 and the levels above stand on two teachers and nine learners: shown',
+  );
   const res = data(await call('report.get_institution_report', { ...scope, kind: 'results', unitId: year7.id }, 'o'));
   const resRow = id => res?.report.rows.find(r => r.id === id);
   ok(
@@ -249,6 +255,41 @@ const ok = (cond, what) => {
   ok(
     (res?.report.rows ?? []).every(r => (r.distribution ?? []).every(b => b.count === 0 || b.count >= 5)),
     'the distribution’s bins hold five learners or none (small ones merged)',
+  );
+  // review S2-R2-02: Year 8 with one class of two learners. In the school's report Year 8 is hidden (few_learners) and
+  // Year 7 with it (differencing: the school's root less Year 7 would be Year 8). Asked for at Year 7 alone, the old
+  // report showed Year 7's row at its top, and the root less it gave Year 8's two learners: now the manager's report of
+  // Year 7 is suppressed over the whole school, as the school's is, and Year 7's row stays hidden
+  const c8a = data(await call('class.create_space', { tenantId, title: '8A maths' }, 'h')).id;
+  const inv8 = data(await call('enrol.create_invitation', { tenantId, role: 'learner', classId: c8a }, 'h'));
+  for (const p of ['n1', 'n2']) await call('enrol.accept_invitation', { code: inv8.code }, p);
+  const year8 = await mk(root.id, 'section', 'Year 8');
+  await mk(year8.id, 'class', '8A', { classId: c8a });
+  await call(
+    'class.record_attendance',
+    { tenantId, classId: c8a, startsAt: iso(now - 2 * DAY), marks: ['n1', 'n2'].map(p => ({ learnerId: p, mark: 'present' })) },
+    'h',
+  );
+  const wide = data(await call('report.get_institution_report', { ...scope, kind: 'attendance' }, 'o'))?.report;
+  const wideRow = id => wide?.rows.find(r => r.id === id);
+  ok(
+    wideRow(year8.id)?.hidden === 'few_learners' && wideRow(year7.id)?.hidden === 'differencing' && wideRow(root.id)?.cells.rate !== null,
+    'the school’s attendance: Year 8 is two learners, Year 7 its complement under the root: both hidden',
+  );
+  const narrow = data(await call('report.get_institution_report', { ...scope, kind: 'attendance', unitId: year7.id }, 'o'))?.report;
+  ok(
+    narrow?.rows[0]?.id === year7.id &&
+      narrow.rows[0].hidden === 'differencing' &&
+      narrow.rows[0].cells.rate === null &&
+      narrow.over === null,
+    'asked for at Year 7, the manager’s report hides Year 7 too: worked out over the whole school (S2-R2-02)',
+  );
+  const readable = [...(wide?.rows ?? []), ...(narrow?.rows ?? [])].filter(r => r.cells.rate !== null).map(r => r.id);
+  ok(!readable.includes(year7.id) && !readable.includes(year8.id), 'no two reports the manager can read give Year 8 by their difference');
+  const head = data(await call('report.get_institution_report', { ...scope, kind: 'attendance', unitId: year7.id }, 'h'))?.report;
+  ok(
+    head?.over === year7.id && head.rows[0]?.hidden === undefined,
+    'the year head, who reads Year 7 and nothing above, gets Year 7 worked out over Year 7: the widest tree they can ask about',
   );
   for (const kind of ['homework', 'exams'])
     ok(code(await call('report.get_institution_report', { ...scope, kind }, 'o')) === 'ok', `the ${kind} tab`);
@@ -328,6 +369,19 @@ const ok = (cond, what) => {
   ok(
     data(await call('report.get_institution_report', { ...scope, kind: 'attendance', fresh: true }, 'o'))?.snapshot === null,
     'fresh: worked out again',
+  );
+  // review S2-R2-02: a kept report answers a reader whose widest tree is the one it was worked out over
+  const headSnap = await run('report.refresh', { ...scope, kind: 'attendance', unitId: year7.id }, 'h');
+  ok(
+    code(headSnap) === 'ok' &&
+      data(await call('report.get_institution_report', { ...scope, kind: 'attendance', unitId: year7.id }, 'h'))?.snapshot?.id ===
+        data(headSnap).snapshot?.id,
+    'the year head keeps Year 7’s report over Year 7, and reads it back',
+  );
+  const mgrRead = data(await call('report.get_institution_report', { ...scope, kind: 'attendance', unitId: year7.id }, 'o'));
+  ok(
+    mgrRead?.snapshot === null && mgrRead.report.rows[0]?.hidden === 'differencing',
+    'the manager is not given it: worked out over the whole school instead, Year 7 hidden',
   );
   ok(
     code(await run('report.refresh', { ...scope, kind: 'attendance', unitId: year7.id }, 't')) === 'auth.forbidden',

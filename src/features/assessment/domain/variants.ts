@@ -6,8 +6,9 @@
  *  · Each cell gets its count of items, never two of one isomorph family (nor one item twice) in a variant.
  *  · Of `EXAM_LIMITS.draws` seeded draws the one whose mean difficulty is nearest the bank's (the mean of each cell's
  *    candidates, weighted by its count) is kept, so variants cluster around the same difficulty.
- *  · Each draw is a maximum matching of cells to families (`matchCells`), so it fills the grid whenever the bank can; a
- *    draw whose total points differ from the bank's usual total (`bankPoints`) loses to one that carries them (S2-09).
+ *  · Each draw is a maximum matching of cells to families (`matchShares`), so it fills the grid whenever the bank can,
+ *    and every draw fills the same marks plan (`marksPlan`: per cell, how many places take items of each points value),
+ *    so every variant carries the same total whatever mix of marks the bank's cells hold (S2-09, S2-R2-03).
  *  · Items and a choice's options may be shuffled per variant; a variant keeps the version of each item it used.
  */
 import {
@@ -18,7 +19,7 @@ import {
   type Variant,
   type VariantItem,
 } from '../../../contracts/exams.ts';
-import { candidatesFor, matchCells } from './blueprint.ts';
+import { candidatesFor, marksPlan, matchShares, type MarksPlan } from './blueprint.ts';
 import { valueOf } from './items.ts';
 import { rankOf, rngOf, shuffled } from './seed.ts';
 
@@ -40,57 +41,42 @@ export function bankDifficulty(b: Blueprint, bank: readonly BankItem[]): number 
   return n ? Math.round((sum * 100) / n) : 0;
 }
 
-/**
- * The points a variant aims for: per cell its count × the points most of its candidates carry (the smaller on a tie), so
- * variants that fill the same grid also carry the same total marks where the bank allows it (S2-09).
- */
-export function bankPoints(b: Blueprint, bank: readonly BankItem[]): number {
-  let total = 0;
-  for (const cell of b.cells) {
-    const n = new Map<number, number>();
-    for (const c of candidatesFor(cell, b.dimension, bank)) n.set(c.content.points, (n.get(c.content.points) ?? 0) + 1);
-    const [mode] = [...n].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0] ?? [0];
-    total += mode * cell.count;
-  }
-  return total;
-}
-
 interface Chosen {
   readonly cell: number;
   readonly item: BankItem;
 }
 
 /**
- * One seeded draw: a pick for every cell (a maximum matching of cells to families, `matchCells`, in the seed's order), or
- * null when the bank cannot fill the blueprint, whatever the seed.
+ * One seeded draw: a pick for every cell to the marks plan (a maximum matching of cells to families, `matchShares`, in the
+ * seed's order), or null when the plan cannot be filled, whatever the seed.
  */
-function draw(seed: string, b: Blueprint, bank: readonly BankItem[]): Chosen[] | null {
-  const m = matchCells(b, bank, rngOf(seed));
+function draw(seed: string, b: Blueprint, bank: readonly BankItem[], plan: MarksPlan): Chosen[] | null {
+  const m = matchShares(b, bank, plan, rngOf(seed));
   if (m.unfilled.some(n => n > 0)) return null;
   return m.picks.sort((x, y) => x.cell - y.cell || x.item.item.id.localeCompare(y.item.item.id));
 }
 
 /**
- * A variant's items from a seed (the exam's seed and the learner or the seat): the draw nearest the bank's difficulty,
- * with its values, its options' order and its items' order. Null: the bank cannot fill every cell.
+ * A variant's items from a seed (the exam's seed and the learner or the seat): to the exam's marks plan (`marksPlan`, the
+ * same for every variant, so all carry the same total), the draw nearest the bank's difficulty, with its values, its
+ * options' order and its items' order. Null: the bank cannot fill every cell. Pass the plan when drawing many variants.
  */
 export function drawVariant(
   seed: string,
   b: Blueprint,
   bank: readonly BankItem[],
   delivery: Pick<Delivery, 'mode' | 'shuffleItems' | 'shuffleOptions'>,
+  plan: MarksPlan | null = marksPlan(b, bank),
 ): VariantItem[] | null {
+  if (!plan) return null;
   const target = bankDifficulty(b, bank);
-  const targetPoints = bankPoints(b, bank);
   let best: Chosen[] | null = null;
   let bestGap = Infinity;
   for (let k = 0; k < L.draws; k++) {
-    // a matching is maximum whatever its order: when one draw cannot fill the grid, none can
-    const d = draw(`${seed}#${String(k)}`, b, bank);
+    // a matching is maximum whatever its order: when one draw cannot fill the plan, none can
+    const d = draw(`${seed}#${String(k)}`, b, bank, plan);
     if (!d) return null;
-    // the total marks first (variants carry the same points where the bank allows), then the difficulty
-    const gap =
-      Math.abs(sumPoints(d.map(p => p.item.content)) - targetPoints) * 1_000_000 + Math.abs(meanOf(d.map(p => p.item.content)) - target);
+    const gap = Math.abs(meanOf(d.map(p => p.item.content)) - target);
     if (gap < bestGap) {
       best = d;
       bestGap = gap;

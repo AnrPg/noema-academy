@@ -271,6 +271,8 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
         release = r;
       });
       const first = run('s', async tx => {
+        // a path that offers locks first (review S2-R2-07), the given order aside: by id
+        await tx.enrolment.lockIntakes(TN, ['in_000001', 'in_000001']);
         order.push(`first counts ${String(await tx.enrolment.intakeTaken(TN, 'in_000001', T0 + 30))}`);
         const w = (await tx.enrolment.application(TN, 'ap_000002')) as Application;
         await tx.enrolment.saveApplication(
@@ -290,6 +292,7 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
       });
       await new Promise(r => setTimeout(r, 30));
       const second = run('s', async tx => {
+        await tx.enrolment.lockIntakes(TN, ['in_000001']);
         order.push(`second counts ${String(await tx.enrolment.intakeTaken(TN, 'in_000001', T0 + 30))}`);
       });
       await new Promise(r => setTimeout(r, 60));

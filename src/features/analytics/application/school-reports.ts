@@ -28,7 +28,15 @@ import type { UnitAction } from '../../../contracts/authz.ts';
 import type { FeatureId } from '../../../contracts/features.ts';
 import { PROGRAMME_LIMITS, PROGRAMME_REPORT } from '../../../contracts/programme.ts';
 import { MARKING_LIMITS } from '../../../contracts/marking.ts';
-import { type LearnerReportKind, type ReportKind, type ReportSnapshot, type ReportTable } from '../../../contracts/school-reports.ts';
+import {
+  LEARNER_REPORT_KINDS,
+  MIN_GROUP,
+  type LearnerReportKind,
+  type ReportKind,
+  type ReportSnapshot,
+  type ReportTable,
+} from '../../../contracts/school-reports.ts';
+import type { Enrolment } from '../../../contracts/enrolment.ts';
 import type { TenancyTx } from '../../../ports/tenancy.ts';
 import { audited } from '../../identity/application/access.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
@@ -50,16 +58,22 @@ import {
 import { requestProgrammeRefresh } from './programme.ts';
 import { iso, mayInUnit, reportKit, reportScope, safeId, type ReportKit, type ReportsDeps, type ResolvedScope } from './report-access.ts';
 
+/** The enrolments of each class now (one read per class, shared by its learners and its teachers). */
+type Members = ReadonlyMap<string, readonly Enrolment[]>;
+const membersOf = async (tx: TenancyTx, classIds: readonly string[]): Promise<Members> =>
+  new Map(await Promise.all(classIds.map(async c => [c, await tx.classroom.members(c)] as const)));
+
 /** the learners of a class now */
-const learnersOf = async (tx: TenancyTx, classId: string): Promise<string[]> =>
-  [...new Set((await tx.classroom.members(classId)).filter(e => e.role === 'learner').map(e => e.personId))].sort();
+const learnersIn = (members: Members, classId: string): string[] =>
+  [...new Set((members.get(classId) ?? []).filter(e => e.role === 'learner').map(e => e.personId))].sort();
 
 /** The facts of each class of a scope, for a kind about learners. */
 export async function classFacts<K extends LearnerReportKind>(
   tx: TenancyTx,
   tenantId: string,
   kind: K,
-  r: ResolvedScope,
+  r: Pick<ResolvedScope, 'scope' | 'span' | 'from' | 'to' | 'weeks'>,
+  members: Members,
 ): Promise<Map<string, FactsOf[K]>> {
   const out = new Map<string, FactsOf[LearnerReportKind]>();
   const classIds = r.scope.classes.map(c => c.id);
@@ -75,7 +89,7 @@ export async function classFacts<K extends LearnerReportKind>(
     return out as Map<string, FactsOf[K]>;
   }
   const learners = new Map<string, string[]>();
-  for (const c of classIds) learners.set(c, await learnersOf(tx, c));
+  for (const c of classIds) learners.set(c, learnersIn(members, c));
   if (kind === 'attendance') {
     for (const c of classIds) {
       const [records, excuses, lessons] = await Promise.all([
@@ -132,20 +146,23 @@ export async function classFacts<K extends LearnerReportKind>(
   return out as Map<string, FactsOf[K]>;
 }
 
-/** The teachers of a class: its maker, its teachers' enrolments and its co-teachers (as inst.person_in_class). */
-async function teachersOf(tx: TenancyTx, tenantId: string, classId: string): Promise<string[]> {
-  const [space, members, staff] = await Promise.all([
-    tx.classroom.space(classId),
-    tx.classroom.members(classId),
-    tx.school.classStaff(tenantId, classId),
-  ]);
-  return [
-    ...new Set([
-      ...(space ? [space.createdBy] : []),
-      ...members.filter(e => e.role === 'teacher').map(e => e.personId),
-      ...staff.filter(s => s.role === 'coteacher').map(s => s.personId),
-    ]),
-  ].sort();
+/**
+ * The teachers of each class: its maker, its teachers' enrolments and its co-teachers (as inst.person_in_class) — read
+ * for all the classes at once (review S2-R2-10), their enrolments from `members`.
+ */
+async function teachersIn(
+  tx: TenancyTx,
+  tenantId: string,
+  classIds: readonly string[],
+  members: Members,
+): Promise<Map<string, Set<string>>> {
+  const [spaces, staff] = await Promise.all([tx.classroom.spaces(tenantId), tx.school.classStaffIn(tenantId, classIds)]);
+  const out = new Map<string, Set<string>>(classIds.map(c => [c, new Set<string>()]));
+  const add = (c: string, p: string) => out.get(c)?.add(p);
+  for (const s of spaces) add(s.id, s.createdBy);
+  for (const c of classIds) for (const e of members.get(c) ?? []) if (e.role === 'teacher') add(c, e.personId);
+  for (const s of staff) if (s.role === 'coteacher') add(s.classId, s.personId);
+  return out;
 }
 
 /** The staff's fact sheet over a scope (only `only`, when given). */
@@ -158,7 +175,8 @@ export async function staffFacts(
 ): Promise<StaffFacts[]> {
   const classIds = r.scope.classes.map(c => c.id);
   const teaching = new Map<string, Set<string>>();
-  for (const c of classIds) for (const p of await teachersOf(tx, tenantId, c)) teaching.set(p, new Set([...(teaching.get(p) ?? []), c]));
+  for (const [c, ps] of await teachersIn(tx, tenantId, classIds, await membersOf(tx, classIds)))
+    for (const p of [...ps].sort()) teaching.set(p, (teaching.get(p) ?? new Set()).add(c));
   const people = [...teaching.keys()].filter(p => only === null || p === only).sort();
   if (!people.length) return [];
   const meetings = classIds.length ? await tx.schedule.meetings(tenantId, { classIds }, r.from, r.to) : [];
@@ -215,10 +233,16 @@ export interface ReportSource {
 const learnerSource = (kind: LearnerReportKind): ReportSource => ({
   action: 'learner.view',
   compute: async (tx, tenantId, r) => {
+    // the facts of every class of the widest tree the caller may ask about: which rows are hidden is worked out over it,
+    // the same for every scope under it (review S2-R2-02)
+    const classIds = r.over.classes.map(c => c.id);
+    const members = kind === 'exams' ? new Map() : await membersOf(tx, classIds);
     // each class's teachers: a row of one teacher's classes shows no learners' results (S2-05)
-    const teachers = new Map<string, ReadonlySet<string>>();
-    if (RESULT_KINDS.includes(kind)) for (const c of r.scope.classes) teachers.set(c.id, new Set(await teachersOf(tx, tenantId, c.id)));
-    return learnerReport(kind, r.scope, r.span, await classFacts(tx, tenantId, kind, r), teachers);
+    const teachers = RESULT_KINDS.includes(kind)
+      ? await teachersIn(tx, tenantId, classIds, members)
+      : new Map<string, ReadonlySet<string>>();
+    const facts = await classFacts(tx, tenantId, kind, { ...r, scope: r.over }, members);
+    return learnerReport(kind, r.scope, r.span, facts, teachers, MIN_GROUP, r.over);
   },
 });
 
@@ -286,7 +310,10 @@ export async function readReport(
   if (!r.ok) return r;
   if (!input.fresh) {
     const s = await tx.schoolReports.snapshot(input.tenantId, input.kind, input.unitId ?? null, input.termId);
-    if (s) return ok({ table: s.table, snapshot: s });
+    // a kept report about learners answers only a reader whose widest tree is the one it was suppressed over (review
+    // S2-R2-02): another's rows hidden over a smaller tree could be differenced with this reader's
+    const learners = (LEARNER_REPORT_KINDS as readonly string[]).includes(input.kind);
+    if (s && (!learners || s.table.over === r.value.over.unitId)) return ok({ table: s.table, snapshot: s });
   }
   return ok({ table: await source.compute(tx, input.tenantId, r.value, now), snapshot: null });
 }
