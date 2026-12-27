@@ -270,5 +270,5 @@
   "inst.prog.regs.offerLead": "Proposer la place libre à {name} ? Dis d’abord pourquoi.",
   "inst.prog.regs.offerGo": "Proposer la place",
   "inst.prog.termOpen": "{term} · inscriptions ouvertes",
-  "inst.prog.regs.more": "{n, plural, one {Afficher plus (# affiché)} other {Afficher plus (# affichés)}}"
+  "inst.prog.regs.more": "{n, plural, one {Afficher plus (# affiché)} many {Afficher plus (# affichés)} other {Afficher plus (# affichés)}}"
 }

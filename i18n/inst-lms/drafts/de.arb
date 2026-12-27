@@ -229,7 +229,7 @@
   "inst.lms.roster.syncNowPlan": "Liste von {lms} übernehmen: {joined, plural, one {# kommt dazu} other {# kommen dazu}}, {left, plural, one {# geht} other {# gehen}}",
   "inst.lms.roster.syncNone": "Wie in {lms}: nichts zu übernehmen",
   "inst.lms.roster.source.join": "{n, plural, one {# kommt aus {lms} dazu} other {# kommen aus {lms} dazu}}",
-  "inst.lms.roster.sourceTip.join": "Im Kurs in {lms} und haben Noema schon von dort geöffnet, aber noch nicht in dieser Klasse. Sie kommen beim nächsten Abgleich dazu.",
+  "inst.lms.roster.sourceTip.join": "Im Kurs in {lms} und haben Noema schon von dort geöffnet, aber noch nicht in dieser Klasse. Beim nächsten Abgleich kommen sie dazu.",
   "inst.lms.roster.source.class": "{n, plural, one {# in der Klasse} other {# in der Klasse}}",
   "inst.lms.svc.untitled": "Klasse ohne Titel"
 }

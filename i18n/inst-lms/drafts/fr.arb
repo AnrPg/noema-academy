@@ -226,10 +226,10 @@
   "inst.lms.ownerOnly": "Seul un propriétaire relie ou modifie une plateforme, car ses lancements connectent des personnes.",
   "inst.lms.takeOver": "Reprendre",
   "inst.lms.roster.changed": "La liste dans {lms} a changé depuis que tu l’as regardée, donc rien n’a été appliqué. Voici la nouvelle comparaison : vérifie-la et applique-la à nouveau.",
-  "inst.lms.roster.syncNowPlan": "Appliquer la liste de {lms} : {joined, plural, one {# arrive} other {# arrivent}}, {left, plural, one {# part} other {# partent}}",
+  "inst.lms.roster.syncNowPlan": "Appliquer la liste de {lms} : {joined, plural, one {# arrive} many {# arrivent} other {# arrivent}}, {left, plural, one {# part} many {# partent} other {# partent}}",
   "inst.lms.roster.syncNone": "Comme dans {lms} : rien à appliquer",
-  "inst.lms.roster.source.join": "{n, plural, one {# arrive de {lms}} other {# arrivent de {lms}}}",
+  "inst.lms.roster.source.join": "{n, plural, one {# arrive de {lms}} many {# arrivent de {lms}} other {# arrivent de {lms}}}",
   "inst.lms.roster.sourceTip.join": "Inscrits au cours dans {lms} et ont déjà ouvert Noema depuis là, mais pas encore dans cette classe. Ils arrivent à la prochaine synchro.",
-  "inst.lms.roster.source.class": "{n, plural, one {# dans la classe} other {# dans la classe}}",
+  "inst.lms.roster.source.class": "{n, plural, one {# dans la classe} many {# dans la classe} other {# dans la classe}}",
   "inst.lms.svc.untitled": "Classe sans titre"
 }
