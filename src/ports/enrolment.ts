@@ -87,7 +87,11 @@ export interface EnrolmentStore {
   intake(tenantId: string, id: string): Promise<Intake | null>;
   /** The tenant's intakes: every one for a member; the open ones for anyone signed in. */
   intakes(tenantId: string): Promise<readonly Intake[]>;
-  /** The places an intake has taken: running learner enrolments in its class or unit, and offers still open at `now`. */
+  /**
+   * The places an intake has taken: running learner enrolments in its class or unit, and offers still open at `now`.
+   * Counting locks the intake until the unit of work ends (review S2-06): a second unit of work that counts its places
+   * waits, and then counts the offers the first made, so two offers made at once never take the same last place.
+   */
   intakeTaken(tenantId: string, intakeId: string, now: number): Promise<number>;
   /** Apply as the person (who need not be a member): 'closed' when the intake does not take applications. */
   submitApplication(a: Application): Promise<'ok' | 'closed'>;

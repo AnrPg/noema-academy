@@ -260,6 +260,34 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('s', tx => tx.enrolment.saveApplication(offered, 1)), true);
       assert.equal(await run('s', tx => tx.enrolment.intakeTaken(TN, 'in_000001', T0 + 30)), 2, 'an open offer takes a place');
       assert.equal(await run('s', tx => tx.enrolment.intakeTaken(TN, 'in_000001', T0 + 2 * 86_400_000)), 1, '… until it runs out');
+      // two offices offer at once (S2-06): the second count waits for the first's offer to commit, and counts it
+      assert.equal(
+        await run('s', tx => tx.enrolment.createInvitation(invite('iv_offer02', 'PFFERDEF', 's', { maxUses: 1, classId: 'cl_enro001' }))),
+        true,
+      );
+      const order: string[] = [];
+      let release = (): void => undefined;
+      const hold = new Promise<void>(r => {
+        release = r;
+      });
+      const first = run('s', async tx => {
+        order.push(`first counts ${String(await tx.enrolment.intakeTaken(TN, 'in_000001', T0 + 30))}`);
+        const w = (await tx.enrolment.application(TN, 'ap_000002')) as Application;
+        await tx.enrolment.saveApplication(
+          { ...w, status: 'offered', invitationId: 'iv_offer02', offerCode: 'PFFERDEF', offerExpiresAt: T0 + 3_600_000, updatedBy: 's', revision: w.revision + 1 },
+          w.revision,
+        );
+        await hold;
+        order.push('first commits');
+      });
+      await new Promise(r => setTimeout(r, 30));
+      const second = run('s', async tx => {
+        order.push(`second counts ${String(await tx.enrolment.intakeTaken(TN, 'in_000001', T0 + 30))}`);
+      });
+      await new Promise(r => setTimeout(r, 60));
+      release();
+      await Promise.all([first, second]);
+      assert.deepEqual(order, ['first counts 2', 'first commits', 'second counts 3'], 'the second waited for the first offer');
       await run('p', tx => tx.enrolment.accept('PFFERABC', 'en_offer01', T0 + 40));
       const done = await run('p', tx => tx.enrolment.application(TN, 'ap_000001'));
       assert.deepEqual([done?.status, done?.learnerId, done?.enrolmentId], ['enrolled', 'p', 'en_offer01']);

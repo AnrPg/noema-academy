@@ -148,6 +148,16 @@ these, which accommodations change what is measured: the flag S1-ASM shows and a
   EnrolmentChanged (resume, change of section), EnrolmentWithdrawn, StudentGraduated, EnrolmentTransferred,
   EnrolmentArchived, StudentRecordUpdated (with the part: an exam listens for `accommodations`), GuardianLinked.
 
+### Review round 1 (S2-06)
+
+- **An intake's last place is offered once.** Each application's revision guards that application only, so two offers
+  made at once (or a waitlist promotion beside a manual offer) could both count the same free place. Counting an intake's
+  places (`EnrolmentStore.intakeTaken`) now takes the intake's lock until the transaction ends — on PostgreSQL a
+  transaction-scoped advisory lock on `inst.intake:<tenant>:<intake>`, as office hours do for a slot; the memory adapter runs
+  one unit of work at a time already. Every path that offers or registers counts first (a decision, a promotion from the
+  waitlist, a course registration), so the second waits for the first offer to commit and then counts it. The contract
+  test runs two such units of work at once.
+
 ## Consequences
 
 - Phase 2's invitations stay the one way into a tenant; an offered place is one of them.
