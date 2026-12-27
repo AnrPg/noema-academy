@@ -199,3 +199,10 @@ again: a school exports its roster every night, and the same file must change no
   sources alone: another source's records cannot be told to be theirs. The suppressed map entry (`state: suppressed`)
   is gone; the sentences above about it, and "a suppressed entry stays, since it holds nothing but a hash", are replaced
   by this.
+- **The secrets' key has a ring (review S1-R2-09).** `NOEMA_SECRETS_KEY` was one key: a leak could only be met by every
+  school entering its credentials again, and the LRS's pseudonym key not at all without changing every learner's
+  pseudonym. Now it is a ring like `NOEMA_RECORD_KEYS` (`id:base64,…`; one plain key is the key `v1`): the first key
+  seals (`v2.<id>.…`, or `v1.…` when it is `v1`), every key opens what it sealed, and `tools/reseal_records.mjs` seals
+  again, with the first key, roster sources' secrets, OIDC client secrets (`settings.secretSealed`), LRS credentials and
+  pseudonym keys (their value unchanged), counting what each key id seals; a key leaves the ring once it seals nothing.
+  `roster_sources.secret_sealed` takes `v1.` and `v2.` values.

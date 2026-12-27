@@ -109,7 +109,7 @@ create table if not exists inst.roster_sources (
   kind           text not null check (kind in ('csv', 'oneroster_csv', 'oneroster_rest', 'google_classroom', 'ms_sds', 'scim')),
   name           text not null check (char_length(name) between 1 and 120),
   settings       jsonb not null check (settings ->> 'kind' = kind),
-  secret_sealed  text check (secret_sealed is null or secret_sealed ~ '^v1\.'),
+  secret_sealed  text check (secret_sealed is null or secret_sealed ~ '^v[12]\.'),
   parent_unit_id text,
   every_hours    integer check (every_hours is null or every_hours between 1 and 168),
   auto_apply     boolean not null default false,
