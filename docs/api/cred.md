@@ -2277,6 +2277,16 @@ Output:
             "type": "string",
             "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
           },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "institution": {
+            "type": "string"
+          },
+          "programmeName": {
+            "type": "string"
+          },
           "pdf": {
             "type": "string",
             "description": "the signed PDF, base64 (one learner only)"
@@ -4144,7 +4154,7 @@ Example (learner): To my wallet
 
 ## `cred.preview_transcript`
 
-A transcript of records: as it will print for a learner and programme now (the snapshot and, with pdf, the PDF marked as a preview), an issued one (its snapshot and signed PDF again, the same bytes as issued), the transcripts issued to a learner, or (batch, the office) the programme’s learners each ready or not by their audit. The learner, their guardian and the office, its staff included (a preview of any learner’s, the batch).
+A transcript of records: as it will print for a learner and programme now (the snapshot and, with pdf, the PDF marked as a preview), an issued one (its snapshot and signed PDF again, the same bytes as issued), the transcripts issued to a learner, the person’s own (mine: every institution’s, also those left, for life; one of them with its PDF), or (batch, the office) the programme’s learners each ready or not by their audit. The learner, their guardian and the office, its staff included (a preview of any learner’s, the batch).
 
 | | |
 |---|---|
@@ -4199,11 +4209,11 @@ Input:
     },
     "batch": {
       "type": "boolean"
+    },
+    "mine": {
+      "type": "boolean"
     }
   },
-  "required": [
-    "tenantId"
-  ],
   "additionalProperties": false
 }
 ```
@@ -4313,6 +4323,16 @@ Output:
           "supersededBy": {
             "type": "string",
             "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+          },
+          "tenantId": {
+            "type": "string",
+            "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+          },
+          "institution": {
+            "type": "string"
+          },
+          "programmeName": {
+            "type": "string"
           }
         },
         "required": [
@@ -4378,6 +4398,12 @@ Example (learner): My transcript
 
 ```json
 {"tenantId":"tn_abc123","pdf":true}
+```
+
+Example (learner): My transcripts, of every institution
+
+```json
+{"mine":true}
 ```
 
 Example (admin): Graduates of the BSc, ready or not

@@ -1387,7 +1387,10 @@ try:
         U = lambda q, who=None, err=False, db=db: psql(q, who, err, db=db)
         # rows the old files' tables already hold, as a deployed database has: two transcripts issued before they had
         # places in the status list (S1-R2-01: the upgrade gives each a place of its own)
-        seeded = U("select to_regclass('inst.transcripts') is not null") == ['t']
+        # (only where the old files have transcripts without their places: a base that has them already, such as main, has
+        # nothing of the kind to upgrade)
+        seeded = U("select to_regclass('inst.transcripts') is not null and not exists (select 1 from information_schema.columns "
+                   "where table_schema = 'inst' and table_name = 'transcripts' and column_name = 'status_list')") == ['t']
         if seeded:
             U("insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ('tn_old', 'university', 'O', 'GR', 100, 'single', 'ob')")
             U("insert into inst.programmes (id, tenant_id, code, name, ects, max_term_ects, updated_by, updated_at) values ('pg_old001', 'tn_old', 'P', 'P', 240, 30, 'ob', 1)")

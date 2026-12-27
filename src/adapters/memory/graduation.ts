@@ -297,5 +297,13 @@ export function graduationFor(db: Db, f: RowFacts): GraduationStore {
           .map(json),
       );
     },
+    mineTranscripts() {
+      return Promise.resolve(
+        [...db.t.transcripts.values()]
+          .filter(t => f.person !== null && t.personId === f.person && !emptied(t))
+          .sort((a, b) => b.issuedAt - a.issuedAt || b.id.localeCompare(a.id))
+          .map(json),
+      );
+    },
   };
 }

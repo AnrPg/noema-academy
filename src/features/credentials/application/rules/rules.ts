@@ -951,12 +951,27 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
   const PREVIEW: TranscriptSignature = { alg: 'EdDSA', kid: 'preview', value: 'PREVIEW' };
   const printOf = async (s: TranscriptSnapshot, digest: string, sig: TranscriptSignature, id: string | null): Promise<Uint8Array> =>
     d.printer.print(transcriptDocument(s, digest, sig, `${d.checkBase}${id ?? 'preview'}`));
+  /** an issued transcript: its snapshot, and its signed PDF made again (the same bytes), its signature checked again */
+  const issuedTranscript = async (t: Transcript, withPdf: boolean): Promise<Record<string, unknown>> => {
+    const pdf = await printOf(t.snapshot, t.digest, t.signature, t.id);
+    const valid = d.signer ? await d.signer.verify(t.tenantId, utf8Bytes(signingInput(t.digest)), t.signature) : false;
+    return {
+      id: t.id,
+      snapshot: t.snapshot,
+      digest: t.digest,
+      ...(withPdf ? { pdf: toBase64(pdf) } : {}),
+      pdfDigest: t.pdfDigest,
+      reproduced: sha256Hex(pdf) === t.pdfDigest && digestOf(t.snapshot) === t.digest,
+      signatureValid: valid,
+      preview: false,
+    };
+  };
 
   bus.handle(
     'cred.preview_transcript',
     async (
       input: {
-        tenantId: string;
+        tenantId?: string;
         personId?: string;
         programmeId?: string;
         transcriptId?: string;
@@ -964,12 +979,34 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
         scale?: string;
         pdf?: boolean;
         batch?: boolean;
+        mine?: boolean;
       },
       ctx,
     ) =>
       d.transact(ctx.principal.id, async tx => {
         const op = 'cred.preview_transcript';
-        const g = await gate(tx, ctx, op, input.tenantId);
+        if (input.mine || !input.tenantId) {
+          // the person's own transcripts for life (docs/adr/102): every institution's, also those left and whatever its
+          // switch, read by row-level security only; one of them with its signed PDF made again
+          const all = await tx.graduation.mineTranscripts();
+          if (input.transcriptId) {
+            const t = all.find(x => x.id === input.transcriptId && (!input.tenantId || x.tenantId === input.tenantId));
+            if (!t) return err(notFound('transcript', input.transcriptId));
+            return ok({ data: { transcript: await issuedTranscript(t, input.pdf ?? false) } });
+          }
+          return ok({
+            data: {
+              issued: all.map(t => ({
+                ...issuedView(t),
+                tenantId: t.tenantId,
+                institution: t.snapshot.institution,
+                programmeName: t.snapshot.programme.name,
+              })),
+            },
+          });
+        }
+        const tenantId = input.tenantId;
+        const g = await gate(tx, ctx, op, tenantId);
         if (!g.ok) return g;
         // the office's list: every learner of the programme, ready or not
         if (input.batch) {
@@ -977,29 +1014,29 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
             return err(
               new NoemaError('input.invalid', 'a batch names its programme', { params: { path: '/programmeId', rule: 'required' } }),
             );
-          if (!(await inOffice(tx, input.tenantId))) return notAllowed(tx, ctx, input.tenantId, op, input.programmeId);
+          if (!(await inOffice(tx, tenantId))) return notAllowed(tx, ctx, tenantId, op, input.programmeId);
           const programmeId = input.programmeId;
           const learners: string[] = [];
           let after: { at: number; personId: string } | undefined;
           for (;;) {
-            const page = await tx.tenancy.members(input.tenantId, { role: 'learner', limit: 500, ...(after ? { after } : {}) });
+            const page = await tx.tenancy.members(tenantId, { role: 'learner', limit: 500, ...(after ? { after } : {}) });
             for (const m of page)
               if (
                 m.status === 'active' &&
-                (await tx.programmes.members(input.tenantId, m.personId)).some(x => x.programmeId === programmeId && x.until === null)
+                (await tx.programmes.members(tenantId, m.personId)).some(x => x.programmeId === programmeId && x.until === null)
               )
                 learners.push(m.personId);
             const last = page[page.length - 1];
             if (page.length < 500 || !last) break;
             after = { at: last.createdAt, personId: last.personId };
           }
-          const names = new Map((await tx.tenancy.people(input.tenantId, learners)).map(p => [p.personId, p.displayName]));
-          const issued = await tx.graduation.transcripts(input.tenantId, { programmeId });
+          const names = new Map((await tx.tenancy.people(tenantId, learners)).map(p => [p.personId, p.displayName]));
+          const issued = await tx.graduation.transcripts(tenantId, { programmeId });
           const tz = await timeZone(tx, g.value);
           const rows = [];
           for (const p of learners.sort()) {
-            const l = await load(tx, input.tenantId, p);
-            const a = await auditOf(tx, input.tenantId, programmeId, intakeYear(l.progress, programmeId, tz), l.facts);
+            const l = await load(tx, tenantId, p);
+            const a = await auditOf(tx, tenantId, programmeId, intakeYear(l.progress, programmeId, tz), l.facts);
             const last = issued.find(t => t.personId === p);
             rows.push({
               personId: p,
@@ -1014,38 +1051,23 @@ export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps)
         }
         // an issued one: its snapshot, and its signed PDF made again
         if (input.transcriptId) {
-          const t = (await tx.graduation.transcripts(input.tenantId, { ids: [input.transcriptId] }))[0];
+          const t = (await tx.graduation.transcripts(tenantId, { ids: [input.transcriptId] }))[0];
           if (!t) return err(notFound('transcript', input.transcriptId));
-          const pdf = await printOf(t.snapshot, t.digest, t.signature, t.id);
-          const valid = d.signer ? await d.signer.verify(t.tenantId, utf8Bytes(signingInput(t.digest)), t.signature) : false;
-          return ok({
-            data: {
-              transcript: {
-                id: t.id,
-                snapshot: t.snapshot,
-                digest: t.digest,
-                ...(input.pdf ? { pdf: toBase64(pdf) } : {}),
-                pdfDigest: t.pdfDigest,
-                reproduced: sha256Hex(pdf) === t.pdfDigest && digestOf(t.snapshot) === t.digest,
-                signatureValid: valid,
-                preview: false,
-              },
-            },
-          });
+          return ok({ data: { transcript: await issuedTranscript(t, input.pdf ?? false) } });
         }
-        const w = await whose(tx, ctx, op, input.tenantId, input.personId, false, true);
+        const w = await whose(tx, ctx, op, tenantId, input.personId, false, true);
         if (!w.ok) return w;
         // a guardian reads what was issued; the preview of a record now is the learner's and the office's
-        const issued = await tx.graduation.transcripts(input.tenantId, { personId: w.value });
-        const mayPreview = w.value === ctx.principal.id || (await inOffice(tx, input.tenantId));
+        const issued = await tx.graduation.transcripts(tenantId, { personId: w.value });
+        const mayPreview = w.value === ctx.principal.id || (await inOffice(tx, tenantId));
         const programmeId =
           input.programmeId ??
-          (await readProgrammeProgress(tx, input.tenantId, w.value)).progress.programmes.find(m => m.until === null)?.programmeId;
+          (await readProgrammeProgress(tx, tenantId, w.value)).progress.programmes.find(m => m.until === null)?.programmeId;
         if (!mayPreview || !programmeId) return ok({ data: { issued: issued.map(issuedView) } });
         const s = await snapshotOf(tx, g.value, w.value, programmeId, input.language ?? 'en', input.scale);
         if (!s.ok) {
           const rule = s.error.params['rule'];
-          await denied(tx, ctx, input.tenantId, op, w.value, typeof rule === 'string' ? rule : s.error.code);
+          await denied(tx, ctx, tenantId, op, w.value, typeof rule === 'string' ? rule : s.error.code);
           return s;
         }
         const digest = digestOf(s.value.snapshot);

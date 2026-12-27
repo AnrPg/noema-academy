@@ -5,3 +5,5 @@
 !docker/entrypoint.sh
 !i18n/email
 !i18n/inst-calendar
+!i18n/inst-lti
+!i18n/inst-cred
