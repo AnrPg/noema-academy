@@ -155,10 +155,10 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `tools/lang_sources/AGENT_BRIEF.md` | 6,492 | 1,623 | when the agent reads it (skill references/, connector guide) | 40 | 29 |  |
 | `src/connector/prompts.ts` | 9,623 | 2,405 | when the learner picks the prompt | 46 | 35 |  |
 | `docs/ARCHITECTURE.md` | 82,226 | 20,556 | not shipped to agents (repository docs) | 477 | 216 |  |
+| `docs/UI_MAP.md` | 71,557 | 17,889 | not shipped to agents (repository docs) | 524 | 219 |  |
 | `docs/i18n.md` | 67,043 | 16,760 | not shipped to agents (repository docs) | 472 | 281 |  |
-| `docs/UI_MAP.md` | 66,592 | 16,648 | not shipped to agents (repository docs) | 476 | 208 |  |
 | `docs/TOOL_TASKS.md` | 59,587 | 14,896 | not shipped to agents (repository docs) | 396 | 225 |  |
-| `docs/API_SERVER.md` | 48,295 | 12,073 | not shipped to agents (repository docs) | 247 | 163 |  |
+| `docs/API_SERVER.md` | 50,626 | 12,656 | not shipped to agents (repository docs) | 258 | 170 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,774 | 8,193 | not shipped to agents (repository docs) | 183 | 94 |  |
 | `docs/TECH_DEBT.md` | 31,138 | 7,784 | not shipped to agents (repository docs) | 171 | 113 |  |
