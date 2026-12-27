@@ -131,3 +131,12 @@
   `integrations_lrs`, the lists of features, notification kinds and unit actions; 006 and 031 sweep and erase.
 - noema-worker runs a loop that sends what is due (needs `NOEMA_SECRETS_KEY`; without it nothing is sent).
 - The screens are UI-4's.
+
+## Phase-4 review, round 2 (2026-12-27)
+
+- **A wellbeing role is never given or ended silently (review S1-R2-07).** With no counsellor in the school, the owners
+  were the only ones told, and the one who acted never is: a sole owner who gave `counsellor` to a second account of
+  their own told nobody. Now, with no other counsellor, the tenant's admins are told as well as its owners
+  (`inst.wellbeing_role_watchers`), and when nobody but the one who acted would be told, the person the role is about is
+  told (notification `wellbeing.role`, with who gave or ended it). A second manager's approval of a first counsellor is
+  not required; the list of the school's wellbeing role holders, with who gave each, is for UI-4's wellbeing screen.

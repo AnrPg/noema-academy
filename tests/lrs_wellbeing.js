@@ -183,13 +183,21 @@ const ok = (cond, what) => {
     'the refusal is audited',
   );
   ok((await store.transact('o', tx => tx.school.unitRoles(tenantId, { personId: 'o' }))).length === 0, 'o holds no wellbeing role');
+  // S1-R2-07: with no counsellor, a grant only its giver would hear of (here o to a, as a sole owner to an account of
+  // their own) is told to the person given the role
+  const own = data(await run('iam.assign_role', { tenantId, unitId: root, personId: 'a', role: 'counsellor' }, 'o'));
+  const toA = await roleNews('a');
+  ok(own && toA.length === 1 && toA[0].params.event === 'given' && toA[0].params.personId === 'a' && toA[0].params.by === 'o',
+    'S1-R2-07: nobody else to tell: the person given the role is told, with who gave it');
+  ok(code(await run('iam.revoke_role', { tenantId, unitRoleId: own.id }, 'o')) === 'ok' && (await roleNews('a')).length === 2 && (await roleNews('o')).length === 0,
+    'S1-R2-07: … and that it ended; the giver is never told');
   ok(code(await run('iam.assign_role', { tenantId, unitId: root, personId: 'c', role: 'counsellor' }, 'a')) === 'ok', 'a makes c the school counsellor');
   const toO = await roleNews('o');
   ok(
     toO.length === 1 && toO[0].params.event === 'given' && toO[0].params.personId === 'c' && toO[0].params.role === 'counsellor',
     'the school had no counsellor: its owner o is told',
   );
-  ok((await roleNews('a')).length === 0 && (await roleNews('c')).length === 0, 'neither the giver nor c is told');
+  ok((await roleNews('a')).length === 2 && (await roleNews('c')).length === 0, 'neither the giver nor c is told');
   ok(
     (await store.transact('o', tx => tx.audit.search(tenantId, { action: 'iam.assign_role', limit: 500 }))).some(
       x => x.action === 'iam.assign_role' && x.outcome === 'ok' && x.target === 'c' && x.reasons.includes('told:1'),

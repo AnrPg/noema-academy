@@ -220,6 +220,9 @@ export function wellbeingContract(name: string, make: TenancyFactory): void {
       // an ended counsellor role is nobody's to be told any more
       await run('o', tx => tx.school.revokeRole(TN, 'ur_wcoun001', 'o', T0 + 5000));
       assert.deepEqual(await run('o', tx => tx.wellbeing.roleWatchers(TN, 'ou_wroot01', 'r')), ['o']);
+      // with no counsellor, the admins as well as the owners (phase-4 review S1-R2-07)
+      await run('o', tx => tx.tenancy.setRoles(TN, 't', ['staff', 'admin'], T0 + 6000));
+      assert.deepEqual(await run('o', tx => tx.wellbeing.roleWatchers(TN, 'ou_wroot01', 'r')), ['o', 't']);
     });
 
     test('the thresholds: set by a manager or the school’s counsellor, read by every member', async () => {

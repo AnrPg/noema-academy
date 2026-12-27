@@ -97,23 +97,27 @@ export function handleUnitRoleOperations(bus: OperationBus, d: UnitRoleDeps): vo
       { tenantId, action: op, target, outcome: 'denied', reasons: [reason], correlationId: ctx.correlationId ?? null },
       d.now(),
     );
-  /** a wellbeing role given or ended: the school's other counsellors (else its owners) are told, never the one who acted */
+  /**
+   * a wellbeing role given or ended: the school's other counsellors (else its owners and admins) are told, never the one
+   * who acted. When nobody but the actor would be (a sole owner giving the role to an account of their own), the person
+   * the role is about is told as well, so that the grant is never silent (phase-4 review S1-R2-07).
+   */
   const tellWatchers = async (tx: TenancyTx, ctx: CallContext, r: UnitRole, what: WellbeingRoleEvent, watchers: readonly string[]) => {
     const person = ctx.principal.id;
     const now = d.now();
-    const tell: Notification[] = watchers
-      .filter(w => w !== person)
-      .map(who => ({
-        id: safeId('nt_', d.newId()),
-        personId: who,
-        tenantId: r.tenantId,
-        kind: 'wellbeing.role',
-        params: { event: what, role: r.role, personId: r.personId, unitId: r.unitId, by: person },
-        source: `wellbeing:role:${r.id}:${what}`,
-        createdBy: person,
-        createdAt: now,
-        readAt: null,
-      }));
+    const others = watchers.filter(w => w !== person);
+    const to = others.length || r.personId === person ? others : [r.personId];
+    const tell: Notification[] = to.map(who => ({
+      id: safeId('nt_', d.newId()),
+      personId: who,
+      tenantId: r.tenantId,
+      kind: 'wellbeing.role',
+      params: { event: what, role: r.role, personId: r.personId, unitId: r.unitId, by: person },
+      source: `wellbeing:role:${r.id}:${what}`,
+      createdBy: person,
+      createdAt: now,
+      readAt: null,
+    }));
     if (tell.length) await tx.notify.tell(tell);
     return tell.length;
   };
