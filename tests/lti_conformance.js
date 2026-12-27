@@ -1340,6 +1340,20 @@ const ok = (cond, what) => {
     );
   }
 
+  // every event the gate's commands wrote is a catalogue type in a valid CloudEvents envelope, so its consumers and
+  // webhooks match it (phase-5 review 2 S1-R2-07)
+  {
+    const { EVENT_CATALOG, checkEnvelope } = await src('contracts/events/cloudevents.ts');
+    const known = new Set(EVENT_CATALOG.map(e => e.type));
+    const events = outbox.rows().map(r => r.event);
+    const bad = events.filter(e => !known.has(e.type) || checkEnvelope(e).length);
+    ok(
+      events.length > 0 && !bad.length,
+      `S1-R2-07: every event in the outbox (${events.length}) is a catalogue type in a valid envelope` +
+        (bad.length ? `: ${[...new Set(bad.map(e => `${e.type} ${e.source} [${checkEnvelope(e).join(',')}]`))].join('; ')}` : ''),
+    );
+  }
+
   /* 9 · postgres: a lecture hall's first launches into a new course at once (review 1 S1-03) ───────────────────────── */
   const pgUrl = process.env.NOEMA_TEST_DATABASE_URL;
   if (pgUrl) {

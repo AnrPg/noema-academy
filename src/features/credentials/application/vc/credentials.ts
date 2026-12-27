@@ -21,7 +21,7 @@
 import { NoemaError } from '../../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../../kernel/result.ts';
 import { sha256Hex } from '../../../../kernel/bytes.ts';
-import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
+import { catalogEvent, type CloudEvent } from '../../../../contracts/events/cloudevents.ts';
 import {
   CERTIFICATE_WORDS,
   CRED_LIMITS as CL,
@@ -123,11 +123,11 @@ interface IssueInput {
 }
 
 export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps): void {
-  const event = (ctx: CallContext, type: string, subject: string, tenant: string, data: unknown): CloudEvent => ({
+  // the type and source from the catalogue by the event's name (phase-5 review 2 S1-R2-07)
+  const event = (ctx: CallContext, name: string, subject: string, tenant: string, data: unknown): CloudEvent => ({
     specversion: '1.0',
     id: d.newId(),
-    source: 'noema-api/cred',
-    type,
+    ...catalogEvent(name),
     subject,
     time: iso(d.now()),
     datacontenttype: 'application/json',
@@ -494,7 +494,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         to: [s.personId],
         newId: d.newId,
       });
-      const ev = event(ctx, 'noema.cred.CredentialIssued.v1', id, s.tenant.id, {
+      const ev = event(ctx, 'CredentialIssued', id, s.tenant.id, {
         tenantId: s.tenant.id,
         credentialId: id,
         kind: s.kind,
@@ -689,7 +689,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         };
         if (!(await tx.credentials.saveMicro(m, expected))) return err(stale('micro-credential'));
         const events = await emit(tx, [
-          event(ctx, 'noema.cred.MicroCredentialDefined.v1', m.id, m.tenantId, {
+          event(ctx, 'MicroCredentialDefined', m.id, m.tenantId, {
             tenantId: m.tenantId,
             microId: m.id,
             revision: m.revision,
@@ -897,7 +897,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         const changed = (a: Award): void => {
           awardsOut.push(a);
           events.push(
-            event(ctx, 'noema.cred.MicroCredentialAwarded.v1', a.id, a.tenantId, {
+            event(ctx, 'MicroCredentialAwarded', a.id, a.tenantId, {
               tenantId: a.tenantId,
               microId: a.microId,
               awardId: a.id,
@@ -1398,7 +1398,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
           },
         };
         const events = await emit(tx, [
-          event(ctx, 'noema.cred.CredentialOfferedToWallet.v1', o.id, o.tenantId, {
+          event(ctx, 'CredentialOfferedToWallet', o.id, o.tenantId, {
             tenantId: o.tenantId,
             credentialId: c.id,
             offerId: o.id,
@@ -1476,7 +1476,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         newId: d.newId,
       });
       const events = await emit(tx, [
-        event(ctx, 'noema.cred.CredentialRevoked.v1', c.id, c.tenantId, { tenantId: c.tenantId, credentialId: c.id, reason: input.reason }),
+        event(ctx, 'CredentialRevoked', c.id, c.tenantId, { tenantId: c.tenantId, credentialId: c.id, reason: input.reason }),
       ]);
       await audited(tx, ctx, now, c.tenantId, op, c.id);
       return ok({

@@ -21,7 +21,7 @@
 import { NoemaError } from '../../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../../kernel/result.ts';
 import { sha256Hex, utf8Bytes } from '../../../../kernel/bytes.ts';
-import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
+import { catalogEvent, type CloudEvent } from '../../../../contracts/events/cloudevents.ts';
 import { CRED_LIMITS as CL, type RevokeReason } from '../../../../contracts/credentials.ts';
 import type { ScaleDef } from '../../../../contracts/gradebook.ts';
 import {
@@ -186,11 +186,11 @@ const issuedView = (t: Transcript): Record<string, unknown> => ({
 /* ── the operations ───────────────────────────────────────────────────────────────────────────────────────────────── */
 
 export function handleGraduationOperations(bus: OperationBus, d: GraduationDeps): void {
-  const event = (ctx: CallContext, type: string, subject: string, tenant: string, data: unknown): CloudEvent => ({
+  // the type and source from the catalogue by the event's name (phase-5 review 2 S1-R2-07)
+  const event = (ctx: CallContext, name: string, subject: string, tenant: string, data: unknown): CloudEvent => ({
     specversion: '1.0',
     id: d.newId(),
-    source: 'noema-api/cred',
-    type,
+    ...catalogEvent(name),
     subject,
     time: iso(d.now()),
     datacontenttype: 'application/json',
