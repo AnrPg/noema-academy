@@ -537,16 +537,16 @@ export function handleEnrolmentLifeOperations(bus: OperationBus, d: EnrolmentLif
           input.tenantId,
           intakes.map(i => i.unitId),
         );
-        const out = [];
-        for (const i of intakes) {
-          const counts = office
-            ? {
-                taken: await tx.enrolment.intakeTaken(input.tenantId, i.id, now),
-                waiting: (await tx.enrolment.applications(input.tenantId, { intakeId: i.id, status: 'waitlisted' })).length,
-              }
-            : undefined;
-          out.push(intakeView(i, counts));
-        }
+        // the counts in two reads, not two per intake (phase-5 review S1-10)
+        const ids = intakes.map(i => i.id);
+        const taken = office
+          ? new Map((await tx.enrolment.intakeTakenMany(input.tenantId, ids, now)).map(t => [t.intakeId, t.taken]))
+          : null;
+        const waiting = new Map<string, number>();
+        if (office && ids.length)
+          for (const a of await tx.enrolment.applications(input.tenantId, { intakeIds: ids, status: 'waitlisted' }))
+            waiting.set(a.intakeId, (waiting.get(a.intakeId) ?? 0) + 1);
+        const out = intakes.map(i => intakeView(i, taken ? { taken: taken.get(i.id) ?? 0, waiting: waiting.get(i.id) ?? 0 } : undefined));
         return ok({ data: { tenantId: input.tenantId, intakes: out } });
       }
       // anyone signed in: the open intakes, so a family sees where to apply (no counts); a tenant with none is not found

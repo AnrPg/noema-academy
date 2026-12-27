@@ -223,6 +223,15 @@ export function pgProgrammeStore(tx: SqlClient): ProgrammeStore {
       );
       return rows.map(memberOf);
     },
+    async membersOf(tenantId, personIds) {
+      if (!personIds.length) return [];
+      const rows = await tx.query<MemberRow>(
+        `select tenant_id, programme_id, person_id, from_ms, until_ms, admitted_by from inst.programme_members
+          where tenant_id = $1 and person_id = any ($2) order by person_id, from_ms, programme_id`,
+        [tenantId, [...personIds]],
+      );
+      return rows.map(memberOf);
+    },
     async cohort(tenantId, programmeId) {
       const rows = await tx.query<MemberRow>(
         `select tenant_id, programme_id, person_id, from_ms, until_ms, admitted_by from inst.programme_members

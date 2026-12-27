@@ -215,6 +215,17 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('s', tx => tx.enrolment.saveIntake(intake({ open: false, revision: 3 }), 2)), true);
       assert.deepEqual(await run('p', tx => tx.enrolment.intakes(TN)), [], '… not a closed one');
       assert.equal(await run('s', tx => tx.enrolment.intakeTaken(TN, 'in_000001', T0)), 1, 'the running enrolment in its class');
+      // many at once (phase-5 review S1-10): the same counts, an unknown intake 0; the intakes named
+      assert.deepEqual(await run('s', tx => tx.enrolment.intakeTakenMany(TN, ['in_000001', 'in_zzzzzz'], T0)), [
+        { intakeId: 'in_000001', taken: 1 },
+        { intakeId: 'in_zzzzzz', taken: 0 },
+      ]);
+      assert.deepEqual(await run('s', tx => tx.enrolment.intakeTakenMany(TN, [], T0)), []);
+      assert.deepEqual(
+        (await run('s', tx => tx.enrolment.intakes(TN, ['in_000001', 'in_zzzzzz']))).map(i => i.id),
+        ['in_000001'],
+      );
+      assert.deepEqual(await run('s', tx => tx.enrolment.intakes(TN, [])), []);
     });
 
     test('S1-ENR applications: a family applies to an open intake, sees its own; an offer accepted enrols and names it', async () => {
@@ -225,6 +236,8 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
       const mine = await run('p', tx => tx.enrolment.applications(TN, { mine: true }));
       assert.deepEqual([mine.map(a => a.id), mine[0]?.applicantId, mine[0]?.status], [['ap_000001'], 'p', 'submitted']);
       assert.equal((await run('s', tx => tx.enrolment.applications(TN, {}))).length, 2, 'the office sees every one');
+      assert.equal((await run('s', tx => tx.enrolment.applications(TN, { intakeIds: ['in_000001', 'in_zzzzzz'] }))).length, 2);
+      assert.deepEqual(await run('s', tx => tx.enrolment.applications(TN, { intakeIds: ['in_zzzzzz'] })), []);
       assert.deepEqual(await run('t', tx => tx.enrolment.applications(TN, {})), [], 'a teacher none');
       assert.equal(await run('p', tx => tx.enrolment.application(TN, 'ap_000002')), null, 'a family not another’s');
       // the office waitlists one and offers the other a place: a one-use learner invitation

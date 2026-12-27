@@ -45,6 +45,8 @@ export interface ProgrammeStore {
   admit(m: ProgrammeMember): Promise<'admitted' | 'already'>;
   /** A learner's programmes, as the asker may see them, oldest first. */
   members(tenantId: string, personId: string): Promise<readonly ProgrammeMember[]>;
+  /** The programmes of these learners, as members() for each, in one read (phase-5 review S1-10). */
+  membersOf(tenantId: string, personIds: readonly string[]): Promise<readonly ProgrammeMember[]>;
   /**
    * A programme's learners, every admission (running or ended) the asker may see, by the day admitted, then person: the
    * cohort a quality-assurance pack counts (U1-QA, docs/adr/106).

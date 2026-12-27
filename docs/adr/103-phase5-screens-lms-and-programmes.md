@@ -27,6 +27,11 @@
   the institution as a whole, for the registration window's form.
 - **`enrol.list_registrations`** (the office): per learner, the sections they are registered in, their ECTS for the
   term and their limit, and the sections they wait for with their place in line (`ProgrammeStore.registrations`).
+- Both lists, and enrol.list_intakes, read in a fixed number of queries whatever the tenant's size (phase-5 review
+  S1-10): the intakes named (`EnrolmentStore.intakes(tenant, ids)`), the seats of many intakes
+  (`intakeTakenMany`), the waiting lines of a hundred intakes at a time (`applications` with `intakeIds`) and the
+  programmes of many learners (`ProgrammeStore.membersOf`). A registration's eligibility (ADR 093) reads only the
+  section, its course and that course's prerequisites, and the learner's running sections, never the whole catalogue.
 - **`plan.import_case_framework` `dryRun`**: the CASE package's preview, item by item against the newest framework
   imported from the same CASE document — new, changed (with the text before) and the same, and the items gone; the
   outcome (new, update, unchanged, version_taken). Nothing changes and no event is emitted (`noop`). The import screen

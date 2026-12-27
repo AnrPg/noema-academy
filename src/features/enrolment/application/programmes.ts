@@ -325,9 +325,12 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
   /** The facts of a registration: the section, its course, the learner's record, the settings, the seats. */
   const facts = async (tx: TenancyTx, tenantId: string, classId: string, personId: string) => {
     const now = d.now();
+    // only what eligibility reads (phase-5 review S1-10): the section, its course and its prerequisites, the learner's
+    // running sections — never the whole catalogue at the registration peak
     const [section] = await tx.programmes.sections(tenantId, { classIds: [classId] });
-    const courses = await catalogue(tx, tenantId);
-    const course = section ? (courses.get(section.courseId) ?? null) : null;
+    const [course = null] = section ? await tx.programmes.courses(tenantId, [section.courseId]) : [];
+    const courses = new Map<string, Course>(course ? [[course.id, course]] : []);
+    if (course?.prerequisites.length) for (const c of await tx.programmes.courses(tenantId, course.prerequisites)) courses.set(c.id, c);
     const progress = await tx.programmes.progress(tenantId, personId);
     const programmesNow = progress.programmes.filter(m => m.until === null);
     const programmes = programmesNow.length
@@ -338,10 +341,19 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       : [];
     // the programme the course belongs to, else the first the learner is in now: its window and its term limit
     const programme = programmes.find(p => p.courses.some(c => c.courseId === course?.id)) ?? programmes[0] ?? null;
-    const sectionsById = new Map((await tx.programmes.sections(tenantId)).map(s => [s.classId, s]));
-    const running: RunningCourse[] = progress.courses
-      .filter(c => isRunning(c.state as Enrolment['state']))
-      .map(c => ({ courseId: c.courseId, classId: c.classId, termId: sectionsById.get(c.classId)?.termId ?? c.termId, ects: c.ects }));
+    const runningNow = progress.courses.filter(c => isRunning(c.state as Enrolment['state']));
+    const sectionsById = new Map(
+      (runningNow.length ? await tx.programmes.sections(tenantId, { classIds: runningNow.map(c => c.classId) }) : []).map(s => [
+        s.classId,
+        s,
+      ]),
+    );
+    const running: RunningCourse[] = runningNow.map(c => ({
+      courseId: c.courseId,
+      classId: c.classId,
+      termId: sectionsById.get(c.classId)?.termId ?? c.termId,
+      ects: c.ects,
+    }));
     const rows = await tx.programmes.settings(tenantId);
     const scope: SettingScope = { tenant: tenantId, ...(programme ? { programme: programme.id } : {}), section: classId };
     const w = cleanWindow(registrationSetting('enrolment.window', rows, scope));
@@ -1008,6 +1020,18 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       .filter(a => a.kind === 'registration' && (a.status === 'waitlisted' || a.status === 'submitted'))
       .sort((a, b) => (a.waitlistedAt ?? a.submittedAt) - (b.waitlistedAt ?? b.submittedAt) || a.id.localeCompare(b.id));
 
+  /** each intake's waiting line, in order, read in one query per hundred intakes */
+  const waitingLines = async (tx: TenancyTx, tenantId: string, intakeIds: readonly string[]): Promise<Map<string, Application[]>> => {
+    const out = new Map<string, Application[]>();
+    for (let i = 0; i < intakeIds.length; i += 100)
+      for (const a of waitingIn(await tx.enrolment.applications(tenantId, { intakeIds: intakeIds.slice(i, i + 100) }))) {
+        const line = out.get(a.intakeId);
+        if (line) line.push(a);
+        else out.set(a.intakeId, [a]);
+      }
+    return out;
+  };
+
   bus.handle('enrol.list_sections', async (input: { tenantId: string; termId?: string; courseId?: string }, ctx) =>
     d.transact(ctx.principal.id, async tx => {
       const g = await gate(tx, ctx, 'enrol.list_sections', input.tenantId);
@@ -1026,14 +1050,19 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         ).map(o => [o.classId, o]),
       );
       const rows = await tx.programmes.settings(input.tenantId);
+      // the intakes, their seats and their waiting lines in a few reads, not three per section (phase-5 review S1-10)
+      const intakeIds = [...new Set(all.map(s => s.intakeId))];
+      const intakes = new Map((await tx.enrolment.intakes(input.tenantId, intakeIds)).map(i => [i.id, i]));
+      const takenBy = new Map((await tx.enrolment.intakeTakenMany(input.tenantId, intakeIds, now)).map(t => [t.intakeId, t.taken]));
+      const lines = office ? await waitingLines(tx, input.tenantId, intakeIds) : null;
       const sections = [];
       for (const s of all) {
-        const intake = await tx.enrolment.intake(input.tenantId, s.intakeId);
-        const taken = await tx.enrolment.intakeTaken(input.tenantId, s.intakeId, now);
+        const intake = intakes.get(s.intakeId);
+        const taken = takenBy.get(s.intakeId) ?? 0;
         const places = intake?.places ?? 0;
         const o = offers.get(s.classId);
         const { policy } = policyOf(rows, input.tenantId, s.classId);
-        const waiting = office ? waitingIn(await tx.enrolment.applications(input.tenantId, { intakeId: s.intakeId })).length : null;
+        const waiting = lines ? (lines.get(s.intakeId)?.length ?? 0) : null;
         sections.push({
           classId: s.classId,
           courseId: s.courseId,
@@ -1086,7 +1115,8 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
       }
       const sections = (await tx.programmes.sections(input.tenantId)).filter(s => input.termId === undefined || s.termId === input.termId);
       const byClass = new Map(sections.map(s => [s.classId, s]));
-      const courses = await catalogue(tx, input.tenantId);
+      const courseIds = [...new Set(sections.map(s => s.courseId))];
+      const courses = new Map((courseIds.length ? await tx.programmes.courses(input.tenantId, courseIds) : []).map(c => [c.id, c]));
       const enrolments = (await tx.programmes.registrations(input.tenantId, [...byClass.keys()])).filter(e => isRunning(e.state));
       const programmes = new Map((await tx.programmes.programmes(input.tenantId)).map(p => [p.id, p]));
       type Row = {
@@ -1104,8 +1134,13 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
         const s = e.classId ? byClass.get(e.classId) : undefined;
         if (s) row(e.personId).sections.push({ classId: s.classId, courseId: s.courseId, enrolmentId: e.id });
       }
+      const lines = await waitingLines(
+        tx,
+        input.tenantId,
+        sections.map(s => s.intakeId),
+      );
       for (const s of sections)
-        waitingIn(await tx.enrolment.applications(input.tenantId, { intakeId: s.intakeId })).forEach((a, i) =>
+        (lines.get(s.intakeId) ?? []).forEach((a, i) =>
           row(a.applicantId).waiting.push({
             classId: s.classId,
             courseId: s.courseId,
@@ -1114,9 +1149,14 @@ export function handleProgrammeOperations(bus: OperationBus, d: ProgrammeDeps): 
             since: iso(a.waitlistedAt ?? a.submittedAt),
           }),
         );
+      const ids = [...people.keys()].sort();
+      const memberships = new Map<string, string[]>();
+      for (let i = 0; i < ids.length; i += 500)
+        for (const m of await tx.programmes.membersOf(input.tenantId, ids.slice(i, i + 500)))
+          if (m.until === null) memberships.set(m.personId, [...(memberships.get(m.personId) ?? []), m.programmeId]);
       const learners = [];
-      for (const r of [...people.values()].sort((a, b) => a.personId.localeCompare(b.personId))) {
-        const mine = (await tx.programmes.members(input.tenantId, r.personId)).filter(m => m.until === null).map(m => m.programmeId);
+      for (const r of ids.map(id => people.get(id)).filter((x): x is Row => x !== undefined)) {
+        const mine = memberships.get(r.personId) ?? [];
         const limit = Math.min(...mine.map(id => programmes.get(id)?.maxTermEcts ?? PL.defaultTermEcts), PL.maxTermEcts);
         const ects = [...new Set(r.sections.map(x => x.courseId))].reduce((n, id) => n + (courses.get(id)?.ects ?? 0), 0);
         learners.push({ ...r, programmeIds: mine, ects, limit: mine.length ? limit : PL.defaultTermEcts });

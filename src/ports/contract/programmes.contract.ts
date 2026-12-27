@@ -272,6 +272,17 @@ export function programmesContract(name: string, make: TenancyFactory): void {
       assert.equal((await run('l', tx => tx.programmes.members(TN, 'l'))).length, 1);
       assert.equal((await run('s', tx => tx.programmes.members(TN, 'l'))).length, 1);
       assert.deepEqual(await run('m', tx => tx.programmes.members(TN, 'l')), []);
+      // many at once (phase-5 review S1-10), as the asker may see them
+      assert.deepEqual(
+        (await run('s', tx => tx.programmes.membersOf(TN, ['l', 'm', 'zz']))).map(x => x.personId),
+        ['l'],
+      );
+      assert.deepEqual(
+        (await run('l', tx => tx.programmes.membersOf(TN, ['l', 'm']))).map(x => x.personId),
+        ['l'],
+      );
+      assert.deepEqual(await run('m', tx => tx.programmes.membersOf(TN, ['l'])), []);
+      assert.deepEqual(await run('s', tx => tx.programmes.membersOf(TN, [])), []);
       // the cohort: every admission the asker may see, by the day admitted (the office: all; a learner: their own)
       await run('s', tx => tx.programmes.admit({ ...m, personId: 'm', from: T0 + 5 }));
       assert.deepEqual(
