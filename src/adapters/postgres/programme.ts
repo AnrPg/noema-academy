@@ -3,10 +3,12 @@
  * pgProgrammeLearningStore reads the run, coverage and cells in the tenancy transaction (row-level security names the person) and
  * asks for a refresh through inst.programme_request_refresh; pgProgrammeWork is the worker's, through the functions
  * refused to a person, and saves a run with its event in one transaction. Statements are parameterised; rows travel as JSON.
+ * The misconception rows (phase-4 review S3-04) live in cloud/sql/institutions/065_programme_misconceptions.sql.
  */
 import type {
   CoverageRow,
   HiddenReason,
+  MisconceptionRow,
   ProgrammeDiagnosis,
   ProgrammeRun,
   ProgrammeSources,
@@ -104,6 +106,29 @@ const cellOf = (r: CellRow): ResultCell => ({
   hidden: r.hidden,
 });
 
+interface MisconceptionDbRow {
+  tenant_id: string;
+  unit_id: string;
+  code: string;
+  classes: number;
+  of_classes: number;
+  counted: number;
+  seen: number;
+  still: number;
+  hidden: HiddenReason | null;
+}
+const misconceptionOf = (r: MisconceptionDbRow): MisconceptionRow => ({
+  tenantId: r.tenant_id,
+  unitId: r.unit_id,
+  code: r.code,
+  classes: r.classes,
+  ofClasses: r.of_classes,
+  counted: r.counted,
+  seen: r.seen,
+  still: r.still,
+  hidden: r.hidden,
+});
+
 export function pgProgrammeLearningStore(tx: SqlClient): ProgrammeLearningStore {
   return {
     async run(tenantId) {
@@ -129,6 +154,16 @@ export function pgProgrammeLearningStore(tx: SqlClient): ProgrammeLearningStore 
         [tenantId, [...unitIds], [...outcomeIds], week],
       );
       return rows.map(cellOf);
+    },
+    async misconceptions(tenantId, unitIds) {
+      if (!unitIds.length) return [];
+      const rows = await tx.query<MisconceptionDbRow>(
+        `select * from inst.programme_misconceptions
+          where tenant_id = $1 and unit_id = any ($2::text[])
+          order by unit_id, classes desc, still desc, code`,
+        [tenantId, [...unitIds]],
+      );
+      return rows.map(misconceptionOf);
     },
     async requestRefresh(tenantId, at) {
       const rows = await tx.query<{ ok: boolean }>('select inst.programme_request_refresh($1, $2) as ok', [tenantId, at]);
@@ -158,19 +193,33 @@ export function pgProgrammeWork(sql: SqlClient): ProgrammeWork {
       return s;
     },
     async evidence(tenantId, from, to, maxAnswers, maxDiagnoses) {
-      const [answers, diagnoses] = await Promise.all([
+      const [answers, diagnoses, codes] = await Promise.all([
         sql.query<{ class_id: string; person_id: string; subject: string; item: string; at: number | string; ok: boolean }>(
           'select * from inst.programme_answers($1, $2, $3, $4)',
           [tenantId, from, to, maxAnswers],
         ),
-        sql.query<{ class_id: string; learner_id: string; at: number | string; outcomes: { outcomeId: string; state: string }[] }>(
-          'select * from inst.programme_diagnoses($1, $2, $3, $4)',
+        sql.query<{
+          class_id: string;
+          learner_id: string;
+          at: number | string;
+          outcomes: { outcomeId: string; state: string }[];
+        }>('select * from inst.programme_diagnoses($1, $2, $3, $4)', [tenantId, from, to, maxDiagnoses]),
+        // the misconception codes of the same diagnoses, in the same order (065_programme_misconceptions.sql)
+        sql.query<{ learner_id: string; at: number | string; codes: string[] | null }>(
+          'select * from inst.programme_misconception_codes($1, $2, $3, $4)',
           [tenantId, from, to, maxDiagnoses],
         ),
       ]);
+      const codesAt = (i: number, r: { learner_id: string; at: number | string }): string[] => {
+        const c = codes[i];
+        return c && c.learner_id === r.learner_id && Number(c.at) === Number(r.at) ? (c.codes ?? []) : [];
+      };
       // newest first, one more than the limit: the extra one says the window was cut
       const a = answers.slice(0, maxAnswers).reverse();
-      const d = diagnoses.slice(0, maxDiagnoses).reverse();
+      const d = diagnoses
+        .slice(0, maxDiagnoses)
+        .map((r, i) => ({ ...r, misconceptions: codesAt(i, r) }))
+        .reverse();
       return {
         answers: a.map(r => ({ classId: r.class_id, personId: r.person_id, subject: r.subject, item: r.item, at: Number(r.at), ok: r.ok })),
         diagnoses: d.map((r): ProgrammeDiagnosis => ({
@@ -178,11 +227,12 @@ export function pgProgrammeWork(sql: SqlClient): ProgrammeWork {
           learnerId: r.learner_id,
           at: Number(r.at),
           outcomes: r.outcomes.map(o => ({ outcomeId: o.outcomeId, state: o.state as ProgrammeState | 'no_evidence' })),
+          misconceptions: r.misconceptions,
         })),
         cut: answers.length > maxAnswers || diagnoses.length > maxDiagnoses,
       };
     },
-    async save(run, coverage, cells, events, startedAt) {
+    async save(run, coverage, cells, misconceptions, events, startedAt) {
       await sql.transaction(async tx => {
         await tx.query('select inst.programme_save($1, ($2::text)::jsonb, ($3::text)::jsonb, ($4::text)::jsonb)', [
           run.tenantId,
@@ -190,6 +240,7 @@ export function pgProgrammeWork(sql: SqlClient): ProgrammeWork {
           JSON.stringify(coverage),
           JSON.stringify(cells),
         ]);
+        await tx.query('select inst.programme_save_misconceptions($1, ($2::text)::jsonb)', [run.tenantId, JSON.stringify(misconceptions)]);
         if (events.length) await pgOutbox(tx).append(events);
       });
     },

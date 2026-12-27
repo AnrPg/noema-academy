@@ -41,11 +41,12 @@ async function axe(page, what) {
     );
   ok(!bad.length, `${what}: axe finds no serious or critical violation`);
 }
-const noSideways = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+// phase-4 review S3-10: the page and every control of the screen fit, and the open section is lit (tests/inst_harness.js fits)
+const noSideways = page => require('./inst_harness').fits(page);
 const shot = async (page, name) => {
   if (SHOTS) {
     fs.mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true });
+    await require('./inst_harness').shot(page, path.join(SHOTS, name + '.png'));
   }
 };
 const go = (page, hash) =>
@@ -86,6 +87,11 @@ async function visit(browser, url, fake, person, pages) {
       ok(await noSideways(page), `${what} at ${W.w} px: nothing scrolls sideways`);
       if (W.axe) await axe(page, `${what} at ${W.w} px`);
       if (W.shots && name) await shot(page, `${name}-${W.name}`);
+      // phase-4 review S3-10: a keyboard path in the area (Tab reaches the screen; Enter opens its ⋮ or tip; Escape gives the focus back)
+      if (W.axe) {
+        const kb = await require('./inst_harness').keyboardHere(page);
+        ok(!kb.length, `${what} at ${W.w} px: by keyboard, Tab, Enter, Escape` + (kb.length ? ' — ' + kb.join('; ') : ''));
+      }
     }
     await ctx.close();
   }
@@ -103,7 +109,7 @@ async function visit(browser, url, fake, person, pages) {
     ben = P.learners[1];
   const at = (p, q = '') => `#/inst/exams${p ? '/' + p : ''}${q ? '?view=' + q : ''}`;
   const tag = s => 'noema-inst-exam-' + s;
-  const view = (s, v) => `${tag(s)} nav.ex-views a[data-view="${v}"][aria-current="page"]`;
+  const view = (s, v) => `${tag(s)} .ex-views button[data-view="${v}"][aria-pressed="true"]`;
   const browser = await chromium.launch();
 
   console.log('— 1 · the staff’s screens and their views');
@@ -150,7 +156,7 @@ async function visit(browser, url, fake, person, pages) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
     const page = await openInst(ctx, url, { fake, person: ben, hash: at(`${X.quiz}/result/${ben}`) });
     ok(await ready(page, `${tag('result')} .ex-askbtn`), 'a learner without an approved diagnosis sees their result');
-    ok(!(await page.$(`${tag('result')} nav.ex-views`)), '… and no draft of the diagnosis (nothing reaches them unapproved)');
+    ok(!(await page.$(`${tag('result')} .ex-views`)), '… and no draft of the diagnosis (nothing reaches them unapproved)');
     await go(page, at(''));
     await wait(1500);
     ok(!(await page.$(`${tag('list')} li[data-exam]`)), 'a learner sees no staff list');
@@ -215,6 +221,17 @@ async function visit(browser, url, fake, person, pages) {
 
     await go(page, at(`${X.marking}/marking`));
     await ready(page, `${tag('marking')} .ex-script`);
+    // phase-4 review S3-18: the crumb above names the exam (its title), not "Exam"
+    const title = await page.$eval(`${tag('marking')} .ex-back`, el => el.textContent.trim()).catch(() => '');
+    ok(
+      !!title &&
+        (await until(
+          page,
+          t => [...document.querySelectorAll('.ns-crumbs *')].some(c => !c.children.length && c.textContent.trim() === t),
+          title,
+        )),
+      `marking: the crumbs name the exam (“${title}”)`,
+    );
     const code = await page.$eval(`${tag('marking')} .ex-script`, el => el.getAttribute('data-code'));
     await page.click(`${tag('marking')} .ex-script .ex-pts:last-child`);
     ok(
@@ -309,7 +326,7 @@ async function visit(browser, url, fake, person, pages) {
       await go(page, h);
       await ready(page, `${tag(s)} h1`);
       words.push(await page.$eval(`${tag(s)} h1`, e => e.textContent.trim()));
-      words.push(...(await page.$$eval(`${tag(s)} nav.ex-views a`, as => as.map(a => a.textContent.trim()))));
+      words.push(...(await page.$$eval(`${tag(s)} .ex-views button`, as => as.map(a => a.textContent.trim()))));
     }
     const keyLike = words.filter(w => !w || /^inst\./.test(w) || /^[a-z]+(\.[a-zA-Z_]+)+$/.test(w));
     if (lang === 'en') english = words;

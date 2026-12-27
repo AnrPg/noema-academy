@@ -57,6 +57,13 @@
     display: none !important;
   } /* on wide screens the button is in the side bar */
 }
+/* phase-4 review S3-06: the rail's tabs end above the button (they share the height that is left, as they do above "Me"),
+   so the button never covers a tab, whatever the number of sections */
+@media (min-width: 760px) and (min-height: 701px) {
+  .ns-tabs:has(~ .ns-railreport) {
+    padding-bottom: calc(var(--railme, 92px) + 44px);
+  }
+}
 @media (min-width: 760px) and (max-height: 700px) {
   .ns-railreport {
     bottom: 22px;

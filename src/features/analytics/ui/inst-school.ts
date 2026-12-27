@@ -51,7 +51,13 @@ type TabData = { table?: TableReport; at?: string; learning?: Learning } | null;
 export class ReportsSchool extends ReportsScreen {
   #unit = '';
   #term = '';
-  #base = new InstLoad(this, unitsAndTerms);
+  /** one read of the units and terms per context, shared by the pickers and the tab (phase-4 review S3-26) */
+  #shared: { ctx: InstContext; p: ReturnType<typeof unitsAndTerms> } | null = null;
+  #units(ctx: InstContext): ReturnType<typeof unitsAndTerms> {
+    if (this.#shared?.ctx !== ctx) this.#shared = { ctx, p: unitsAndTerms(ctx) };
+    return this.#shared.p;
+  }
+  #base = new InstLoad(this, ctx => this.#units(ctx));
   #tab = new InstLoad(this, ctx => this.#read(ctx));
 
   get #which(): Tab {
@@ -60,7 +66,7 @@ export class ReportsSchool extends ReportsScreen {
   }
 
   async #read(ctx: InstContext): Promise<TabData> {
-    const base = await unitsAndTerms(ctx);
+    const base = await this.#units(ctx);
     const unit = this.#unit || base.units[0]?.id || '';
     const term = this.#term || base.current || '';
     const tab = this.#which;
@@ -174,7 +180,14 @@ export class ReportsSchool extends ReportsScreen {
           </div>
           ${this.failure('refresh', 'export')}
           <div id="rp-panel" role="tabpanel" aria-labelledby=${'rp-tab-' + tab} class="p4-sec">
-            ${!base.terms.length && tab !== 'programme_learning' ? html`<p class="ia-muted">${this.r('school.noTerm')}</p>` : this.#tab.render(this.i18n, d => this.#panel(tab, d))}
+            ${
+              !base.terms.length && tab !== 'programme_learning'
+                ? html`<p class="ia-muted rp-noterm">
+                    ${this.r('school.noTerm')}
+                    ${this.ctx?.can('owner', 'admin') ? html`<a href=${this.ctx.href('school.calendar')}>${this.r('school.openCalendar')}</a>` : nothing}
+                  </p>`
+                : this.#tab.render(this.i18n, d => this.#panel(tab, d))
+            }
           </div>`;
       })}
     </section>`;
@@ -231,14 +244,14 @@ export class ReportsSchool extends ReportsScreen {
             ${tb.rows.map(
               row =>
                 html`<tr class=${row.level === 'class' || row.level === 'staff' ? 'p4-sub' : ''} data-level=${row.level}>
-                  <th scope="row">
-                    ${row.label || this.t('inst.reports.level.' + row.level, { classWord: this.word('class'), unitWord: this.word('unit') })}
-                  </th>
+                  <th scope="row">${row.label || this.r('level.' + row.level)}</th>
                   ${tb.columns.map(x => {
                     const v = cellText(f, x.unit, row.cells[x.key], minutes);
                     return html`<td data-label=${name(x.key)}>
                       ${
-                        row.suppressed.includes(x.key) || (v === null && x.learners)
+                        // hidden only when the server hid it (a group under 5); an empty value is a dash: a class
+                        // of 5 with no lesson yet is not hidden (S3-08)
+                        row.suppressed.includes(x.key)
                           ? hiddenCell((k, p) => this.t(k, p), this.t('inst.reports.suppressed', { min: 5 }))
                           : (v ?? '—')
                       }

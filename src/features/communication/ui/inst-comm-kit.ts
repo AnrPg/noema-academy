@@ -6,8 +6,7 @@
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, InstCommand, InstScreen } from '../../../ui/screens/inst/kit.ts';
-import { termWord } from '../../../ui/screens/inst/spaces.ts';
+import { adoptInstCss, InstCommand, InstScreen, instViews, instWord, instWords } from '../../../ui/screens/inst/kit.ts';
 
 type IconName = Parameters<typeof icon>[0];
 
@@ -53,33 +52,22 @@ export class CommScreen extends InstScreen {
     </div>`;
   }
 
-  /** the row of views of a screen (aria-pressed buttons); a press goes to the same screen with ?view= */
+  /** the row of views of a screen (the shared kit's: aria-pressed buttons; a press goes to the same screen with ?view=) */
   protected views(screen: string, views: readonly string[], now: string, label: (v: string) => string): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
-    return html`<div class="cm-views" role="group" aria-label=${this.t('inst.comm.views')}>
-      ${views.map(
-        v =>
-          html`<button
-            type="button"
-            class="ia-btn cm-sm cm-view"
-            data-view=${v}
-            aria-pressed=${v === now ? 'true' : 'false'}
-            @click=${() => {
-              c.go(c.href(screen, c.params, { ...c.query, view: v }));
-            }}
-          >
-            ${label(v)}
-          </button>`,
-      )}
-    </div>`;
+    return instViews(
+      c,
+      this.t('inst.comm.views'),
+      views.map(v => ({ key: v, label: label(v) })),
+      now,
+      { screen, cls: 'cm-views' },
+    );
   }
 
-  /** the institution's word for a term, lower case inside a sentence (German keeps its capital) */
+  /** the institution's word for a term (its own, from the area: S3-02), lower case inside a sentence (German keeps its capital) */
   protected word(term: string): string {
-    const c = this.ctx;
-    const w = termWord(this.i18n, term, c?.tenant.kind ?? null, this.i18n.locale());
-    return this.i18n.locale().startsWith('de') ? w : w.toLocaleLowerCase(this.i18n.locale());
+    return instWord(this.i18n, this.ctx, term, true);
   }
 
   /** the same word as a label or a column's heading: its first letter a capital */
@@ -89,7 +77,7 @@ export class CommScreen extends InstScreen {
   }
 
   protected get terms(): Record<string, string> {
-    return { classWord: this.word('class'), unitWord: this.word('unit'), learnerWord: this.word('learner') };
+    return instWords(this.i18n, this.ctx);
   }
 
   protected when(t: string | number): string {
@@ -241,6 +229,14 @@ export const COMM_CSS = css`
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr));
     gap: 6px;
     min-width: 0;
+  }
+  /* phase-4 review S3-14: a week is one row from about 700 px (office hours, the homework week); a list below */
+  @media (min-width: 700px) {
+    .ia-comm .cm-week {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
   }
   .ia-comm .cm-day {
     display: grid;

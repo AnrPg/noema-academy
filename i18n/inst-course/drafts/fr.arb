@@ -267,5 +267,7 @@
   "inst.course.att.excuseDo": "Enregistrer",
   "inst.course.att.excused": "{n, plural, =0 {Enregistré ; aucune absence ces jours-là.} one {Une absence excusée.} many {# d’absences excusées.} other {# absences excusées.}}",
   "inst.course.att.mine": "Mes présences : {title}",
-  "inst.course.att.counts": "Sur {lessons} : présent {present}, retard {late}, absent {absent}, excusé {excused}"
+  "inst.course.att.counts": "Sur {lessons} : présent {present}, retard {late}, absent {absent}, excusé {excused}",
+  "inst.course.lib.lookingFor": "Ressources pour « {q} »",
+  "inst.course.lib.showAll": "Voir toute la bibliothèque"
 }

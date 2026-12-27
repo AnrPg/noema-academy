@@ -234,6 +234,7 @@ export class SchoolCalendar extends SchoolScreen {
                   <label class="ia-vh" for=${id + 'k'}>${head('kind')}</label>
                   <select
                     id=${id + 'k'}
+                    class="sk-kind"
                     @change=${(e: Event) => {
                       this.#set(r, 'kind', (e.target as HTMLSelectElement).value);
                     }}
@@ -324,7 +325,10 @@ export class SchoolCalendar extends SchoolScreen {
       m = Number(cur.slice(5, 7));
     const all = [...this.#rows.filter(r => isDay(r.startsOn) && isDay(r.endsOn)), ...cal.periods.filter(p => p.inherited)];
     const weekStart = cal.schoolDays.length ? 1 : 1;
-    const heads = weekDays(cur, weekStart).map(d => this.#day(d, { weekday: 'short' }));
+    const heads = weekDays(cur, weekStart).map(d => ({
+      short: this.#day(d, { weekday: 'short' }),
+      narrow: this.#day(d, { weekday: 'narrow' }),
+    }));
     const go = (d: string): void => {
       if (isDay(d)) this.cursor = d;
     };
@@ -392,7 +396,7 @@ export class SchoolCalendar extends SchoolScreen {
             </caption>
             <thead>
               <tr>
-                ${heads.map(h => html`<th scope="col">${h}</th>`)}
+                ${heads.map(h => html`<th scope="col"><span class="sk-wds">${h.short}</span><span class="sk-wdn" aria-hidden="true">${h.narrow}</span></th>`)}
               </tr>
             </thead>
             <tbody>

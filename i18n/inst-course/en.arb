@@ -1071,5 +1071,13 @@
   "inst.course.att.counts": "Out of {lessons}: present {present}, late {late}, absent {absent}, excused {excused}",
   "@inst.course.att.counts": {
     "description": "A learner’s totals."
+  },
+  "inst.course.lib.lookingFor": "Material for “{q}”",
+  "@inst.course.lib.lookingFor": {
+    "description": "The library shows only what matches a search (from School-wide learning’s suggested activities). {q}: the words looked for."
+  },
+  "inst.course.lib.showAll": "Show the whole library",
+  "@inst.course.lib.showAll": {
+    "description": "A link back to the whole library from a search."
   }
 }

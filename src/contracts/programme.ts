@@ -21,8 +21,14 @@
 /** the fewest learners a result cell is counted over before it is shown (the owner's rule for every aggregate) */
 export const PROGRAMME_K = 5;
 
-/** The three views of the owner's choice: the goal coverage table (A, the default), the heat map of units × outcomes (B), the trend over the term (C). */
-export const PROGRAMME_VIEWS = ['coverage', 'heatmap', 'trend'] as const;
+/**
+ * The views: the goal coverage table (A, the owner's choice and the default), the heat map of units × outcomes and the
+ * trend over the term; and the owner's B and C of "School-wide learning" (phase-4 review round 1, S3-04): the
+ * misconceptions that persist across the unit's classes (from LX-EXAM's approved diagnoses, the distractors chosen) and
+ * the pedagogy policies in force over the window with the change of the unit's mastery while each was (ADR 064's policy
+ * runtime). The screen's three tabs (C) are coverage, misconceptions and policies.
+ */
+export const PROGRAMME_VIEWS = ['coverage', 'heatmap', 'trend', 'misconceptions', 'policies'] as const;
 export type ProgrammeView = (typeof PROGRAMME_VIEWS)[number];
 
 /** Where a learner stands on an outcome (as LX-EXAM's diagnosis says it; no evidence is not counted). */
@@ -142,6 +148,29 @@ export interface ResultCell {
   readonly hidden: HiddenReason | null;
 }
 
+/**
+ * A misconception of a unit above the classes (phase-4 review S3-04): a code a staff member tagged distractors with
+ * (LX-EXAM), over the learners of the unit's classes with a person-approved diagnosis in the window. `seen`: learners
+ * whose diagnoses showed it at some exam of the window; `still`: those whose latest diagnosis still shows it (after the
+ * teaching in between); `classes` of `ofClasses` (the unit's classes with a diagnosis) where it was seen. Held back like a
+ * result cell: fewer than K learners seen, only one teacher's classes, or a difference with another unit's row.
+ */
+export interface MisconceptionRow {
+  readonly tenantId: string;
+  readonly unitId: string;
+  readonly code: string;
+  readonly classes: number;
+  readonly ofClasses: number;
+  /** learners of the unit with an approved diagnosis in the window */
+  readonly counted: number;
+  readonly seen: number;
+  readonly still: number;
+  readonly hidden: HiddenReason | null;
+}
+
+/** the most misconception rows one run keeps per unit (the most widely seen first) */
+export const MISCONCEPTIONS_PER_UNIT = 50;
+
 /** The ids the API and the UI use for the report area of S1-REP (its tab and how it asks for a refresh). */
 export const PROGRAMME_REPORT = Object.freeze({
   id: 'programme_learning',
@@ -208,6 +237,8 @@ export interface ProgrammeDiagnosis {
   readonly learnerId: string;
   readonly at: number;
   readonly outcomes: readonly { readonly outcomeId: string; readonly state: ProgrammeState | 'no_evidence' }[];
+  /** the misconception codes the distractors chosen point to (LX-EXAM), each once */
+  readonly misconceptions: readonly string[];
 }
 
 export interface ProgrammeEvidence {

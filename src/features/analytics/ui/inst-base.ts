@@ -6,9 +6,8 @@
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 import type { MessageParams } from '../../../ports/i18n.ts';
-import { adoptInstCss, errorText, InstCommand, InstScreen, personName } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, InstCommand, InstScreen, instWord, instWords, personName, problemText } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { termWord } from '../../../ui/screens/inst/spaces.ts';
 import { P4_CSS } from './inst-p4.ts';
 
 const RULE_PREFIXES = [
@@ -94,27 +93,23 @@ export class ReportsScreen extends InstScreen {
 
   /** a refusal's words: its rule in the words of the area it belongs to, else the kit's */
   protected problem(e: unknown): string {
-    const o = typeof e === 'object' && e !== null ? (e as { code?: unknown; params?: Record<string, unknown> }) : {};
-    const rule = o.code === 'input.constraint' && typeof o.params?.['rule'] === 'string' ? o.params['rule'] : '';
-    const params: MessageParams = {
-      min: 5,
-      maxDays: 60,
-      classWord: this.word('class').toLowerCase(),
-      unitWord: this.word('unit').toLowerCase(),
-      ...Object.fromEntries(Object.entries(o.params ?? {}).filter(([, v]) => typeof v === 'string' || typeof v === 'number')),
-    };
-    if (rule) for (const p of RULE_PREFIXES) if (this.i18n.has(p + rule)) return this.t(p + rule, params);
-    return errorText(this.i18n, e);
+    return problemText(this.i18n, e, RULE_PREFIXES, { min: 5, maxDays: 60, ...instWords(this.i18n, this.ctx) });
   }
 
-  /** the school's word for a term (class, classes, unit …) */
+  /** the school's word for a term (class, classes, unit …): its own, from the area (S3-02), as a name */
   protected word(term: string): string {
-    return termWord(this.i18n, term, this.ctx?.tenant.kind, this.i18n.locale());
+    return instWord(this.i18n, this.ctx, term);
   }
 
-  /** a word of the area: r('school.title') is inst.reports.school.title */
+  /** a word of the area: r('school.title') is inst.reports.school.title ({classWord}: the plural, inside a sentence) */
   protected r(key: string, params?: MessageParams): string {
-    return this.t('inst.reports.' + key, { classWord: this.word('classes'), unitWord: this.word('unit'), ...params });
+    return this.t('inst.reports.' + key, {
+      ...instWords(this.i18n, this.ctx),
+      className: this.word('class'),
+      classesName: this.word('classes'),
+      unitName: this.word('unit'),
+      ...params,
+    });
   }
 
   protected date(x: string): string {

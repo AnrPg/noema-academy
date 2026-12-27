@@ -9,6 +9,12 @@ import { InstLoad } from '../../../ui/screens/inst/kit.ts';
 import { ExamScreen, field, pill } from './inst-common.ts';
 
 export class ExamHub extends ExamScreen {
+  /** the open screen's crumb is the exam's title (phase-4 review S3-18) */
+  #crumbed(title: string): typeof nothing {
+    this.nameCrumb(title);
+    return nothing;
+  }
+
   static override properties = { ...ExamScreen.properties, editing: { state: true } };
   declare editing: boolean;
   #data = new InstLoad(this, ctx => ctx.ops.assessGet({ tenantId: ctx.tenant.id, examId: ctx.params['examId'] ?? '' }));
@@ -57,7 +63,7 @@ export class ExamHub extends ExamScreen {
         ];
         return html`<div class="ia-head">
             <h1>${e.title}</h1>
-            ${pill(this.t('inst.exam.status.' + e.status), e.status === 'draft' ? 'mute' : '')}
+            ${this.#crumbed(e.title)} ${pill(this.t('inst.exam.status.' + e.status), e.status === 'draft' ? 'mute' : '')}
           </div>
           <p class="ia-muted">
             ${this.examLine(e)} · ${this.x('exam.minutes', { n: e.minutes })} · ${this.x('exam.learners', { n: d.sittings.length })}

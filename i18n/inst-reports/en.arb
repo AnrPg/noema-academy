@@ -92,13 +92,13 @@
   "@inst.reports.kind.workload": {
     "description": "Tab: the staff’s workload (a fact sheet, never a ranking)."
   },
-  "inst.reports.kind.programme_learning": "Learning by outcome",
+  "inst.reports.kind.programme_learning": "Outcomes (table)",
   "@inst.reports.kind.programme_learning": {
     "description": "Tab: the school’s learning aggregates (coverage of learning outcomes and where learners stand), units only, never a class or a teacher alone."
   },
-  "inst.reports.column.classes": "{classWord}: how many",
+  "inst.reports.column.classes": "{classesName} (number)",
   "@inst.reports.column.classes": {
-    "description": "Number of classes ({classWord} in the school’s words)."
+    "description": "Column: the number of classes ({classesWord}: the school’s word for classes, inside a sentence; {classesName}: the same as a name, capitalised)."
   },
   "inst.reports.column.learners": "Learners",
   "@inst.reports.column.learners": {
@@ -164,9 +164,9 @@
   "@inst.reports.column.unscheduled": {
     "description": "Exams without a day yet."
   },
-  "inst.reports.column.classesWithout": "{classWord} without an exam",
+  "inst.reports.column.classesWithout": "{classesName} without an exam",
   "@inst.reports.column.classesWithout": {
-    "description": "Classes without an exam ({classWord})."
+    "description": "Column: classes without an exam ({classesName}: the school’s word for classes, capitalised)."
   },
   "inst.reports.column.crowdedDays": "Days with two exams or more",
   "@inst.reports.column.crowdedDays": {
@@ -232,13 +232,13 @@
   "@inst.reports.level.school": {
     "description": "Row of the whole school."
   },
-  "inst.reports.level.unit": "{unitWord}",
+  "inst.reports.level.unit": "{unitName}",
   "@inst.reports.level.unit": {
-    "description": "Row of a unit ({unitWord})."
+    "description": "Row of a unit ({unitName}: the school’s word for a unit, capitalised)."
   },
-  "inst.reports.level.class": "{classWord}",
+  "inst.reports.level.class": "{className}",
   "@inst.reports.level.class": {
-    "description": "Row of a class ({classWord})."
+    "description": "Row of a class ({className}: the school’s word for a class, capitalised)."
   },
   "inst.reports.level.staff": "Staff member",
   "@inst.reports.level.staff": {
@@ -424,7 +424,7 @@
   "@inst.reports.school.dataFrom": {
     "description": "When the figures were worked out."
   },
-  "inst.reports.school.openLearning": "Open Learning",
+  "inst.reports.school.openLearning": "See all of Learning",
   "@inst.reports.school.openLearning": {
     "description": "Link to the learning page."
   },
@@ -548,9 +548,9 @@
   "@inst.reports.eval.saveForm": {
     "description": "Button: save the questionnaire."
   },
-  "inst.reports.eval.formSaved": "Saved. Now open it for a class.",
+  "inst.reports.eval.formSaved": "Saved. Now open it for a {classWord}.",
   "@inst.reports.eval.formSaved": {
-    "description": "Toast after saving a questionnaire."
+    "description": "After saving an evaluation form ({classWord}: the school’s word for a class, inside a sentence)."
   },
   "inst.reports.eval.starter.title": "How was this course?",
   "@inst.reports.eval.starter.title": {
@@ -736,13 +736,13 @@
   "@inst.reports.exports.whatKind.programme_learning": {
     "description": "What an export holds."
   },
-  "inst.reports.exports.whatKind.oneroster": "A class’s results (OneRoster 1.2)",
+  "inst.reports.exports.whatKind.oneroster": "Results of one {classWord} (OneRoster 1.2)",
   "@inst.reports.exports.whatKind.oneroster": {
-    "description": "What an export holds."
+    "description": "Kind of export: one class’s results ({classWord}: the school’s word for a class)."
   },
-  "inst.reports.exports.whatKind.xapi": "A class’s learning records (xAPI)",
+  "inst.reports.exports.whatKind.xapi": "Learning records of one {classWord} (xAPI)",
   "@inst.reports.exports.whatKind.xapi": {
-    "description": "What an export holds."
+    "description": "Kind of export: one class’s learning records ({classWord}: the school’s word for a class)."
   },
   "inst.reports.exports.make": "Make export",
   "@inst.reports.exports.make": {
@@ -955,5 +955,21 @@
   "inst.reports.wb.done.contact": "Invitation sent: only that you’d like to talk.",
   "@inst.reports.wb.done.contact": {
     "description": "Toast after a wellbeing action."
+  },
+  "inst.reports.wb.more": "More for {name}",
+  "@inst.reports.wb.more": {
+    "description": "The ⋮ menu of a wellbeing card: add a note, hand on, dismiss. {name}: the learner."
+  },
+  "inst.reports.wb.keepNote": "Keep the note",
+  "@inst.reports.wb.keepNote": {
+    "description": "Saves a private note on a wellbeing alert."
+  },
+  "inst.reports.wb.sendInvite": "Send the invitation",
+  "@inst.reports.wb.sendInvite": {
+    "description": "Sends the invitation to talk (with the note the counsellor wrote)."
+  },
+  "inst.reports.school.openCalendar": "Open the calendar",
+  "@inst.reports.school.openCalendar": {
+    "description": "A link from the reports with no term to the school calendar, where terms are added."
   }
 }

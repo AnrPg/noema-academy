@@ -97,7 +97,7 @@ export class CommOffice extends CommScreen {
   });
 
   #time(iso: string, tz?: string): string {
-    return this.i18n.format.date(iso, { hour: '2-digit', minute: '2-digit', ...(tz ? { timeZone: tz } : {}) });
+    return this.i18n.format.date(iso, { hour: 'numeric', minute: '2-digit', ...(tz ? { timeZone: tz } : {}) });
   }
 
   #dayName(date: string): string {

@@ -1,19 +1,37 @@
 /**
  * #/inst/reports/learning — learning across the school (docs/adr/096, UI-4 "School-wide learning": A, the goal coverage
  * table, is the default; B, the heat map of units × outcomes, and C, the trend over the term, are its other views,
- * ?view=coverage|heatmap|trend). report.get_programme_learning over a unit: how the classes teach, set work on and examine
+ * ?view=coverage|heatmap|trend).
+ * Phase-4 review S3-04: the owner's choice is A, with B "Misconceptions that persist" and C "Three tabs" (Coverage,
+ * Misconceptions, Policies that worked). So the screen has those three tabs (?view=misconceptions|policies); the heat map
+ * and the trend stay as two other ways to show the coverage (a small "Show as" row inside its tab). report.get_programme_learning over a unit: how the classes teach, set work on and examine
  * each outcome, where the learners stand (only units above the classes, groups of at least 5 from more than one teacher:
  * else "hidden" with the reason), the gaps as suggestions. Outcomes in the school's order, never sorted by a result; no
  * teacher is ranked. For the managers and whoever's unit role allows `learning.overview`.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import { InstLoad } from '../../../ui/screens/inst/kit.ts';
-import { hiddenCell, shareBar, viewOf, viewSwitch } from './inst-p4.ts';
+import { icon } from '../../../ui/kit/icons.ts';
+import { InstLoad, instTip, instViews, instWords } from '../../../ui/screens/inst/kit.ts';
+import { hiddenCell, shareBar, viewOf } from './inst-p4.ts';
+import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { ReportsScreen, unitsAndTerms } from './inst-base.ts';
 
-export const LEARNING_VIEWS = ['coverage', 'heatmap', 'trend'] as const;
+type Out = Awaited<ReturnType<InstContext['ops']['reportGetProgrammeLearning']>>;
+type Misconception = NonNullable<Out['misconceptions']>[number];
+type Policy = NonNullable<Out['policies']>[number];
+
+export const LEARNING_VIEWS = ['coverage', 'heatmap', 'trend', 'misconceptions', 'policies'] as const;
 type View = (typeof LEARNING_VIEWS)[number];
+/** the owner's C: three tabs; the coverage tab shows as a table (A), a heat map or the trend */
+export const LEARNING_TABS = ['coverage', 'misconceptions', 'policies'] as const;
+const COVERAGE_SHOWS = ['coverage', 'heatmap', 'trend'] as const;
+
+/** a bank's code in words: "heavier_faster" → "Heavier faster" (the codes have no text of their own: ADR 096 addendum) */
+export const codeWords = (code: string): string => {
+  const w = code.replace(/[_.-]+/g, ' ').trim();
+  return w.charAt(0).toUpperCase() + w.slice(1);
+};
 
 export class ReportsLearning extends ReportsScreen {
   #unit = '';
@@ -36,6 +54,7 @@ export class ReportsLearning extends ReportsScreen {
     const c = this.ctx;
     if (!c) return html``;
     const view = this.#view;
+    const tab = (COVERAGE_SHOWS as readonly string[]).includes(view) ? 'coverage' : view;
     const why = (h: string | undefined): TemplateResult =>
       hiddenCell((k, p) => this.t(k, p), this.t('inst.programme.hidden.' + (h ?? 'few_learners')));
     return html`<section class="ia-page ia-p4 ia-reports rp-learning">
@@ -46,18 +65,30 @@ export class ReportsLearning extends ReportsScreen {
           void this.#data.reload();
         }),
       )}
-      ${viewSwitch(
+      ${instViews(
+        c,
         this.r('learning.views'),
-        LEARNING_VIEWS.map(v => ({ key: v, label: this.t('inst.programme.view.' + v) })),
-        view,
-        v => {
-          c.go(c.href('reports.learning', {}, v === 'coverage' ? {} : { view: v }));
-        },
+        LEARNING_TABS.map(v => ({ key: v, label: this.t('inst.programme.view.' + v) })),
+        tab,
+        { cls: 'p4-views rp-tabs' },
       )}
+      ${
+        tab === 'coverage'
+          ? instViews(
+              c,
+              this.t('inst.programme.view.show'),
+              COVERAGE_SHOWS.map(v => ({ key: v, label: this.t('inst.programme.view.' + (v === 'coverage' ? 'table' : v)) })),
+              view,
+              { cls: 'p4-views rp-show' },
+            )
+          : nothing
+      }
       ${this.#data.render(this.i18n, d => {
         if (d.pending) return html`<p class="ia-muted" data-state="pending">${this.t('inst.programme.pending')}</p>`;
         const note = html`${d.run?.stale ? html`<p class="ia-muted">${this.t('inst.programme.stale')}</p>` : nothing}
           <p class="p4-note">${this.t('inst.programme.never_ranked')}</p>`;
+        if (view === 'misconceptions') return html`${this.#misconceptions(d.misconceptions ?? [], why)}${note}`;
+        if (view === 'policies') return html`${this.#policies(d.policies ?? [], why)}${note}`;
         if (view === 'heatmap') {
           const cols = d.columns ?? [];
           return html`<div class="p4-heat" tabindex="0" role="region" aria-label=${this.t('inst.programme.view.heatmap')}>
@@ -144,7 +175,7 @@ export class ReportsLearning extends ReportsScreen {
                         ${this.r('ofClasses', { n: o.examined, of: o.classes })}
                       </td>
                       <td data-label=${this.t('inst.reports.column.mastered')}>
-                        ${o.result?.shares ? html`<span class="ia-pill ${o.result.shares.mastered >= 5000 ? 'p4-ok' : 'p4-warn'}">${this.pct(o.result.shares.mastered / 10_000)}</span>` : o.result?.hidden ? why(o.result.hidden) : html`<span class="ia-muted">${this.t('inst.programme.state.none')}</span>`}
+                        ${o.result?.shares ? html`<span class="ia-pill ${o.result.shares.mastered >= 5000 ? 'p4-ok' : 'p4-warn'}">${this.pct(o.result.shares.mastered / 10_000)}</span>${instTip(k => this.t(k), this.t('inst.programme.source', { exams: o.result.fromExams ?? 0, practice: o.result.fromPractice ?? 0 }))}` : o.result?.hidden ? why(o.result.hidden) : html`<span class="ia-muted">${this.t('inst.programme.state.none')}</span>`}
                       </td>
                     </tr>`,
                 )}
@@ -154,5 +185,82 @@ export class ReportsLearning extends ReportsScreen {
           ${note}`;
       })}
     </section>`;
+  }
+
+  /** B: the misconceptions that persist, the most widely seen first (the server's order), each with a way to the library */
+  #misconceptions(rows: readonly Misconception[], why: (h: string | undefined) => TemplateResult): TemplateResult {
+    const c = this.ctx;
+    const words = instWords(this.i18n, c);
+    const library = c?.can('owner', 'admin', 'teacher', 'staff') ?? false;
+    return html`<h2>${this.t('inst.programme.mis.title')}</h2>
+      <p class="ia-muted">${this.t('inst.programme.mis.lead')}</p>
+      ${
+        rows.length
+          ? html`<ul class="ia-list rp-mis">
+              ${rows.map(
+                m =>
+                  html`<li class="ia-card rp-mis-item" data-code=${m.code}>
+                    <b>${codeWords(m.code)}</b>
+                    ${
+                      m.hidden || m.seen === undefined
+                        ? why(m.hidden)
+                        : html`<span class="ia-muted"
+                              >${this.t('inst.programme.mis.where', { n: m.classes ?? 0, of: m.ofClasses ?? 0, classesWord: words['classesWord'] ?? '' })}
+                              · ${this.t('inst.programme.mis.still', { share: this.pct((m.stillShare ?? 0) / 10_000) })}</span
+                            >${instTip(k => this.t(k), this.t('inst.programme.mis.stillTip', { still: m.still ?? 0, seen: m.seen }))}`
+                    }
+                    ${
+                      library && c
+                        ? html`<a class="ia-btn rp-act" href=${c.href('course.library', {}, { q: codeWords(m.code) })}
+                            >${icon('forward')}<span>${this.t('inst.programme.mis.activities')}</span></a
+                          >`
+                        : nothing
+                    }
+                  </li>`,
+              )}
+            </ul>`
+          : html`<p class="ia-muted" data-state="none">${this.t('inst.programme.mis.none')}</p>`
+      }`;
+  }
+
+  /** C's third tab: the policies in force, stretch by stretch, and the change in the share mastered meanwhile */
+  #policies(rows: readonly Policy[], why: (h: string | undefined) => TemplateResult): TemplateResult {
+    const name = (id: string): string => {
+      if (id === 'catalogue-defaults') return this.t('inst.programme.pol.defaults');
+      const [n = id, v] = id.split('@');
+      return v ? `${codeWords(n)} · ${v}` : codeWords(n);
+    };
+    return html`<h2>${this.t('inst.programme.pol.title')}</h2>
+      <p class="ia-muted">${this.t('inst.programme.pol.lead')}</p>
+      ${
+        rows.length
+          ? html`<ul class="ia-list rp-pol">
+              ${rows.map(
+                p =>
+                  html`<li class="ia-card rp-pol-item" data-policy=${p.policy}>
+                    <b>${name(p.policy)}</b>
+                    <span class="ia-muted">${this.t('inst.programme.pol.since', { when: this.date(p.from) })}</span>
+                    ${
+                      p.hidden || p.startBp === undefined || p.endBp === undefined
+                        ? why(p.hidden)
+                        : html`<span
+                            >${this.t('inst.programme.pol.change', {
+                              from: this.pct(p.startBp / 10_000),
+                              to: this.pct(p.endBp / 10_000),
+                              weeks: p.weeks,
+                            })}
+                            <span class="ia-pill ${p.endBp >= p.startBp ? 'p4-ok' : 'p4-warn'}"
+                              >${this.t('inst.programme.pol.points', {
+                                change: Math.round(Math.abs(p.endBp - p.startBp) / 100),
+                                sign: p.endBp >= p.startBp ? '+' : '−',
+                              })}</span
+                            ></span
+                          >`
+                    }
+                  </li>`,
+              )}
+            </ul>`
+          : html`<p class="ia-muted" data-state="none">${this.t('inst.programme.pol.none')}</p>`
+      }`;
   }
 }

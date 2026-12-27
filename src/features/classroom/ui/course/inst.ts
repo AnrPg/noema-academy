@@ -25,6 +25,10 @@ export const COURSE_SCREENS: readonly InstScreenDef[] = [
     roles: STAFF,
     // opened from the Teaching page's tile (course/teaching.ts), in the Teaching section
     parent: 'teach.home',
+    // phase-4 review S3-21: staff who do not teach (a librarian, a coordinator who approves material) have no Teaching
+    // page, so for them the library is an entry of its own (the Teaching section, with the library alone)
+    nav: { label: 'inst.course.lib.title', icon: 'book', order: 46 },
+    shows: ctx => Promise.resolve(!ctx.can('owner', 'admin', 'teacher')),
   },
   {
     id: 'course.timetable',
@@ -33,7 +37,7 @@ export const COURSE_SCREENS: readonly InstScreenDef[] = [
     tag: 'noema-inst-course-timetable',
     title: 'inst.course.tt.title',
     roles: ['owner', 'admin', 'teacher', 'staff', 'learner', 'guardian'],
-    nav: { label: 'inst.course.tt.nav', icon: 'today', order: 65, sub: 'inst.course.tt.navSub' },
+    nav: { label: 'inst.course.tt.nav', icon: 'today', order: 68, sub: 'inst.course.tt.navSub' },
   },
   {
     id: 'course.copy',

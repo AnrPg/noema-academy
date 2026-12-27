@@ -3092,13 +3092,13 @@ Example (teacher): By goal
 
 ## `report.get_programme_learning`
 
-The school’s learning aggregates for a unit (default: the whole school), worked out by the worker once a day. view coverage (A, the default): per learning outcome, how many of the unit’s classes teach it (syllabus, lesson plans), set work on it (assignments) and examine it (exam blueprints), where the unit’s learners stand on it at the end of the window (mastered, developing, not yet: person-approved exam diagnoses first, else the answers learners share) and its gaps; with outcomeId, the classes one by one (coverage only). view heatmap (B): the unit and the units right below it × a page of outcomes, the share mastered and the share of classes teaching it. view trend (C): week by week over the term, every outcome together and, with outcomeId, one outcome, for one fixed group of learners. Counts only, never a learner; results never per class or teacher, in a fixed order (never ranked); a cell under 5 learners, of one teacher’s classes alone, or that would give a small group away by subtraction is held back with its reason. For the tenant’s managers and whoever’s role in the unit or above it allows learning.overview.
+The school’s learning aggregates for a unit (default: the whole school), worked out by the worker once a day. view coverage (A, the default): per learning outcome, how many of the unit’s classes teach it (syllabus, lesson plans), set work on it (assignments) and examine it (exam blueprints), where the unit’s learners stand on it at the end of the window (mastered, developing, not yet: person-approved exam diagnoses first, else the answers learners share) and its gaps; with outcomeId, the classes one by one (coverage only). view heatmap (B): the unit and the units right below it × a page of outcomes, the share mastered and the share of classes teaching it. view trend (C): week by week over the term, every outcome together and, with outcomeId, one outcome, for one fixed group of learners. view misconceptions: the codes staff tagged the distractors chosen with (approved exam diagnoses of the window), the unit’s classes where each was seen of those diagnosed, the learners who showed it and those whose latest diagnosis still shows it, the most widely seen first. view policies: the pedagogy policies in force week by week (the last published, else catalogue-defaults) and the unit’s share mastered (every outcome together) at the first and last week of each one’s stretch — a change while it was in force, not a cause. Counts only, never a learner; results never per class or teacher, in a fixed order (never ranked); a cell under 5 learners, of one teacher’s classes alone, or that would give a small group away by subtraction is held back with its reason. For the tenant’s managers and whoever’s role in the unit or above it allows learning.overview.
 
 | | |
 |---|---|
 | Kind | query |
 | Context | C19 |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | HTTP | `GET /v1/report/get-programme-learning` |
 | MCP | — |
 | Scopes | `report:read` |
@@ -3125,7 +3125,9 @@ Input:
       "enum": [
         "coverage",
         "heatmap",
-        "trend"
+        "trend",
+        "misconceptions",
+        "policies"
       ]
     },
     "frameworkId": {
@@ -3164,7 +3166,9 @@ Output:
       "enum": [
         "coverage",
         "heatmap",
-        "trend"
+        "trend",
+        "misconceptions",
+        "policies"
       ]
     },
     "unit": {
@@ -3730,6 +3734,105 @@ Output:
         "additionalProperties": false
       }
     },
+    "misconceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.-]{0,39}$"
+          },
+          "classes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ofClasses": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "counted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "seen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "still": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "stillShare": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "hidden": {
+            "type": "string",
+            "enum": [
+              "few_learners",
+              "one_teacher",
+              "differencing"
+            ]
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "policies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "policy": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "weeks": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "startBp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "endBp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "change": {
+            "type": "integer",
+            "minimum": -10000,
+            "maximum": 10000
+          },
+          "hidden": {
+            "type": "string",
+            "enum": [
+              "few_learners",
+              "one_teacher",
+              "differencing"
+            ]
+          }
+        },
+        "required": [
+          "policy",
+          "from",
+          "weeks"
+        ],
+        "additionalProperties": false
+      }
+    },
     "next": {
       "type": "string",
       "pattern": "^lo_[A-Za-z0-9_-]{6,64}$"
@@ -3760,6 +3863,18 @@ Example (admin): One outcome over the term
 
 ```json
 {"tenantId":"tn_abc123","unitId":"ou_maths01","view":"trend","outcomeId":"lo_fracs001"}
+```
+
+Example (admin): The misconceptions that persist
+
+```json
+{"tenantId":"tn_abc123","view":"misconceptions"}
+```
+
+Example (admin): The policies in force and the change while each was
+
+```json
+{"tenantId":"tn_abc123","view":"policies"}
 ```
 
 ## `report.get_teacher_workload`

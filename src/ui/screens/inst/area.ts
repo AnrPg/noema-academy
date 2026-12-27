@@ -73,6 +73,8 @@ export interface AreaSpaceTab {
   /** a line icon of the frame's art */
   readonly icon: string;
   readonly label: string;
+  /** a shorter name for the narrow foot bar (phase-4 review S3-15) */
+  readonly short?: string;
   readonly title: string;
   readonly badge?: number;
 }
@@ -114,7 +116,29 @@ export function navOf(reg: InstRegistry, entries: readonly InstScreenDef[], here
   return null;
 }
 
+/** the last input of the page was a key (Tab, Enter …), not a pointer (phase-4 review S3-30) */
+let keyboardLast = false;
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'keydown',
+    e => {
+      if (!e.altKey && !e.ctrlKey && !e.metaKey) keyboardLast = true;
+    },
+    true,
+  );
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      keyboardLast = false;
+    },
+    true,
+  );
+}
+
 const AREA_CSS = css`
+  .ia-area .ia-outlet h1.ia-quiet:focus {
+    outline: none;
+  }
   .ia-area {
     display: grid;
     gap: 14px;
@@ -543,6 +567,16 @@ export class NoemaInstArea extends InstScreen {
   #focusHeading(h = this.querySelector<HTMLElement>('.ia-outlet h1')): void {
     if (!h) return;
     if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    // phase-4 review S3-30: the ring shows only when the move came from the keyboard (a screen reader still hears the
+    // heading); after a pointer, a link or the address bar the heading takes the focus quietly
+    h.classList.toggle('ia-quiet', !keyboardLast);
+    h.addEventListener(
+      'blur',
+      () => {
+        h.classList.remove('ia-quiet');
+      },
+      { once: true },
+    );
     h.focus();
   }
 
@@ -551,7 +585,13 @@ export class NoemaInstArea extends InstScreen {
     this.#terms.clear();
     this.#told = '';
     this.requestUpdate();
+    this.#redrawScreen();
   };
+
+  /** the open screen draws again (its words changed: the institution's own words arrived or were saved) */
+  #redrawScreen(): void {
+    (this.#screen?.el as (Mounted & { requestUpdate?: () => void }) | undefined)?.requestUpdate?.();
+  }
 
   /** the institution's own words of a tenant (read once per person and tenant; until then and on a failure: none) */
   #own(tenant: InstTenant): readonly TermOverride[] {
@@ -565,7 +605,10 @@ export class NoemaInstArea extends InstScreen {
     d.ops.orgGetSettings({ tenantId: tenant.id }).then(
       r => {
         this.#terms.set(k, r.terms);
-        if (r.terms.length) this.requestUpdate();
+        if (r.terms.length) {
+          this.requestUpdate();
+          this.#redrawScreen();
+        }
       },
       () => {
         this.#terms.set(k, []); // the kind's words
@@ -594,6 +637,9 @@ export class NoemaInstArea extends InstScreen {
   ): void {
     const d = this.deps,
       kind = spaceKindOf(ctx.tenant);
+    // the kind of space and its open section, for the gates' checks (phase-4 review S3-10)
+    if (kind) this.dataset['space'] = kind;
+    this.dataset['section'] = cur ? 'inst:' + cur.def.key : '';
     if (!d?.space || !kind) return;
     const reg = d.registry;
     const all = (x: SpaceSection): readonly InstScreenDef[] => (x.subs.length ? x.subs : [x.first]);
@@ -605,12 +651,22 @@ export class NoemaInstArea extends InstScreen {
       tabs: sections.map(x => {
         const label = this.sectionName(x.def, ctx.tenant);
         const n = count(all(x));
-        return { key: 'inst:' + x.def.key, href: reg.href(x.first.id), icon: x.def.icon, label, title: label, ...(n ? { badge: n } : {}) };
+        return {
+          key: 'inst:' + x.def.key,
+          href: reg.href(x.first.id),
+          icon: x.def.icon,
+          label,
+          ...(x.def.short ? { short: this.t(x.def.short) } : {}),
+          title: label,
+          ...(n ? { badge: n } : {}),
+        };
       }),
       tab: cur ? 'inst:' + cur.def.key : null,
       tenants,
     };
-    const key = JSON.stringify(space);
+    // told again on every move, even inside one section: the door guessed the section from the address before the
+    // area drew, and only this answer corrects a wrong guess (S3-01)
+    const key = JSON.stringify(space) + '|' + this.hash;
     if (key === this.#told) return;
     this.#told = key;
     queueMicrotask(() => d.space?.(space));
@@ -801,7 +857,7 @@ export class NoemaInstArea extends InstScreen {
       person,
       params: m?.params ?? {},
       query: m?.query ?? {},
-      ...(m ? { title: m.screen.title } : {}),
+      ...(m ? { title: m.screen.title, screen: m.screen.id } : {}),
       can: (...roles) => roles.some(r => tenant.roles.includes(r)),
       href: (id, params, query) => reg.href(id, params, query),
       go: h => {
@@ -816,6 +872,7 @@ export class NoemaInstArea extends InstScreen {
         void this.switchTo(id);
       },
       refresh: id => this.reload(id),
+      term: t => this.term(t, tenant),
     };
   }
 

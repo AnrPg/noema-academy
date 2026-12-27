@@ -12,7 +12,8 @@
    Usage: node tests/inst_school.js [prepared-repo-dir]
    SHOTS=<dir>: a phone (390×844) and a computer (1280×800) picture of each screen's first view, device scale 1, into
    <dir>/school and <dir>/enrol */
-const path = require('path'), fs = require('fs');
+const path = require('path'),
+  fs = require('fs');
 const { pathToFileURL } = require('url');
 const { chromium } = require(process.env.PW || 'playwright');
 const { AxeBuilder } = require('@axe-core/playwright');
@@ -21,83 +22,170 @@ const { instFake, openInst, wait } = require('./inst_harness');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const SHOTS = process.env.SHOTS || '';
-let fails = 0, n = 0;
-const ok = (c, m) => { n++; console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
+let fails = 0,
+  n = 0;
+const ok = (c, m) => {
+  n++;
+  console.log((c ? '  ✅ ' : '  ❌ ') + m);
+  if (!c) fails++;
+};
 
 async function axe(page, what) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await wait(900);
   const res = await new AxeBuilder({ page }).include('main').withTags(TAGS).analyze();
   const bad = res.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''));
-  for (const v of bad) console.log(`     ${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map(x => x.target.join(' ')).join(' | ')} — ${v.help}`);
+  for (const v of bad)
+    console.log(
+      `     ${v.id} (${v.impact}): ${v.nodes
+        .slice(0, 3)
+        .map(x => x.target.join(' '))
+        .join(' | ')} — ${v.help}`,
+    );
   ok(!bad.length, `${what}: axe finds no serious or critical violation`);
 }
-const noSideways = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+// phase-4 review S3-10: the page and every control of the screen fit, and the open section is lit (tests/inst_harness.js fits)
+const noSideways = page => require('./inst_harness').fits(page);
 const shot = async (page, area, name) => {
   if (!SHOTS) return;
   const dir = path.join(SHOTS, area);
   fs.mkdirSync(dir, { recursive: true });
   await page.evaluate(() => window.scrollTo(0, 0));
   await wait(300);
-  await page.screenshot({ path: path.join(dir, name + '.png'), fullPage: true });
+  await require('./inst_harness').shot(page, path.join(dir, name + '.png'));
 };
 const go = async (page, hash, sel) => {
-  await page.evaluate(h => { location.hash = h; }, hash);
-  return page.waitForSelector(sel, { timeout: 20000 }).then(() => true, () => false);
+  await page.evaluate(h => {
+    location.hash = h;
+  }, hash);
+  return page.waitForSelector(sel, { timeout: 20000 }).then(
+    () => true,
+    () => false,
+  );
 };
-const seen = (page, sel, t = 10000) => page.waitForSelector(sel, { timeout: t }).then(() => true, () => false);
+const seen = (page, sel, t = 10000) =>
+  page.waitForSelector(sel, { timeout: t }).then(
+    () => true,
+    () => false,
+  );
 const view = async (page, group, v, sel) => {
   await page.click(`${group} button[data-view="${v}"]`);
   return seen(page, sel);
 };
 const tab = async (page, el, id, sel) => {
   await page.click(`${el} noema-tabs [role=tab][data-id="${id}"]`);
-  return page.waitForSelector(sel, { state: 'visible', timeout: 10000 }).then(() => true, () => false);
+  return page.waitForSelector(sel, { state: 'visible', timeout: 10000 }).then(
+    () => true,
+    () => false,
+  );
 };
 
 /** [area, name, hash, the selector that says it is there, its other views: [label, () => action that shows it]] */
 function screens(s, demo) {
   const ana = demo.people.learners[0];
-  const T = 'noema-inst-school-tree', K = 'noema-inst-school-calendar', R = 'noema-inst-school-rooms', S = 'noema-inst-school-signin';
-  const Y = 'noema-inst-school-roster', A = 'noema-inst-enrol-apps', E = 'noema-inst-enrol-record', C = 'noema-inst-enrol-change';
+  const T = 'noema-inst-school-tree',
+    K = 'noema-inst-school-calendar',
+    R = 'noema-inst-school-rooms',
+    S = 'noema-inst-school-signin';
+  const Y = 'noema-inst-school-roster',
+    A = 'noema-inst-enrol-apps',
+    E = 'noema-inst-enrol-record',
+    C = 'noema-inst-enrol-change';
   return [
-    ['school', 'structure', '#/inst/school/structure/' + s.upperId, `${T} .st-unit`, [
-      ['roles', p => tab(p, T, 'roles', `${T} .st-assign`)],
-    ]],
-    ['school', 'calendar', '#/inst/school/calendar', `${K} .sk-table tbody tr`, [
-      ['week', p => view(p, `${K} .sk-preview`, 'week', `${K} .sk-week`)],
-      ['month', p => view(p, `${K} .sk-preview`, 'month', `${K} .sk-month`)],
-    ]],
+    [
+      'school',
+      'structure',
+      '#/inst/school/structure/' + s.upperId,
+      `${T} .st-unit`,
+      [['roles', p => tab(p, T, 'roles', `${T} .st-assign`)]],
+    ],
+    [
+      'school',
+      'calendar',
+      '#/inst/school/calendar',
+      `${K} .sk-table tbody tr`,
+      [
+        ['week', p => view(p, `${K} .sk-preview`, 'week', `${K} .sk-week`)],
+        ['month', p => view(p, `${K} .sk-preview`, 'month', `${K} .sk-month`)],
+      ],
+    ],
     ['school', 'branding', '#/inst/school/branding', 'noema-inst-school-brand #sb-accent', []],
-    ['school', 'rooms', '#/inst/school/rooms', `${R} .sr-week .sr-day`, [
-      ['map', p => view(p, `${R} .sr-pickhow`, 'map', `${R} .sr-tile, ${R} .sr-pin`)],
-      ['find', p => view(p, `${R} .sr-view`, 'find', `${R} #sf-day`)],
-      ['week', p => view(p, `${R} .sr-view`, 'week', `${R} .sr-week`)],
-      ['list', p => view(p, `${R} .sr-pickhow`, 'list', `${R} #sr-room`)],
-    ]],
-    ['school', 'sign-in', '#/inst/school/sign-in', `${S} .ss-conn`, [
-      ['cards', p => tab(p, S, 'cards', `${S} .ss-card`)],
-    ]],
-    ['school', 'import', '#/inst/school/import', 'noema-inst-school-roster .sy-source', [
-      ['preview', async p => { await p.click(`${Y} .sy-open >> nth=0`); return seen(p, `${Y} .sy-preview .sy-filter`); }],
-      ['problems', p => view(p, `${Y} .sy-filter`, 'problem', `${Y} [data-kind="problem"]`)],
-      ['add', p => view(p, `${Y} .sy-filter`, 'add', `${Y} [data-kind="add"]`)],
-      ['all', p => view(p, `${Y} .sy-filter`, 'all', `${Y} .sy-changes`)],
-    ]],
-    ['enrol', 'applications', '#/inst/enrol/applications', `${A} .ea-table tbody tr`, [
-      ['waitlisted', p => view(p, `${A} .ea-status`, 'waitlisted', `${A} tr[data-status="waitlisted"]`)],
-      ['all', p => view(p, `${A} .ea-status`, 'all', `${A} tr[data-status="offered"]`)],
-      ['open', async p => { await p.click(`${A} .ea-name`); return seen(p, `${A} .ea-open`); }],
-    ]],
+    [
+      'school',
+      'rooms',
+      '#/inst/school/rooms',
+      `${R} .sr-week .sr-day`,
+      [
+        ['map', p => view(p, `${R} .sr-pickhow`, 'map', `${R} .sr-tile, ${R} .sr-pin`)],
+        ['find', p => view(p, `${R} .sr-view`, 'find', `${R} #sf-day`)],
+        ['week', p => view(p, `${R} .sr-view`, 'week', `${R} .sr-week`)],
+        ['list', p => view(p, `${R} .sr-pickhow`, 'list', `${R} #sr-room`)],
+      ],
+    ],
+    ['school', 'sign-in', '#/inst/school/sign-in', `${S} .ss-conn`, [['cards', p => tab(p, S, 'cards', `${S} .ss-card`)]]],
+    [
+      'school',
+      'import',
+      '#/inst/school/import',
+      'noema-inst-school-roster .sy-source',
+      [
+        [
+          'preview',
+          async p => {
+            await p.click(`${Y} .sy-open >> nth=0`);
+            return seen(p, `${Y} .sy-preview .sy-filter`);
+          },
+        ],
+        ['problems', p => view(p, `${Y} .sy-filter`, 'problem', `${Y} [data-kind="problem"]`)],
+        ['add', p => view(p, `${Y} .sy-filter`, 'add', `${Y} [data-kind="add"]`)],
+        ['all', p => view(p, `${Y} .sy-filter`, 'all', `${Y} .sy-changes`)],
+      ],
+    ],
+    [
+      'enrol',
+      'applications',
+      '#/inst/enrol/applications',
+      `${A} .ea-table tbody tr`,
+      [
+        ['waitlisted', p => view(p, `${A} .ea-status`, 'waitlisted', `${A} tr[data-status="waitlisted"]`)],
+        ['all', p => view(p, `${A} .ea-status`, 'all', `${A} tr[data-status="offered"]`)],
+        [
+          'open',
+          async p => {
+            await p.click(`${A} .ea-name`);
+            return seen(p, `${A} .ea-open`);
+          },
+        ],
+      ],
+    ],
     ['enrol', 'learners', '#/inst/enrol/learners', 'noema-inst-enrol-learners .el-list a', []],
-    ['enrol', 'record', '#/inst/enrol/learner/' + ana, `${E} .er-details`, [
-      ['guardians', p => tab(p, E, 'guardians', `${E} .er-guardians`)],
-      ['support', p => tab(p, E, 'support', `${E} .er-acc`)],
-      ['history', p => tab(p, E, 'history', `${E} .er-history li`)],
-    ]],
-    ['enrol', 'change', '#/inst/enrol/learner/' + ana + '/change', `${C} input[name="ec-action"]`, [
-      ['details', async p => { await p.check(`${C} input[name="ec-action"][value="transfer"]`); await p.click(`${C} .ec-next`); return seen(p, `${C} #ec-reason`); }],
-    ]],
+    [
+      'enrol',
+      'record',
+      '#/inst/enrol/learner/' + ana,
+      `${E} .er-details`,
+      [
+        ['guardians', p => tab(p, E, 'guardians', `${E} .er-guardians`)],
+        ['support', p => tab(p, E, 'support', `${E} .er-acc`)],
+        ['history', p => tab(p, E, 'history', `${E} .er-history li`)],
+      ],
+    ],
+    [
+      'enrol',
+      'change',
+      '#/inst/enrol/learner/' + ana + '/change',
+      `${C} input[name="ec-action"]`,
+      [
+        [
+          'details',
+          async p => {
+            await p.check(`${C} input[name="ec-action"][value="transfer"]`);
+            await p.click(`${C} .ec-next`);
+            return seen(p, `${C} #ec-reason`);
+          },
+        ],
+      ],
+    ],
   ];
 }
 
@@ -105,11 +193,12 @@ async function everyScreen(page, list, size, pics) {
   for (const [area, name, hash, sel, views] of list) {
     ok(await go(page, hash, sel), `${area} › ${name} opens (${size})`);
     if (pics) await shot(page, area, `${name}-${pics}`);
-    if (size === '320') ok(await noSideways(page), `${name}: nothing scrolls sideways at 320 px`);
+    // phase-4 review S3-10: at every size, nothing cut or broken and its section lit (at 320 px: nothing sideways too)
+    ok(await noSideways(page), `${name}: fits at ${size} (nothing sideways, cut or broken; its section lit)`);
     await axe(page, `${name}, ${size}`);
     for (const [label, show] of views) {
       ok(await show(page), `${name} · ${label} shows (${size})`);
-      if (size === '320') ok(await noSideways(page), `${name} · ${label}: nothing scrolls sideways at 320 px`);
+      ok(await noSideways(page), `${name} · ${label}: fits at ${size}`);
       await axe(page, `${name} · ${label}, ${size}`);
     }
   }
@@ -121,7 +210,9 @@ async function everyScreen(page, list, size, pics) {
   const seed = await import(pathToFileURL(path.join(ROOT, 'src', 'composition', 'inst-school-seed.ts')).href);
   const s = await seed.seedSchool(fake, demo);
   const browser = await chromium.launch();
-  const owner = demo.people.owner, tenantId = demo.school.id, ops = fake.client(owner);
+  const owner = demo.people.owner,
+    tenantId = demo.school.id,
+    ops = fake.client(owner);
   const list = screens(s, demo);
 
   console.log('— 1 · 320 px, every screen and view');
@@ -158,7 +249,10 @@ async function everyScreen(page, list, size, pics) {
     await page.selectOption(`${T} #st-role`, { index: 0 });
     await page.click(`${T} .st-assign button[type=submit]`);
     await wait(900);
-    ok((await ops.orgGetUnit({ tenantId, unitId: s.upperId })).roles.some(r => r.personId === helper), 'a role is given at that unit');
+    ok(
+      (await ops.orgGetUnit({ tenantId, unitId: s.upperId })).roles.some(r => r.personId === helper),
+      'a role is given at that unit',
+    );
     // the calendar: a period added and the whole list saved
     const K = 'noema-inst-school-calendar';
     await go(page, '#/inst/school/calendar', `${K} .sk-table tbody tr`);
@@ -171,24 +265,66 @@ async function everyScreen(page, list, size, pics) {
     await page.click(`${K} .sk-save`);
     await wait(900);
     ok((await ops.orgGetCalendar({ tenantId })).periods.length === before + 1, 'the calendar is saved with the new period');
+    // phase-4 review S3-10: a keyboard path — Tab into the calendar, a period's ⋮ opened with Enter, Escape gives the focus back
+    await go(page, '#/inst/school/calendar', 'noema-inst-school-calendar .ia-menu-w > button');
+    const kb = await require('./inst_harness').keyboardPath(page, {
+      opener: 'noema-inst-school-calendar .ia-menu-w > button',
+      overlay: 'noema-inst-school-calendar .ia-menu-w .ia-menu-list',
+    });
+    ok(!kb.length, `a keyboard path through the calendar${kb.length ? ' — ' + kb.join('; ') : ''}`);
     // branding: the look saved, an address kept, the preview
     const B = 'noema-inst-school-brand';
     await go(page, '#/inst/school/branding', `${B} #sb-accent`);
+    // S3-19: the logo uploaded as a picture beside its address (the fake's file store takes the device's bytes by token)
+    if (!page.fakeUploadSet) {
+      await page.exposeFunction('fakeUpload', (token, size, mime) => fake.files.put(token, size, mime, fake.now()));
+      page.fakeUploadSet = true;
+    }
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.fetch = async (u, o = {}) => {
+        const url = String(u);
+        const h = new Headers(o.headers);
+        if (url.startsWith('memory://upload'))
+          return new Response(null, { status: 201, headers: { location: 'https://upload.test/' + h.get('x-signature') } });
+        if (!url.startsWith('https://upload.test/')) return real(u, o);
+        const size = o.body?.size ?? 0;
+        await window.fakeUpload(url.slice('https://upload.test/'.length), size, 'image/png');
+        return new Response(null, { status: 204, headers: { 'upload-offset': String(size) } });
+      };
+    });
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await page.setInputFiles(`${B} .sb-file`, { name: 'crest.png', mimeType: 'image/png', buffer: png });
+    ok(await seen(page, `${B} .sb-uploaded`), 'Upload a picture sends the logo; the step names it');
     await page.click(`${B} .sb-next`);
     ok(await seen(page, `${B} #sb-domain`), 'the look is saved and the address step opens');
     await page.fill(`${B} #sb-domain`, 'learn.demo-school.example.org');
     await page.click(`${B} .sb-savedomain`);
     ok(await seen(page, `${B} .sb-check`), 'the address is kept with its record to add');
+    // S3-03: who can add the record, with the record to copy and the way to the Noema Academy team
+    ok(
+      (await seen(page, `${B} .sb-notsure`)) && (await seen(page, `${B} .sb-copy`)),
+      'under the record: ask your IT or the Noema Academy team, and Copy the record',
+    );
     await page.click(`${B} .sb-skip`);
     ok(await seen(page, `${B} .sb-preview`), 'the preview is the last step');
     // rooms: a free slot booked, a free room found
     const R = 'noema-inst-school-rooms';
     await go(page, '#/inst/school/rooms', `${R} .sr-week .sr-day`);
     const evs = await page.$$eval(`${R} .sr-ev`, x => x.length);
-    await page.click(`${R} .sr-free >> nth=0`);
+    // tomorrow's free day (today's first hour may already have passed on the fake's clock, which moves on with every request)
+    await page.click(`${R} .sr-free >> nth=1`);
     await page.fill(`${R} #sr-title`, 'Club');
     await page.click(`${R} .sr-book button[type=submit]`);
-    ok(await page.waitForFunction(([sel, k]) => document.querySelectorAll(sel).length > k, [`${R} .sr-ev`, evs], { timeout: 10000 }).then(() => true, () => false), 'a room is booked and the booking shows in its week');
+    ok(
+      await page
+        .waitForFunction(([sel, k]) => document.querySelectorAll(sel).length > k, [`${R} .sr-ev`, evs], { timeout: 10000 })
+        .then(
+          () => true,
+          () => false,
+        ),
+      'a room is booked and the booking shows in its week',
+    );
     await view(page, `${R} .sr-view`, 'find', `${R} #sf-day`);
     await page.click(`${R} .sf-go`);
     ok(await seen(page, `${R} .sf-free li`), 'free rooms are found');
@@ -201,7 +337,15 @@ async function everyScreen(page, list, size, pics) {
     await page.fill(`${S} #ss-domains`, 'staff.demo-school.example.org');
     if (await page.$(`${S} #ss-dir`)) await page.fill(`${S} #ss-dir`, '00000000-0000-0000-0000-000000000001');
     await page.click(`${S} .ss-add button[type=submit]`);
-    ok(await page.waitForFunction(sel => document.querySelectorAll(sel).length === 2, `${S} .ss-conn`, { timeout: 10000 }).then(() => true, () => false), 'a second sign-in connection is made');
+    ok(
+      await page
+        .waitForFunction(sel => document.querySelectorAll(sel).length === 2, `${S} .ss-conn`, { timeout: 10000 })
+        .then(
+          () => true,
+          () => false,
+        ),
+      'a second sign-in connection is made',
+    );
     await page.click(`${S} .ss-test >> nth=0`);
     ok(await seen(page, `${S} .ss-checks li`), 'its test shows the checks');
     await tab(page, S, 'cards', `${S} .ss-card`);
@@ -215,7 +359,10 @@ async function everyScreen(page, list, size, pics) {
     await page.click(`${Y} .sy-apply`);
     await wait(900);
     const sync = await ops.integGetSyncStatus({ tenantId });
-    ok(sync.sources.some(x => x.lastRun && x.lastRun.status === 'applied'), 'the import is applied');
+    ok(
+      sync.sources.some(x => x.lastRun && x.lastRun.status === 'applied'),
+      'the import is applied',
+    );
     // an application decided
     const A = 'noema-inst-enrol-apps';
     await go(page, '#/inst/enrol/applications', `${A} .ea-table tbody tr`);
@@ -227,7 +374,8 @@ async function everyScreen(page, list, size, pics) {
     const apps = (await ops.enrolListApplications({ tenantId })).applications;
     ok(apps.filter(a => a.status === 'waitlisted').length === 2, 'an application is decided (waitlisted)');
     // a record edited
-    const E = 'noema-inst-enrol-record', ana = demo.people.learners[0];
+    const E = 'noema-inst-enrol-record',
+      ana = demo.people.learners[0];
     await go(page, '#/inst/enrol/learner/' + ana, `${E} .er-details`);
     await page.click(`${E} .er-edit > summary`);
     await page.fill(`${E} .er-edit input[name="preferredName"]`, 'Annie');
@@ -271,7 +419,9 @@ async function everyScreen(page, list, size, pics) {
     for (const [, name, hash, sel] of list) {
       await go(page, hash, sel);
       heads.push(await page.$eval('main .sc-page h1', h => h.textContent.trim()).catch(() => ''));
-      const words = await page.$$eval('main .sc-page label, main .sc-page h2, main .sc-page button span, main .sc-page th', ls => ls.map(l => l.textContent.trim()).filter(Boolean));
+      const words = await page.$$eval('main .sc-page label, main .sc-page h2, main .sc-page button span, main .sc-page th', ls =>
+        ls.map(l => l.textContent.trim()).filter(Boolean),
+      );
       const keys = words.filter(w => /^inst\./.test(w));
       if (keys.length) ok(false, `${lang} ${name}: keys shown — ${keys.join(', ')}`);
     }
@@ -283,11 +433,17 @@ async function everyScreen(page, list, size, pics) {
     if (lang === 'en') english.all = all;
     const keys = all.filter(w => !w || /^inst\./.test(w));
     const same = lang === 'en' ? [] : all.filter(w => english.all.includes(w));
-    ok(!keys.length && !same.length, `${lang}: headings and sub-tabs are translated (${all.join(' · ')})${keys.length || same.length ? ' — not: ' + [...keys, ...same].join(', ') : ''}`);
+    ok(
+      !keys.length && !same.length,
+      `${lang}: headings and sub-tabs are translated (${all.join(' · ')})${keys.length || same.length ? ' — not: ' + [...keys, ...same].join(', ') : ''}`,
+    );
     await ctx.close();
   }
 
   await browser.close();
   console.log(`\n${n - fails}/${n} passed`);
   process.exit(fails ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

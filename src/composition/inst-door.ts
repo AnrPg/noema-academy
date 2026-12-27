@@ -39,6 +39,8 @@ export interface InstTab {
   readonly href: string;
   readonly icon: string;
   readonly label: string;
+  /** a shorter name for the narrow foot bar (phase-4 review S3-15), its full name stays the accessible one */
+  readonly short?: string;
   readonly title: string;
   readonly badge?: number;
 }
@@ -198,13 +200,17 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
     if (!same) void refresh();
   };
   let tabNow: string | null = null;
-  /** the section of an address, from the kept tabs, until the area says (the longest address that leads it) */
+  /** the section of an address, from the kept tabs, until the area says (the longest address that leads it); an address
+      that no section's first screen leads (#/inst/school/rooms in Organisation) keeps the section open now, not Today:
+      a move inside a section keeps its tab lit, and the area's answer corrects a move to another one (S3-01) */
   const tabOf = (hash: string): string | null => {
     const tabs = current()?.tabs ?? [];
     const path = hash.split('?')[0] ?? hash;
     let best: InstTab | null = null;
     for (const t of tabs) if ((path === t.href || path.startsWith(t.href + '/')) && (!best || t.href.length > best.href.length)) best = t;
-    return best?.key ?? tabs[0]?.key ?? null;
+    const home = tabs[0]?.key ?? null;
+    if (best) return best.key;
+    return path === '#/inst' ? home : tabs.some(t => t.key === tabNow) ? tabNow : home;
   };
   let refreshing: Promise<void> | null = null;
   const refresh = (): Promise<void> =>
@@ -306,7 +312,22 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
       p => {
         if (location.hash !== hash) return; // the learner went elsewhere meanwhile
         const c = p.mount(hash, host, deps);
-        shell.chrome({ tab: tabNow ?? 'inst', crumbs: c.crumbs.map(x => [x.label, x.href ?? null] as const), back: c.back ?? null });
+        let crumbs = c.crumbs;
+        const draw = (): void => {
+          shell.chrome({ tab: tabNow ?? 'inst', crumbs: crumbs.map(x => [x.label, x.href ?? null] as const), back: c.back ?? null });
+        };
+        draw();
+        // a screen names a crumb after its item (the exam's title, not "Exam": phase-4 review S3-18)
+        host.addEventListener('inst-crumb', e => {
+          const d = (e as CustomEvent<{ href?: string; label: string }>).detail;
+          if (location.hash !== hash || !d.label) return;
+          const last = crumbs.length - 1;
+          const next = crumbs.map((x, i) => ((d.href ? x.href === d.href : i === last && !x.href) ? { ...x, label: d.label } : x));
+          if (next.some((x, i) => x.label !== crumbs[i]?.label)) {
+            crumbs = next;
+            draw();
+          }
+        });
       },
       (e: unknown) => {
         console.error('[inst]', e);

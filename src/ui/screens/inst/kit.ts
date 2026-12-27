@@ -17,6 +17,17 @@
  *                         .ia-muted, .ia-state, .ia-actions, .ia-btn (pale, tokens only, wrapping, nothing wider than 320 px)
  *   instTip(t, text)      an ⓘ button that shows a detail below it (aria-expanded), for the details of a succinct line
  *   instMenu(label, items)   a ⋮ button with a short menu of actions or links (Escape and leaving it close it)
+ *
+ * The phase-4 areas' common parts (review round 1, S3-23: one kit instead of five copies):
+ *   instWord(i18n, ctx, term, inSentence)   the institution's own word for a term (InstContext.term: its Ontology
+ *                         terms, else its kind's), as a name or inside a sentence (German keeps its nouns' capital)
+ *   instWords(i18n, ctx)  the words every message may name: {classWord}, {classesWord}, {unitWord}, {learnerWord} …
+ *   instViews(ctx, label, views, current)   the row of a screen's views: pressed / not pressed buttons that go to the
+ *                         same screen with ?view=, so a view is shareable and Back restores it
+ *   instViewOf(query, views)   the view named by the address, else the first (the owner's choice, the default)
+ *   instPick(label, items, current, pick)   the same row for a choice that is not a view (a filter, a way to pick)
+ *   hiddenCell(t, why)    "Hidden" with a lock and ⓘ: a group under the minimum of 5 (only when the server hid it)
+ *   problemText(i18n, e, prefixes, params)   a refusal in the words of its rule (the first family that has them)
  */
 import { css, html, nothing, type CSSResult, type ReactiveController, type TemplateResult } from 'lit';
 import type { NoemaOpsClient } from '../../../contracts/generated/ops-sdk.ts';
@@ -25,6 +36,7 @@ import { icon } from '../../kit/icons.ts';
 import { NoemaScreen } from '../screen.ts';
 import type { InstContext, InstPeople } from './registry.ts';
 import type { Role } from '../../../contracts/tenancy.ts';
+import { termWord } from './spaces.ts';
 
 const ADOPTED = new WeakMap<Document, Set<string>>();
 
@@ -129,20 +141,29 @@ export class InstLoad<T> implements ReactiveController {
   #host: InstScreen;
   #fn: (ctx: InstContext) => Promise<T>;
   #for: InstContext | null = null;
+  #forKey = '';
+  #sameOnView: boolean;
   #run = 0;
   state: LoadState<T> = { kind: 'idle' };
 
-  constructor(host: InstScreen, fn: (ctx: InstContext) => Promise<T>) {
+  /** `o.sameOnView`: the data does not depend on the screen's view (?view=), so another view keeps it (S3-23) */
+  constructor(host: InstScreen, fn: (ctx: InstContext) => Promise<T>, o: { readonly sameOnView?: boolean } = {}) {
     this.#host = host;
     this.#fn = fn;
+    this.#sameOnView = !!o.sameOnView;
     host.addController(this);
   }
 
   hostUpdate(): void {
     const ctx = this.#host.ctx;
     if (ctx && ctx !== this.#for) {
+      const key = this.#sameOnView
+        ? JSON.stringify([ctx.tenant.id, ctx.person, ctx.params, Object.entries(ctx.query).filter(([k]) => k !== 'view')])
+        : '';
+      const same = this.#sameOnView && this.#for !== null && key === this.#forKey;
       this.#for = ctx;
-      void this.reload();
+      this.#forKey = key;
+      if (!same) void this.reload();
     }
   }
 
@@ -324,6 +345,13 @@ export class InstCommand {
 
 /** The area's common classes (tokens of engine/tokens.css with fallbacks; logical properties; everything wraps). */
 export const INST_CSS = css`
+  /* phase-4 review S3-25: the area's checks and radios are 24 px targets on every screen (an area may draw its own) */
+  :where(.ia-page) input:is([type='checkbox'], [type='radio']) {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 2px;
+    accent-color: var(--acc, auto);
+  }
   .ia-page {
     --ia-ink: var(--ink, #1f2330);
     --ia-ink2: var(--ink2, #5b6172);
@@ -578,6 +606,47 @@ export const INST_CSS = css`
     opacity: 0.55;
     cursor: default;
   }
+
+  /* the row of a screen's views and of a choice (instViews, instPick: S3-23) */
+  .ia-page .ia-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+  .ia-page .ia-view {
+    min-height: 36px;
+    padding: 4px 12px;
+    font-size: 0.9rem;
+  }
+  .ia-page .ia-view[aria-pressed='true'] {
+    border-color: var(--ia-acc);
+    background: var(--ia-soft);
+    color: var(--ia-acc);
+  }
+  .ia-page .ia-view:focus-visible {
+    outline: 2px solid var(--ia-acc);
+    outline-offset: 2px;
+  }
+  /* "Hidden: fewer than 5" (hiddenCell) */
+  .ia-page .ia-hidden {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    color: var(--ia-ink2);
+    font-size: 0.9rem;
+  }
+  .ia-page .ia-hidden svg.i {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 `;
 
 /** a member of the tenant for a picker: their id (the value) and name (iam.list_members) */
@@ -757,3 +826,150 @@ export const instMenu = (label: string, items: readonly InstMenuItem[], cls = ''
     </ul></span
   >`;
 };
+
+/* ---------- the phase-4 areas' common parts (S3-23) ---------- */
+
+/**
+ * The institution's word for a term (class, classes, unit, learner, lesson …): its own (Edit Ontology terms), else its
+ * kind's, else the general one; `inSentence`: lower case inside a sentence, German keeps its nouns' capital (S3-02).
+ */
+export function instWord(
+  i18n: I18n,
+  ctx: Pick<InstContext, 'tenant' | 'term'> | null | undefined,
+  term: string,
+  inSentence = false,
+): string {
+  const w = ctx?.term ? ctx.term(term) : termWord(i18n, term, ctx?.tenant.kind ?? null, i18n.locale());
+  const loc = i18n.locale();
+  return !inSentence || /^de\b/.test(loc) ? w : w.toLocaleLowerCase(loc);
+}
+
+/** the words a message of the areas may name, each as it stands inside a sentence */
+export function instWords(i18n: I18n, ctx: Pick<InstContext, 'tenant' | 'term'> | null | undefined): Record<string, string> {
+  const w = (term: string): string => instWord(i18n, ctx, term, true);
+  return {
+    classWord: w('class'),
+    classesWord: w('classes'),
+    unitWord: w('unit'),
+    unitsWord: w('units'),
+    learnerWord: w('learner'),
+    learnersWord: w('learners'),
+    lessonWord: w('lesson'),
+    teacherWord: w('teacher'),
+    courseWord: w('class'),
+    programmeWord: w('unit'),
+  };
+}
+
+/** a view of a screen (its key is the address's ?view=) or an item of a choice row */
+export interface InstViewItem {
+  readonly key: string;
+  readonly label: string;
+  readonly icon?: Parameters<typeof icon>[0];
+}
+
+/** the view the address names (?view=), else the first (the owner's choice: the default) */
+export const instViewOf = (query: Readonly<Record<string, string | undefined>>, views: readonly string[]): string => {
+  const v = query['view'];
+  return v && views.includes(v) ? v : (views[0] ?? '');
+};
+
+/**
+ * A row of pressed / not pressed buttons (a group named by `label`): `pick` gets the key pressed. For a choice that is
+ * not one of the screen's views (a filter, how to pick); a screen's views use instViews.
+ */
+export const instPick = (
+  label: string,
+  items: readonly InstViewItem[],
+  current: string,
+  pick: (key: string) => void,
+  cls = '',
+): TemplateResult =>
+  html`<div class="ia-views ${cls}" role="group" aria-label=${label}>
+    ${items.map(
+      v =>
+        html`<button
+          type="button"
+          class="ia-btn ia-view"
+          data-view=${v.key}
+          aria-pressed=${v.key === current ? 'true' : 'false'}
+          @click=${() => {
+            pick(v.key);
+          }}
+        >
+          ${v.icon ? icon(v.icon) : nothing}<span>${v.label}</span>
+        </button>`,
+    )}
+  </div>`;
+
+/**
+ * The row of a screen's views (the owner's "all options built": the chosen one first): a press goes to the same screen
+ * with ?view=<key> (the first: no ?view), so every view has its address, is shared as a link and comes back with Back.
+ * `then`: what the screen does besides (rarely needed: the new context redraws it).
+ */
+export const instViews = (
+  ctx: Pick<InstContext, 'go' | 'href' | 'params' | 'query' | 'screen'>,
+  label: string,
+  views: readonly InstViewItem[],
+  current: string,
+  o: { readonly screen?: string; readonly cls?: string; readonly then?: (key: string) => void } = {},
+): TemplateResult =>
+  instPick(
+    label,
+    views,
+    current,
+    key => {
+      const screen = o.screen ?? ctx.screen;
+      const q: Record<string, string> = {};
+      for (const [k, v] of Object.entries(ctx.query)) if (k !== 'view' && typeof v === 'string') q[k] = v;
+      if (key !== views[0]?.key) q['view'] = key;
+      if (screen) ctx.go(ctx.href(screen, ctx.params, q));
+      o.then?.(key);
+    },
+    o.cls ?? '',
+  );
+
+/** the event a screen sends to name a crumb by its item (the exam's title, not "Exam"): the door redraws the crumbs */
+export const INST_CRUMB_EVENT = 'inst-crumb';
+export interface InstCrumb {
+  /** the crumb's address (a screen above), or none: the screen open (the last crumb) */
+  readonly href?: string;
+  readonly label: string;
+}
+/**
+ * Names a crumb after its item (phase-4 review S3-18): `screen` with `params` is a screen above the one open (its crumb
+ * links there), or the open screen itself when `screen` is omitted.
+ */
+export function instCrumb(
+  from: HTMLElement,
+  ctx: Pick<InstContext, 'href'>,
+  label: string,
+  screen?: string,
+  params?: Readonly<Record<string, string>>,
+): void {
+  const detail: InstCrumb = screen ? { href: ctx.href(screen, params), label } : { label };
+  from.dispatchEvent(new CustomEvent<InstCrumb>(INST_CRUMB_EVENT, { detail, bubbles: true, composed: true }));
+}
+
+/** "Hidden" with a lock and ⓘ saying why: a group under the minimum, so nobody can be recognised (only when the server hid it) */
+export const hiddenCell = (t: (k: string, p?: Record<string, string | number>) => string, why: string): TemplateResult =>
+  html`<span class="ia-hidden p4-hidden">${icon('lock')}<span>${t('inst.reports.hidden')}</span>${instTip(k => t(k), why)}</span>`;
+
+/**
+ * A refusal in the words of its rule (params.rule, else params.reason): the first family of `prefixes` that has words for
+ * it, with `params` (the institution's words) and the refusal's own; else the kit's errorText.
+ */
+export function problemText(i18n: I18n, e: unknown, prefixes: readonly string[], params: Record<string, string | number> = {}): string {
+  const o = typeof e === 'object' && e !== null ? (e as { code?: unknown; params?: Record<string, unknown> }) : {};
+  const p = o.params ?? {};
+  const rule =
+    typeof p['rule'] === 'string' ? p['rule'] : typeof p['reason'] === 'string' && o.code !== 'auth.forbidden' ? p['reason'] : '';
+  if (rule) {
+    const own = Object.fromEntries(Object.entries(p).filter(([, v]) => typeof v === 'string' || typeof v === 'number')) as Record<
+      string,
+      string | number
+    >;
+    for (const pre of prefixes) if (i18n.has(pre + rule)) return i18n.t(pre + rule, { ...params, ...own, ...params });
+  }
+  return errorText(i18n, e);
+}

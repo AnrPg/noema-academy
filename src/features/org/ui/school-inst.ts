@@ -20,7 +20,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.tree.title',
     roles: MANAGERS,
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.tree', icon: 'list', order: 60 },
+    nav: { label: 'inst.school.nav.tree', icon: 'list', order: 80 },
   },
   {
     id: 'school.calendar',
@@ -30,7 +30,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.cal.title',
     roles: MANAGERS,
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.calendar', icon: 'today', order: 61 },
+    nav: { label: 'inst.school.nav.calendar', icon: 'today', order: 81 },
   },
   {
     id: 'school.brand',
@@ -40,7 +40,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.brand.title',
     roles: MANAGERS,
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.brand', icon: 'star', order: 62 },
+    nav: { label: 'inst.school.nav.brand', icon: 'star', order: 82 },
   },
   {
     id: 'school.rooms',
@@ -50,7 +50,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.rooms.title',
     roles: ['owner', 'admin', 'staff'],
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.rooms', icon: 'map', order: 63 },
+    nav: { label: 'inst.school.nav.rooms', icon: 'map', order: 83 },
   },
   {
     id: 'school.signin',
@@ -60,7 +60,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.sso.ui.title',
     roles: MANAGERS,
     kinds: KINDS,
-    nav: { label: 'inst.sso.ui.nav', icon: 'lock', order: 64 },
+    nav: { label: 'inst.sso.ui.nav', icon: 'lock', order: 84 },
   },
   {
     id: 'school.roster',

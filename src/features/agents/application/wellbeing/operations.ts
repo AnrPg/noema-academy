@@ -349,7 +349,8 @@ export function handleWellbeingOperations(bus: OperationBus, d: WellbeingDeps): 
           explanation: { key: 'inst.wellbeing.explain', not: 'inst.wellbeing.explain_not' },
           youMay: {
             review: a.status !== 'dismissed',
-            escalate: a.status !== 'dismissed',
+            // a counsellor is never offered to hand it to the counsellors (phase-4 review S3-05): the hint only, the route stays open
+            escalate: !counsel && a.status !== 'dismissed',
             contact: counsel && a.status !== 'new' && a.status !== 'dismissed',
           },
         },

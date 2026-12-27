@@ -42,41 +42,47 @@ interface Slot {
 }
 
 export class CourseAttendance extends CourseScreen {
-  #data = new InstLoad(this, async ctx => {
-    const t = ctx.tenant.id,
-      classId = this.classId;
-    const space = await ctx.ops.classGetSpace({ tenantId: t, classId });
-    const runs = space.space.teacher || ctx.can('owner', 'admin');
-    if (!runs) {
-      const mine = await ctx.ops.classGetAttendance({ tenantId: t, classId, learnerId: ctx.person });
-      return { title: space.space.title, runs, learners: [] as string[], zone: '', today: '', slots: [] as Slot[], day: mine };
-    }
-    const learners = space.members.filter(m => m.role === 'learner').map(m => m.personId);
-    await ctx.people.load(learners);
-    const dev = todayIn(undefined);
-    const tt = await ctx.ops
-      .classGetTimetable({ tenantId: t, classId, from: addDays(dev, -1), to: addDays(dev, 1) })
-      .catch(() => ({ timeZone: 'UTC', meetings: [] }));
-    const zone = tt.timeZone,
-      today = todayIn(zone);
-    const day = await ctx.ops.classGetAttendance({ tenantId: t, classId, ...span(today, today) });
-    const lessons = (day.lessons ?? []).filter(l => localParts(l.startsAt, zone).day === today);
-    const slots: Slot[] = tt.meetings
-      .filter(m => m.day === today)
-      .map(m => ({ at: m.from, label: `${m.starts}–${m.ends}${m.room ? ' · ' + m.room : ''}`, lessonId: null }));
-    for (const l of lessons) {
-      const s = slots.findIndex(x => Date.parse(x.at) === Date.parse(l.startsAt));
-      if (s >= 0) slots[s] = { ...(slots[s] as Slot), lessonId: l.id };
-      else slots.push({ at: l.startsAt, label: localParts(l.startsAt, zone).time, lessonId: l.id });
-    }
-    if (!slots.length) {
-      const now = Math.floor(Date.now() / 300_000) * 300_000;
-      slots.push({ at: new Date(now).toISOString(), label: localParts(new Date(now).toISOString(), zone).time, lessonId: null });
-    }
-    slots.sort((a, b) => a.at.localeCompare(b.at));
-    return { title: space.space.title, runs, learners, zone, today, slots, day };
-  });
-  #view = 'list';
+  #data = new InstLoad(
+    this,
+    async ctx => {
+      const t = ctx.tenant.id,
+        classId = this.classId;
+      const space = await ctx.ops.classGetSpace({ tenantId: t, classId });
+      const runs = space.space.teacher || ctx.can('owner', 'admin');
+      if (!runs) {
+        const mine = await ctx.ops.classGetAttendance({ tenantId: t, classId, learnerId: ctx.person });
+        return { title: space.space.title, runs, learners: [] as string[], zone: '', today: '', slots: [] as Slot[], day: mine };
+      }
+      const learners = space.members.filter(m => m.role === 'learner').map(m => m.personId);
+      await ctx.people.load(learners);
+      const dev = todayIn(undefined);
+      const tt = await ctx.ops
+        .classGetTimetable({ tenantId: t, classId, from: addDays(dev, -1), to: addDays(dev, 1) })
+        .catch(() => ({ timeZone: 'UTC', meetings: [] }));
+      const zone = tt.timeZone,
+        today = todayIn(zone);
+      const day = await ctx.ops.classGetAttendance({ tenantId: t, classId, ...span(today, today) });
+      const lessons = (day.lessons ?? []).filter(l => localParts(l.startsAt, zone).day === today);
+      const slots: Slot[] = tt.meetings
+        .filter(m => m.day === today)
+        .map(m => ({ at: m.from, label: `${m.starts}–${m.ends}${m.room ? ' · ' + m.room : ''}`, lessonId: null }));
+      for (const l of lessons) {
+        const s = slots.findIndex(x => Date.parse(x.at) === Date.parse(l.startsAt));
+        if (s >= 0) slots[s] = { ...(slots[s] as Slot), lessonId: l.id };
+        else slots.push({ at: l.startsAt, label: localParts(l.startsAt, zone).time, lessonId: l.id });
+      }
+      if (!slots.length) {
+        const now = Math.floor(Date.now() / 300_000) * 300_000;
+        slots.push({ at: new Date(now).toISOString(), label: localParts(new Date(now).toISOString(), zone).time, lessonId: null });
+      }
+      slots.sort((a, b) => a.at.localeCompare(b.at));
+      return { title: space.space.title, runs, learners, zone, today, slots, day };
+    },
+    { sameOnView: true },
+  );
+  get #view(): string {
+    return this.viewNow(['list', 'qr', 'summary']);
+  }
   #at = '';
   #sheet: Map<string, Mark> | null = null;
   #sheetFor = '';
@@ -453,10 +459,6 @@ export class CourseAttendance extends CourseScreen {
             ['summary', this.t('inst.course.att.view.summary')],
           ],
           this.#view,
-          id => {
-            this.#view = id;
-            this.requestUpdate();
-          },
         )}
         ${
           this.#view === 'qr'

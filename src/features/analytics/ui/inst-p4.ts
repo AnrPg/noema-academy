@@ -7,8 +7,7 @@
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
-import { icon } from '../../../ui/kit/icons.ts';
-import { instTip } from '../../../ui/screens/inst/kit.ts';
+import { hiddenCell, instPick, instViewOf } from '../../../ui/screens/inst/kit.ts';
 
 /** a view of a screen: its key (the address's ?view=) and its words */
 export interface P4View {
@@ -18,31 +17,13 @@ export interface P4View {
 
 /**
  * The views of a screen as a row of pressed / not pressed buttons (a group named by `label`); the first is the default.
- * `pick` gets the key of the one pressed.
+ * `pick` gets the key of the one pressed (it goes to ?view=). The shared kit's row (S3-23).
  */
 export const viewSwitch = (label: string, views: readonly P4View[], current: string, pick: (key: string) => void): TemplateResult =>
-  html`<div class="p4-views" role="group" aria-label=${label}>
-    ${views.map(
-      v =>
-        html`<button
-          type="button"
-          class="ia-btn p4-view"
-          data-view=${v.key}
-          aria-pressed=${v.key === current ? 'true' : 'false'}
-          @click=${() => {
-            pick(v.key);
-          }}
-        >
-          ${v.label}
-        </button>`,
-    )}
-  </div>`;
+  instPick(label, views, current, pick, 'p4-views');
 
 /** the view named by the address (?view=), else the first */
-export const viewOf = (query: Readonly<Record<string, string | undefined>>, views: readonly string[]): string => {
-  const v = query['view'];
-  return v && views.includes(v) ? v : (views[0] ?? '');
-};
+export const viewOf = instViewOf;
 
 /** the browser saves `content` as a file named `name` */
 export function download(doc: Document, name: string, mime: string, content: string): void {
@@ -72,9 +53,8 @@ export const shareBar = (label: string | TemplateResult, ratio: number | null, v
     }
   </div>`;
 
-/** "Hidden" with a lock and ⓘ saying why (a group under the minimum: nobody can be recognised) */
-export const hiddenCell = (t: (k: string, p?: Record<string, string | number>) => string, why: string): TemplateResult =>
-  html`<span class="p4-hidden">${icon('lock')}<span>${t('inst.reports.hidden')}</span>${instTip(k => t(k), why)}</span>`;
+/** "Hidden" with a lock and ⓘ saying why: the shared kit's */
+export { hiddenCell };
 
 /** a pill of a state: ok (pale green), warn (pale amber), or the accent */
 export const pill = (text: string, tone: 'ok' | 'warn' | 'acc' | 'plain' = 'acc', attrs = ''): TemplateResult =>
@@ -115,8 +95,9 @@ export const P4_CSS = css`
 .ia-p4 .p4-table{container-type:inline-size;min-width:0}
 .ia-p4 .p4-table table{inline-size:100%;border-collapse:collapse}
 .ia-p4 .p4-table th,.ia-p4 .p4-table td{padding:8px 6px;border-block-end:1px solid var(--ia-line);text-align:start;vertical-align:top}
-.ia-p4 .p4-table thead th{color:var(--ia-ink2);font-weight:500;font-size:.85rem;overflow-wrap:normal;word-break:normal;hyphens:auto}
+.ia-p4 .p4-table thead th{color:var(--ia-ink2);font-weight:500;font-size:.85rem;overflow-wrap:normal;word-break:normal;hyphens:manual}
 .ia-p4 .p4-table tr.p4-sub th{padding-inline-start:18px;font-weight:400}
+.ia-p4 .p4-table tbody th[scope='row']{overflow-wrap:normal;word-break:normal;hyphens:manual;min-inline-size:9rem}
 @container (max-width:560px){
 .ia-p4 .p4-table thead{display:none}
 .ia-p4 .p4-table tr{display:grid;gap:2px;margin-block-end:8px;padding:10px 12px;border:1px solid var(--ia-line);border-radius:12px}

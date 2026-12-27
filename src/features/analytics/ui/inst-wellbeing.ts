@@ -11,7 +11,7 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
+import { InstLoad, instMenu, instTip, type InstMenuItem } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { ReportsScreen } from './inst-base.ts';
 
@@ -30,6 +30,15 @@ async function load(ctx: InstContext): Promise<Alert[]> {
 export class ReportsWellbeing extends ReportsScreen {
   #data = new InstLoad(this, load);
   #target = new Map<string, string>();
+  /** the form open on a card (S3-09: the note box only on demand): a private note, or the counsellor's invitation */
+  #form = new Map<string, 'note' | 'contact'>();
+
+  #show(id: string, form: 'note' | 'contact' | null): void {
+    if (form) this.#form.set(id, form);
+    else this.#form.delete(id);
+    this.requestUpdate();
+    if (form) void this.updateComplete.then(() => this.querySelector<HTMLElement>(`#wb-n-${CSS.escape(id)}`)?.focus());
+  }
 
   async #act(a: Alert, what: 'acknowledge' | 'dismiss' | 'note' | 'escalate' | 'contact', card: HTMLElement): Promise<void> {
     const c = this.ctx;
@@ -43,6 +52,7 @@ export class ReportsWellbeing extends ReportsScreen {
       else await c.ops.agentsReviewWellbeingAlert({ ...base, decision: what });
     });
     if (ok) {
+      this.#form.delete(a.alert.id);
       c.toast(this.r('wb.done.' + what));
       await this.#data.reload();
     }
@@ -89,10 +99,140 @@ export class ReportsWellbeing extends ReportsScreen {
     </section>`;
   }
 
+  /**
+   * One primary action on the card (S3-09: the mockup's short review cards): Acknowledge a new alert, else — the
+   * counsellor — Invite to talk; Add a note, Hand to the counsellor (never offered to the counsellor: S3-05) and Dismiss
+   * in ⋮. The note box (and the counsellor's choice of whom to invite) opens only when asked for.
+   */
+  #actions(
+    a: Alert,
+    btn: (
+      what: 'acknowledge' | 'dismiss' | 'note' | 'escalate' | 'contact',
+      ico: Parameters<typeof icon>[0],
+      main?: boolean,
+    ) => TemplateResult,
+  ): TemplateResult {
+    const al = a.alert;
+    const may = a.youMay;
+    const form = this.#form.get(al.id);
+    const invite = may.contact && al.status !== 'new' && al.status !== 'contacted';
+    const menu: InstMenuItem[] = [
+      ...(may.review && form !== 'note'
+        ? [
+            {
+              label: this.t('inst.wellbeing.action.note'),
+              icon: 'edit' as const,
+              run: () => {
+                this.#show(al.id, 'note');
+              },
+            },
+          ]
+        : []),
+      ...(may.escalate && !may.contact && al.status !== 'escalated'
+        ? [
+            {
+              label: this.t('inst.wellbeing.action.escalate'),
+              icon: 'user' as const,
+              cls: 'wb-escalate',
+              run: () => void this.#act(a, 'escalate', this.#cardOf(al.id)),
+            },
+          ]
+        : []),
+      ...(may.review
+        ? [
+            {
+              label: this.t('inst.wellbeing.action.dismiss'),
+              icon: 'close' as const,
+              cls: 'wb-dismiss',
+              run: () => void this.#act(a, 'dismiss', this.#cardOf(al.id)),
+            },
+          ]
+        : []),
+    ];
+    const cancel = html`<button
+      type="button"
+      class="ia-btn"
+      data-act="cancel"
+      @click=${() => {
+        this.#show(al.id, null);
+      }}
+    >
+      ${this.r('cancel')}
+    </button>`;
+    return html`${
+        form
+          ? html`<div class="p4-field">
+                <label for=${'wb-n-' + al.id}>${this.r('wb.note')}</label
+                ><textarea
+                  id=${'wb-n-' + al.id}
+                  maxlength="2000"
+                  @input=${() => {
+                    this.changed();
+                  }}
+                ></textarea>
+              </div>
+              ${
+                form === 'contact'
+                  ? html`<div class="p4-field">
+                      <label for=${'wb-t-' + al.id}>${this.r('wb.inviteWho')}</label>
+                      <select
+                        id=${'wb-t-' + al.id}
+                        @change=${(e: Event) => {
+                          this.#target.set(al.id, (e.target as HTMLSelectElement).value);
+                        }}
+                      >
+                        ${TARGETS.map(k => html`<option value=${k} ?selected=${k === (this.#target.get(al.id) ?? 'learner')}>${this.t('inst.wellbeing.target.' + k)}</option>`)}
+                      </select>
+                    </div>`
+                  : nothing
+              }`
+          : nothing
+      }
+      ${this.failure(al.id)}
+      <div class="ia-actions">
+        ${
+          form === 'note'
+            ? html`${this.#confirm(a, 'note', 'wb.keepNote', 'check')} ${cancel}`
+            : form === 'contact'
+              ? html`${this.#confirm(a, 'contact', 'wb.sendInvite', 'chat')} ${cancel}`
+              : may.review && al.status === 'new'
+                ? btn('acknowledge', 'check', true)
+                : invite
+                  ? html`<button
+                      type="button"
+                      class="ia-btn rp-primary"
+                      data-act="contact"
+                      @click=${() => {
+                        this.#show(al.id, 'contact');
+                      }}
+                    >
+                      ${icon('chat')}<span>${this.t('inst.wellbeing.action.contact')}</span>
+                    </button>`
+                  : nothing
+        }
+        ${menu.length && !form ? instMenu(this.r('wb.more', { name: this.who(al.learnerId) }), menu, 'wb-more') : nothing}
+      </div>`;
+  }
+
+  #cardOf(id: string): HTMLElement {
+    return this.querySelector<HTMLElement>(`[data-alert="${CSS.escape(id)}"]`) ?? this;
+  }
+
+  #confirm(a: Alert, what: 'note' | 'contact', label: string, ico: Parameters<typeof icon>[0]): TemplateResult {
+    return html`<button
+      type="button"
+      class="ia-btn rp-primary"
+      data-act=${what}
+      ?disabled=${!!this.cmd.busy}
+      @click=${(e: Event) => void this.#act(a, what, (e.currentTarget as HTMLElement).closest('li') as HTMLElement)}
+    >
+      ${icon(ico)}<span>${this.r(label)}</span>
+    </button>`;
+  }
+
   #card(a: Alert, one: boolean): TemplateResult {
     const al = a.alert;
     const closed = al.status === 'dismissed';
-    const may = a.youMay;
     const btn = (
       what: 'acknowledge' | 'dismiss' | 'note' | 'escalate' | 'contact',
       ico: Parameters<typeof icon>[0],
@@ -121,42 +261,7 @@ export class ReportsWellbeing extends ReportsScreen {
       <span class="ia-row ia-muted"
         >${this.r('wb.noticed', { when: this.date(al.raisedAt) })}${instTip(k => this.t(k), html`${this.t(a.explanation.key)} ${this.t(a.explanation.not)}`)}</span
       >
-      ${
-        closed
-          ? nothing
-          : html`<div class="p4-field">
-                <label for=${'wb-n-' + al.id}>${this.r('wb.note')}</label
-                ><textarea
-                  id=${'wb-n-' + al.id}
-                  maxlength="2000"
-                  @input=${() => {
-                    this.changed();
-                  }}
-                ></textarea>
-              </div>
-              ${
-                may.contact && al.status !== 'new'
-                  ? html`<div class="p4-field">
-                      <label for=${'wb-t-' + al.id}>${this.r('wb.inviteWho')}</label>
-                      <select
-                        id=${'wb-t-' + al.id}
-                        @change=${(e: Event) => {
-                          this.#target.set(al.id, (e.target as HTMLSelectElement).value);
-                        }}
-                      >
-                        ${TARGETS.map(k => html`<option value=${k}>${this.t('inst.wellbeing.target.' + k)}</option>`)}
-                      </select>
-                    </div>`
-                  : nothing
-              }
-              ${this.failure(al.id)}
-              <div class="ia-actions">
-                ${may.review && al.status === 'new' ? btn('acknowledge', 'check', true) : nothing}
-                ${may.contact && al.status !== 'new' && al.status !== 'contacted' ? btn('contact', 'chat', true) : nothing}
-                ${may.escalate && al.status !== 'escalated' && !may.contact ? btn('escalate', 'user') : nothing}
-                ${may.review ? btn('note', 'edit') : nothing} ${may.review ? btn('dismiss', 'close') : nothing}
-              </div>`
-      }
+      ${closed ? nothing : this.#actions(a, btn)}
       ${
         one || a.history.length
           ? html`<details class="p4-fold" ?open=${one}>

@@ -1224,6 +1224,12 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learning.overview' } }] },
     insert: { any: [] },
   },
+  // the misconceptions that persist (phase-4 review S3-04, 065_programme_misconceptions.sql): read as the cells are
+  {
+    table: 'programme_misconceptions',
+    select: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learning.overview' } }] },
+    insert: { any: [] },
+  },
   // webhooks (P0-HOOK): the tenant's managers, in their own name; a subscription only stops (the secret is never read:
   // column grants in 011_webhooks.sql); deliveries are planned by the worker, replayed by a manager as new ones due now
   {

@@ -15,6 +15,7 @@
  * the bars once revealed; no names. Every device polls the one shared state with its version (class.get_live_board
  * `since`, `pollMs`): no socket per device.
  */
+import { backoff, Poller, retryAfterOf } from './poller.ts';
 import { html, nothing, svg, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import type {
@@ -48,56 +49,67 @@ export const appLink = (hash: string): string => location.origin + location.path
 class LiveScreen extends CourseScreen {
   protected board: Board | null = null;
   protected boardError: unknown = null;
-  #timer: ReturnType<typeof setTimeout> | null = null;
   #session = '';
+  #failures = 0;
+  /** one loop, paused while hidden, slower after failures (S3-07) */
+  #poller = new Poller(() => this.#turn(), {
+    set: (fn, ms) => setTimeout(fn, ms),
+    clear: h => {
+      clearTimeout(h as ReturnType<typeof setTimeout>);
+    },
+  });
+  #shown = (): void => {
+    this.#poller.visible(this.ownerDocument.visibilityState !== 'hidden');
+  };
 
   protected follow(sessionId: string): void {
     if (this.#session === sessionId) return;
     this.#session = sessionId;
     this.board = null;
-    void this.#poll();
+    this.#failures = 0;
+    this.#poller.start();
   }
 
-  /** still on the page (read again after an await) */
-  #alive(): boolean {
-    return this.isConnected;
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.ownerDocument.addEventListener('visibilitychange', this.#shown);
   }
 
-  async #poll(): Promise<void> {
+  /** one read of the board → the wait before the next (0: the lesson ended or the screen left) */
+  async #turn(): Promise<number> {
     const c = this.ctx,
       id = this.#session;
-    if (!c || !id || !this.isConnected) return;
-    let wait = 3000;
+    if (!c || !id || !this.isConnected) return 0;
     try {
       const b = await c.ops.classGetLiveBoard({
         tenantId: c.tenant.id,
         sessionId: id,
         ...(this.board ? { since: this.board.version } : {}),
       });
-      if (id !== this.#session) return;
+      if (id !== this.#session) return 0;
       if (!b.unchanged) this.board = b;
       this.boardError = null;
-      wait = b.pollMs ?? 3000;
-      if (b.status === 'ended') wait = 0;
+      this.#failures = 0;
       this.requestUpdate();
+      return b.status === 'ended' ? 0 : (b.pollMs ?? 3000);
     } catch (e) {
       this.boardError = e;
+      this.#failures++;
       this.requestUpdate();
+      return backoff(this.#failures, retryAfterOf(e));
     }
-    if (wait > 0 && this.#alive()) this.#timer = setTimeout(() => void this.#poll(), wait);
   }
 
-  /** a change made: the board read now (not at the next turn) */
+  /** a change made: the board read now (not at the next turn), never by a second loop */
   protected seen(b: Board | null): void {
     if (b && !b.unchanged) this.board = b;
-    if (this.#timer) clearTimeout(this.#timer);
-    void this.#poll();
+    this.#poller.now();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    if (this.#timer) clearTimeout(this.#timer);
-    this.#timer = null;
+    this.ownerDocument.removeEventListener('visibilitychange', this.#shown);
+    this.#poller.stop();
     this.#session = '';
   }
 
@@ -125,17 +137,25 @@ class LiveScreen extends CourseScreen {
 }
 
 export class CourseLive extends LiveScreen {
-  #data = new InstLoad(this, async ctx => {
-    const q = { tenantId: ctx.tenant.id, classId: this.classId };
-    const [space, info] = await Promise.all([ctx.ops.classGetSpace(q), ctx.ops.classGetJoinInfo(q)]);
-    const runs = space.space.teacher || ctx.can('owner', 'admin');
-    const links: ClassListVideoLinksOutput['links'] = runs ? (await ctx.ops.classListVideoLinks(q).catch(() => ({ links: [] }))).links : [];
-    const learners = space.members.filter(m => m.role === 'learner').map(m => m.personId);
-    if (runs) await ctx.people.load(learners);
-    if (info.live && info.sessionId && (runs || info.joined)) this.follow(info.sessionId);
-    return { space: space.space, info, runs, links, learners };
-  });
-  #view = 'bars';
+  #data = new InstLoad(
+    this,
+    async ctx => {
+      const q = { tenantId: ctx.tenant.id, classId: this.classId };
+      const [space, info] = await Promise.all([ctx.ops.classGetSpace(q), ctx.ops.classGetJoinInfo(q)]);
+      const runs = space.space.teacher || ctx.can('owner', 'admin');
+      const links: ClassListVideoLinksOutput['links'] = runs
+        ? (await ctx.ops.classListVideoLinks(q).catch(() => ({ links: [] }))).links
+        : [];
+      const learners = space.members.filter(m => m.role === 'learner').map(m => m.personId);
+      if (runs) await ctx.people.load(learners);
+      if (info.live && info.sessionId && (runs || info.joined)) this.follow(info.sessionId);
+      return { space: space.space, info, runs, links, learners };
+    },
+    { sameOnView: true },
+  );
+  get #view(): string {
+    return this.viewNow(['bars', 'grid']);
+  }
   #kind: 'choice' | 'number' | 'text' = 'choice';
   #asking = false;
 
@@ -298,10 +318,6 @@ export class CourseLive extends LiveScreen {
           ['grid', this.t('inst.course.live.view.grid')],
         ],
         this.#view,
-        id => {
-          this.#view = id;
-          this.requestUpdate();
-        },
       )}
       ${
         q

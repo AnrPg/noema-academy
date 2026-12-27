@@ -24,6 +24,8 @@ import {
   type CoverageRow,
   type GapKind,
   type HiddenReason,
+  MISCONCEPTIONS_PER_UNIT,
+  type MisconceptionRow,
   type ProgrammeEvidence,
   type ProgrammeSources,
   type ProgrammeState,
@@ -505,6 +507,172 @@ export function programmeResults(
     }
   });
   return { cells, shown: shownN, hidden: hiddenN };
+}
+
+/* ── misconceptions that persist (phase-4 review S3-04: the owner's B of "School-wide learning") ─────────────────────── */
+
+/**
+ * The misconceptions of every unit above the classes, from the person-approved diagnoses of the window (LX-EXAM: the codes
+ * a staff member tagged the distractors chosen with). Per unit and code: the classes where it was seen of the unit's
+ * classes with a diagnosis, the learners who showed it at some exam (`seen`) and those whose latest diagnosis still
+ * shows it (`still`, after the teaching in between), over the unit's diagnosed learners (`counted`). Held back as the
+ * result cells are (suppress): fewer than K learners seen, only one teacher's classes, or a difference with another
+ * unit's row; a unit with fewer than K diagnosed learners shows none. The most widely seen first, at most `perUnit`.
+ */
+export function programmeMisconceptions(
+  s: ProgrammeSources,
+  ev: ProgrammeEvidence,
+  w: ProgrammeWindow,
+  perUnit: number = MISCONCEPTIONS_PER_UNIT,
+): MisconceptionRow[] {
+  const tree = treeOf(s);
+  const teachersOf = new Map<string, Set<string>>();
+  for (const t of s.teachers) {
+    const xs = teachersOf.get(t.classId) ?? new Set<string>();
+    xs.add(t.personId);
+    teachersOf.set(t.classId, xs);
+  }
+  const last = w.ends[w.ends.length - 1] ?? w.start;
+  const ds = ev.diagnoses.filter(d => d.at >= w.start && d.at < last).sort((a, b) => a.at - b.at);
+  /** unit → learner → their diagnoses there (oldest first) */
+  const byUnit = new Map<string, Map<string, ProgrammeEvidence['diagnoses'][number][]>>();
+  for (const d of ds)
+    for (const u of tree.unitsOfClass.get(d.classId) ?? []) {
+      const byL = byUnit.get(u) ?? new Map<string, ProgrammeEvidence['diagnoses'][number][]>();
+      byUnit.set(u, byL);
+      byL.set(d.learnerId, [...(byL.get(d.learnerId) ?? []), d]);
+    }
+  interface Tally {
+    readonly unitId: string;
+    readonly code: string;
+    readonly learners: Map<string, Set<string>>;
+    still: number;
+    readonly classes: Set<string>;
+    readonly ofClasses: number;
+    readonly counted: number;
+  }
+  const tallies: Tally[] = [];
+  for (const u of tree.groups) {
+    const byL = byUnit.get(u);
+    if (!byL || byL.size < K) continue;
+    const ofClasses = new Set<string>();
+    const byCode = new Map<string, Tally>();
+    for (const [learner, mine] of byL) {
+      for (const d of mine) ofClasses.add(d.classId);
+      const latest = mine[mine.length - 1];
+      for (const d of mine)
+        for (const code of d.misconceptions) {
+          let t = byCode.get(code);
+          if (!t)
+            byCode.set(code, (t = { unitId: u, code, learners: new Map(), still: 0, classes: new Set(), ofClasses: 0, counted: byL.size }));
+          const cs = t.learners.get(learner) ?? new Set<string>();
+          cs.add(d.classId);
+          t.learners.set(learner, cs);
+          t.classes.add(d.classId);
+        }
+      for (const code of new Set(latest?.misconceptions ?? [])) {
+        const t = byCode.get(code);
+        if (t) t.still++;
+      }
+    }
+    for (const t of byCode.values()) tallies.push({ ...t, ofClasses: ofClasses.size });
+  }
+  const rows: MisconceptionRow[] = [];
+  for (const code of [...new Set(tallies.map(t => t.code))].sort()) {
+    const group = tallies.filter(t => t.code === code);
+    const fs: FinalCell[] = group.map(t => ({ unitId: t.unitId, outcomeId: code, learners: t.learners, hidden: null }));
+    suppress(fs, tree.above, teachersOf);
+    group.forEach((t, i) => {
+      const hidden = fs[i]?.hidden ?? null;
+      rows.push({
+        tenantId: s.tenantId,
+        unitId: t.unitId,
+        code,
+        classes: hidden === null ? t.classes.size : 0,
+        ofClasses: hidden === null ? t.ofClasses : 0,
+        counted: hidden === null ? t.counted : 0,
+        seen: hidden === null ? t.learners.size : 0,
+        still: hidden === null ? t.still : 0,
+        hidden,
+      });
+    });
+  }
+  const out: MisconceptionRow[] = [];
+  for (const u of tree.groups) {
+    const mine = rows
+      .filter(r => r.unitId === u)
+      .sort((a, b) => b.classes - a.classes || b.still - a.still || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+    out.push(...mine.slice(0, perUnit));
+  }
+  return out;
+}
+
+/* ── the policies in force over the window (phase-4 review S3-04: the owner's C, "Policies that worked") ────────────── */
+
+/** a pedagogy policy as the runtime published it (ADR 064): its id (name@version) and when it came into force */
+export interface PolicyInForce {
+  readonly id: string;
+  readonly publishedAt: number;
+}
+
+/** a policy's stretch of the window and the unit's mastery at its first and its last week (basis points; null: held back) */
+export interface PolicyStretch {
+  /** the policy's id, or 'catalogue-defaults' before the first published one */
+  readonly policy: string;
+  readonly fromWeek: number;
+  readonly toWeek: number;
+  readonly startBp: number | null;
+  readonly endBp: number | null;
+  readonly hidden: HiddenReason | null;
+}
+
+/**
+ * Which policy was in force each week of the window (the last published before the week's end; ADR 064 "Where a published
+ * policy applies") and, per stretch of weeks, the share mastered of the unit's fixed cohort (its '' cells: every outcome
+ * together) at the stretch's first and last week. A change over the weeks a policy was in force, not a cause: the screen
+ * says so. A held-back cell holds the stretch back with its reason. Stretches in the order of the weeks.
+ */
+export function policyStretches(
+  policies: readonly PolicyInForce[],
+  weekEnds: readonly number[],
+  cells: readonly ResultCell[],
+): PolicyStretch[] {
+  const sorted = [...policies].sort((a, b) => a.publishedAt - b.publishedAt);
+  const inForce = (end: number): string => {
+    let id = 'catalogue-defaults';
+    for (const p of sorted) if (p.publishedAt < end) id = p.id;
+    return id;
+  };
+  const byWeek = new Map(cells.filter(c => c.outcomeId === '').map(c => [c.week, c]));
+  const out: PolicyStretch[] = [];
+  let cur: { policy: string; from: number; to: number } | null = null;
+  const close = (): void => {
+    if (!cur) return;
+    const a = byWeek.get(cur.from),
+      b = byWeek.get(cur.to);
+    const held = [a, b].find(c => c && c.hidden !== null)?.hidden ?? null;
+    const share = (c: ResultCell | undefined): number | null =>
+      c && c.hidden === null && c.counted > 0 ? bp(c.mastered, c.counted) : null;
+    out.push({
+      policy: cur.policy,
+      fromWeek: cur.from,
+      toWeek: cur.to,
+      startBp: held ? null : share(a),
+      endBp: held ? null : share(b),
+      hidden: held,
+    });
+  };
+  weekEnds.forEach((end, i) => {
+    const week = i + 1;
+    const p = inForce(end);
+    if (cur && cur.policy === p) cur.to = week;
+    else {
+      close();
+      cur = { policy: p, from: week, to: week };
+    }
+  });
+  close();
+  return out;
 }
 
 /** Rows over the limit: the trend of single outcomes goes first (their last week stays), then single outcomes' cells. */

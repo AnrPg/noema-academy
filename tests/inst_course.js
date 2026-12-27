@@ -14,7 +14,8 @@
      4 · the words of the screens in en, el, ru, de, fr: no key, nothing left in English.
    Usage: node tests/inst_course.js [prepared-repo-dir]   SHOTS=<dir>: a phone and a computer screenshot of each screen's
    default view (device scale 1) */
-const path = require('path'), fs = require('fs');
+const path = require('path'),
+  fs = require('fs');
 const { pathToFileURL } = require('url');
 const { chromium } = require(process.env.PW || 'playwright');
 const { AxeBuilder } = require('@axe-core/playwright');
@@ -22,13 +23,22 @@ const { appUrl } = require('./serve');
 const H0 = require('./inst_harness');
 const { wait } = H0;
 /** a page as this person; once more when the app is slow to boot on a busy machine */
-const openInst = (ctx, url, o) => H0.openInst(ctx, url, o).catch(e => { console.log('     (booting again: ' + e.message.split('\n')[0] + ')'); return H0.openInst(ctx, url, o); });
+const openInst = (ctx, url, o) =>
+  H0.openInst(ctx, url, o).catch(e => {
+    console.log('     (booting again: ' + e.message.split('\n')[0] + ')');
+    return H0.openInst(ctx, url, o);
+  });
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const SHOTS = process.env.SHOTS || '';
-let fails = 0, n = 0;
-const ok = (c, m) => { n++; console.log((c ? '  ✅ ' : '  ❌ ') + m); if (!c) fails++; };
+let fails = 0,
+  n = 0;
+const ok = (c, m) => {
+  n++;
+  console.log((c ? '  ✅ ' : '  ❌ ') + m);
+  if (!c) fails++;
+};
 const SIZES = { narrow: { width: 320, height: 720 }, phone: { width: 390, height: 844 }, computer: { width: 1280, height: 800 } };
 
 /** the serious and critical violations axe finds in the page's main (WCAG 2.2 AA) */
@@ -37,16 +47,37 @@ async function axe(page) {
   const res = await new AxeBuilder({ page }).include('main').withTags(TAGS).analyze();
   return res.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''));
 }
-const noSideways = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+// phase-4 review S3-10: the page and every control of the screen fit, and the open section is lit (tests/inst_harness.js fits)
+const noSideways = page => require('./inst_harness').fits(page);
 const go = async (page, hash, sel) => {
-  await page.evaluate(h => { location.hash = h; }, hash);
-  return page.waitForSelector(sel, { timeout: 40000 }).then(() => true, () => false);
+  await page.evaluate(h => {
+    location.hash = h;
+  }, hash);
+  return page.waitForSelector(sel, { timeout: 40000 }).then(
+    () => true,
+    () => false,
+  );
 };
-const seen = (page, sel, timeout = 15000) => page.waitForSelector(sel, { timeout }).then(() => true, () => false);
-const until = (page, fn, arg, timeout = 15000) => page.waitForFunction(fn, arg, { timeout }).then(() => true, () => false);
+const seen = (page, sel, timeout = 15000) =>
+  page.waitForSelector(sel, { timeout }).then(
+    () => true,
+    () => false,
+  );
+const until = (page, fn, arg, timeout = 15000) =>
+  page.waitForFunction(fn, arg, { timeout }).then(
+    () => true,
+    () => false,
+  );
 const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(/\s+/g, ' ')).catch(() => '');
 const has = (page, sel, re) => until(page, ([s, r]) => new RegExp(r).test(document.querySelector(s)?.textContent || ''), [sel, re.source]);
-const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true, e => { console.log('     ' + e.message.split('\n')[0]); return false; });
+const press = (page, sel) =>
+  page.click(sel, { timeout: 10000 }).then(
+    () => true,
+    e => {
+      console.log('     ' + e.message.split('\n')[0]);
+      return false;
+    },
+  );
 
 (async () => {
   const url = await appUrl(ROOT);
@@ -54,7 +85,9 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
   const S = await import(pathToFileURL(path.join(SRC, 'composition/inst-course-seed.ts')).href);
   const fake = F.fakeInstitutions();
   const demo = await S.seedCourseDemo(fake);
-  const P = demo.people, C = demo.classId, L0 = P.learners[0];
+  const P = demo.people,
+    C = demo.classId,
+    L0 = P.learners[0];
   const browser = await chromium.launch();
   // the device's clock at the server's (the fake's day, Monday 1 February 2027): the screens start from the device's today
   const ctxOf = async size => {
@@ -79,27 +112,50 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
   {
     const ctx = await ctxOf('phone');
     const owner = await openInst(ctx, url, { fake, person: P.owner });
-    ok(await go(owner, H.library, `${T('library')} [data-item="${demo.items.waiting}"]`), 'library: the course waiting for approval is listed');
+    ok(
+      await go(owner, H.library, `${T('library')} [data-item="${demo.items.waiting}"]`),
+      'library: the course waiting for approval is listed',
+    );
     ok(await press(owner, `${T('library')} [data-item="${demo.items.waiting}"] button:has-text("Approve")`), 'library: Approve');
     ok(await seen(owner, `${T('library')} [data-item="${demo.items.waiting}"][data-status="approved"]`), 'library: approved');
     ok(await press(owner, `${T('library')} [data-item="${demo.items.waiting}"] button:has-text("Publish")`), 'library: Publish');
     ok(await seen(owner, `${T('library')} [data-item="${demo.items.waiting}"][data-status="published"]`), 'library: published');
     await owner.click(`${T('library')} [data-filter="published"]`);
-    ok(await until(owner, t => document.querySelectorAll(`${t} [data-item]`).length === 2 && document.querySelectorAll(`${t} [data-status="published"]`).length === 2, T('library')), 'library: the Published filter shows the two published (another teacher’s draft is never there)');
+    ok(
+      await until(
+        owner,
+        t =>
+          document.querySelectorAll(`${t} [data-item]`).length === 2 &&
+          document.querySelectorAll(`${t} [data-status="published"]`).length === 2,
+        T('library'),
+      ),
+      'library: the Published filter shows the two published (another teacher’s draft is never there)',
+    );
     await owner.close();
 
     const teacher = await openInst(ctx, url, { fake, person: P.teacher });
     // copy Maths B into Physics for the autumn, without its plans
     ok(await go(teacher, H.copy, `${T('copy')} input[name="part"]`), 'copy: the checklist');
+    // phase-4 review S3-10: a keyboard path in the area (Tab reaches the screen; Enter opens its ⋮ or tip; Escape gives the focus back)
+    {
+      const kb = await require('./inst_harness').keyboardHere(teacher);
+      ok(!kb.length, 'copy: by keyboard, Tab, Enter, Escape' + (kb.length ? ' — ' + kb.join('; ') : ''));
+    }
     await teacher.selectOption(`${T('copy')} select[name="toClassId"]`, demo.physicsId);
-    await until(teacher, ([t, id]) => [...document.querySelectorAll(`${t} select[name="toTermId"] option`)].some(o => o.value === id), [T('copy'), demo.terms.autumn]);
+    await until(teacher, ([t, id]) => [...document.querySelectorAll(`${t} select[name="toTermId"] option`)].some(o => o.value === id), [
+      T('copy'),
+      demo.terms.autumn,
+    ]);
     await teacher.selectOption(`${T('copy')} select[name="toTermId"]`, demo.terms.autumn);
     await teacher.uncheck(`${T('copy')} input[name="part"][value="plans"]`);
     ok(await has(teacher, T('copy'), /Autumn 2027/), 'copy: the dates line names the new term');
     ok(await press(teacher, `${T('copy')} button[type="submit"]`), 'copy: Copy');
     ok(await seen(teacher, `${T('copy')} a[href*="${demo.physicsId}"]`), 'copy: done, with a link to Physics');
     const space = (await fake.client(P.teacher).classGetSpace({ tenantId: demo.school.id, classId: demo.physicsId })).roadmaps ?? [];
-    ok(space.some(r => r.roadmapId === 'cfractions01'), 'copy: Physics follows the Roadmap Fractions now');
+    ok(
+      space.some(r => r.roadmapId === 'cfractions01'),
+      'copy: Physics follows the Roadmap Fractions now',
+    );
 
     // the syllabus: move the second step
     ok(await go(teacher, H.syllabus, `${T('syllabus')} [data-step="s-step-2"] button`), 'syllabus: the dated list with ✎');
@@ -107,7 +163,11 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
     ok(await seen(teacher, `${T('syllabus')} noema-dialog input[name="on"]`), 'syllabus: the edit overlay');
     await teacher.fill(`${T('syllabus')} noema-dialog input[name="on"]`, '2027-02-10');
     await teacher.click(`${T('syllabus')} noema-dialog button[type="submit"]`);
-    ok(await until(teacher, async () => true) && await until(teacher, t => /10/.test(document.querySelector(`${t} [data-step="s-step-2"] b`)?.textContent || ''), T('syllabus')), 'syllabus: the step moved to the 10th');
+    ok(
+      (await until(teacher, async () => true)) &&
+        (await until(teacher, t => /10/.test(document.querySelector(`${t} [data-step="s-step-2"] b`)?.textContent || ''), T('syllabus'))),
+      'syllabus: the step moved to the 10th',
+    );
     const syl = await fake.client(P.teacher).planGetSyllabus({ tenantId: demo.school.id, classId: C });
     ok(syl.syllabi[0]?.steps.find(s => s.stepId === 's-step-2')?.on === '2027-02-10', 'syllabus: saved on the server');
 
@@ -124,7 +184,14 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
     ok(await press(teacher, `${T('groups')} button:has-text("Propose")`), 'groups: Propose');
     ok(await seen(teacher, `${T('groups')} [data-proposed]`), 'groups: proposed groups, each with its reason');
     ok(await press(teacher, `${T('groups')} button:has-text("Use these")`), 'groups: Use these');
-    ok(await until(teacher, t => document.querySelectorAll(`${t} [data-group]`).length >= 2 && !/Table 2/.test(document.querySelector(t)?.textContent || ''), T('groups')), 'groups: the proposed groups replace the ones before');
+    ok(
+      await until(
+        teacher,
+        t => document.querySelectorAll(`${t} [data-group]`).length >= 2 && !/Table 2/.test(document.querySelector(t)?.textContent || ''),
+        T('groups'),
+      ),
+      'groups: the proposed groups replace the ones before',
+    );
 
     // the calendar link
     ok(await go(teacher, H.timetable, `${T('timetable')} .co-week`), 'timetable: the week grid');
@@ -168,8 +235,14 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
     await teacher.click(`${T('attendance')} [data-learner="${P.learners[4]}"] [data-set="late"]`);
     ok(await press(teacher, `${T('attendance')} button:has-text("Save attendance")`), 'attendance: Save');
     await wait(800);
-    const day = await fake.client(P.teacher).classGetAttendance({ tenantId: demo.school.id, classId: C, from: '2027-01-31T12:00:00Z', to: '2027-02-01T23:00:00Z' });
-    ok(day.marks.some(m => m.learnerId === P.learners[5] && m.mark === 'absent') && day.marks.some(m => m.learnerId === P.learners[4] && m.mark === 'late'), 'attendance: saved on the server');
+    const day = await fake
+      .client(P.teacher)
+      .classGetAttendance({ tenantId: demo.school.id, classId: C, from: '2027-01-31T12:00:00Z', to: '2027-02-01T23:00:00Z' });
+    ok(
+      day.marks.some(m => m.learnerId === P.learners[5] && m.mark === 'absent') &&
+        day.marks.some(m => m.learnerId === P.learners[4] && m.mark === 'late'),
+      'attendance: saved on the server',
+    );
     await teacher.click(`${T('attendance')} [data-view="qr"]`);
     ok(await press(teacher, `${T('attendance')} button:has-text("Show the QR")`), 'attendance: Show the QR');
     ok(await seen(teacher, `${T('attendance')} .co-qr .co-qr-img`), 'attendance: the check-in QR and its code');
@@ -180,13 +253,23 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
     ok(/^[a-z0-9]{8}$/i.test(checkIn.code), 'attendance: an eight-character code');
     const kctx = await ctxOf('phone');
     const k = await openInst(kctx, url, { fake, person: P.learners[3] });
-    const lessonId = (await fake.client(P.teacher).classGetAttendance({ tenantId: demo.school.id, classId: C, from: '2027-01-31T12:00:00Z', to: '2027-02-01T23:00:00Z' })).lessons?.find(l => l.checkInUntil)?.id;
-    ok(await go(k, `#/inst/class/${C}/checkin?lesson=${lessonId ?? ''}&code=${checkIn.code}`, `${T('checkin')} form`), 'check-in: the learner’s page, the code filled in');
+    const lessonId = (
+      await fake
+        .client(P.teacher)
+        .classGetAttendance({ tenantId: demo.school.id, classId: C, from: '2027-01-31T12:00:00Z', to: '2027-02-01T23:00:00Z' })
+    ).lessons?.find(l => l.checkInUntil)?.id;
+    ok(
+      await go(k, `#/inst/class/${C}/checkin?lesson=${lessonId ?? ''}&code=${checkIn.code}`, `${T('checkin')} form`),
+      'check-in: the learner’s page, the code filled in',
+    );
     await k.click(`${T('checkin')} button[type="submit"]`);
     ok(await has(k, T('checkin'), /Checked in/), 'check-in: done');
     await k.close();
     await kctx.close();
-    ok(await until(teacher, t => !/\b4 of 6\b|\b0 of 6\b/.test(document.querySelector(t)?.textContent || '') , T('attendance')), 'attendance: the count of checked in moves');
+    ok(
+      await until(teacher, t => !/\b4 of 6\b|\b0 of 6\b/.test(document.querySelector(t)?.textContent || ''), T('attendance')),
+      'attendance: the count of checked in moves',
+    );
     await teacher.click(`${T('attendance')} [data-view="summary"]`);
     ok(await seen(teacher, `${T('attendance')} .co-table`), 'attendance: the week’s summary');
     ok(await press(teacher, `${T('attendance')} button:has-text("Record an excuse")`), 'attendance: Record an excuse');
@@ -194,7 +277,10 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
     await teacher.click(`${T('attendance')} noema-dialog button[type="submit"]`);
     await wait(800);
     const mine = await fake.client(P.teacher).classGetAttendance({ tenantId: demo.school.id, classId: C, learnerId: P.learners[5] });
-    ok(mine.marks.some(m => m.status === 'excused'), 'attendance: the absence is excused');
+    ok(
+      mine.marks.some(m => m.status === 'excused'),
+      'attendance: the absence is excused',
+    );
     ok(await has(teacher, T('attendance'), /Excused/), 'attendance: the week shows it excused');
     await teacher.close();
 
@@ -211,30 +297,95 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
     { what: 'library', who: P.owner, hash: H.library, sel: `${T('library')} [data-item]`, shot: 'library' },
     { what: 'copy to a new term', who: P.teacher, hash: H.copy, sel: `${T('copy')} input[name="part"]`, shot: 'copy' },
     { what: 'syllabus', who: P.teacher, hash: H.syllabus, sel: `${T('syllabus')} [data-step]`, shot: 'syllabus' },
-    { what: 'syllabus, edit overlay', who: P.teacher, hash: H.syllabus, sel: `${T('syllabus')} [data-step]`, then: async p => { await p.click(`${T('syllabus')} [data-step] button`); return seen(p, `${T('syllabus')} noema-dialog input[name="on"]`); } },
+    {
+      what: 'syllabus, edit overlay',
+      who: P.teacher,
+      hash: H.syllabus,
+      sel: `${T('syllabus')} [data-step]`,
+      then: async p => {
+        await p.click(`${T('syllabus')} [data-step] button`);
+        return seen(p, `${T('syllabus')} noema-dialog input[name="on"]`);
+      },
+    },
     { what: 'syllabus, learner', who: L0, hash: H.syllabus, sel: `${T('syllabus')} [data-step]` },
     { what: 'timetable, classes (admin)', who: P.owner, hash: H.timetable, sel: `${T('timetable')} .co-table`, shot: 'timetable' },
     { what: 'timetable, week', who: P.teacher, hash: H.timetable, sel: `${T('timetable')} .co-week`, shot: 'timetable-week' },
-    { what: 'timetable, day', who: P.teacher, hash: H.timetable, sel: `${T('timetable')} .co-week`, then: async p => { await p.click(`${T('timetable')} [data-view="day"]`); return seen(p, `${T('timetable')} section[data-view="day"] .co-ev`); } },
+    {
+      what: 'timetable, day',
+      who: P.teacher,
+      hash: H.timetable,
+      sel: `${T('timetable')} .co-week`,
+      then: async p => {
+        await p.click(`${T('timetable')} [data-view="day"]`);
+        return seen(p, `${T('timetable')} section[data-view="day"] .co-ev`);
+      },
+    },
     { what: 'timetable, learner', who: L0, hash: H.timetable, sel: `${T('timetable')} .co-week` },
     { what: 'calendar link, guardian', who: P.guardian, hash: H.timetable, sel: `${T('timetable')} .co-feed` },
     { what: 'groups', who: P.teacher, hash: H.groups, sel: `${T('groups')} [data-group]`, shot: 'groups' },
-    { what: 'groups, overlay', who: P.teacher, hash: H.groups, sel: `${T('groups')} [data-group]`, then: async p => { await p.click(`${T('groups')} [data-group] button`); return seen(p, `${T('groups')} noema-dialog .co-cols`); } },
-    { what: 'groups, make them for me', who: P.teacher, hash: H.groups, sel: `${T('groups')} [data-group]`, then: async p => { await p.click(`${T('groups')} [role="tab"]:nth-child(2)`); await p.click(`${T('groups')} button:has-text("Propose")`); return seen(p, `${T('groups')} [data-proposed]`); } },
+    {
+      what: 'groups, overlay',
+      who: P.teacher,
+      hash: H.groups,
+      sel: `${T('groups')} [data-group]`,
+      then: async p => {
+        await p.click(`${T('groups')} [data-group] button`);
+        return seen(p, `${T('groups')} noema-dialog .co-cols`);
+      },
+    },
+    {
+      what: 'groups, make them for me',
+      who: P.teacher,
+      hash: H.groups,
+      sel: `${T('groups')} [data-group]`,
+      then: async p => {
+        await p.click(`${T('groups')} [role="tab"]:nth-child(2)`);
+        await p.click(`${T('groups')} button:has-text("Propose")`);
+        return seen(p, `${T('groups')} [data-proposed]`);
+      },
+    },
     { what: 'live, teacher', who: P.teacher, hash: H.live, sel: `${T('live')} .ic-code`, shot: 'live-teacher' },
-    { what: 'live, teacher, grid', who: P.teacher, hash: H.live, sel: `${T('live')} .ic-code`, then: async p => { await p.click(`${T('live')} [data-view="grid"]`); return seen(p, `${T('live')} .co-tiles`); } },
+    {
+      what: 'live, teacher, grid',
+      who: P.teacher,
+      hash: H.live,
+      sel: `${T('live')} .ic-code`,
+      then: async p => {
+        await p.click(`${T('live')} [data-view="grid"]`);
+        return seen(p, `${T('live')} .co-tiles`);
+      },
+    },
     { what: 'live, learner', who: P.learners[1], hash: H.live, sel: `${T('live')} button:has-text("Join")`, shot: 'live-learner' },
     { what: 'live, board', who: P.teacher, hash: H.board, sel: `${T('board')} .co-qr .co-qr-img`, shot: 'live-board' },
     { what: 'attendance, roll call', who: P.teacher, hash: H.attendance, sel: `${T('attendance')} [data-learner]`, shot: 'attendance' },
-    { what: 'attendance, QR', who: P.teacher, hash: H.attendance, sel: `${T('attendance')} [data-learner]`, then: async p => { await p.click(`${T('attendance')} [data-view="qr"]`); return seen(p, `${T('attendance')} .co-qr, ${T('attendance')} button:has-text("Show the QR")`); } },
-    { what: 'attendance, week', who: P.teacher, hash: H.attendance, sel: `${T('attendance')} [data-learner]`, then: async p => { await p.click(`${T('attendance')} [data-view="summary"]`); return seen(p, `${T('attendance')} .co-table`); } },
+    {
+      what: 'attendance, QR',
+      who: P.teacher,
+      hash: H.attendance,
+      sel: `${T('attendance')} [data-learner]`,
+      then: async p => {
+        await p.click(`${T('attendance')} [data-view="qr"]`);
+        return seen(p, `${T('attendance')} .co-qr, ${T('attendance')} button:has-text("Show the QR")`);
+      },
+    },
+    {
+      what: 'attendance, week',
+      who: P.teacher,
+      hash: H.attendance,
+      sel: `${T('attendance')} [data-learner]`,
+      then: async p => {
+        await p.click(`${T('attendance')} [data-view="summary"]`);
+        return seen(p, `${T('attendance')} .co-table`);
+      },
+    },
     { what: 'attendance, learner', who: L0, hash: H.attendance, sel: `${T('attendance')} h1`, shot: 'attendance-learner' },
     { what: 'check-in', who: L0, hash: `#/inst/class/${C}/checkin?lesson=x&code=abcd2345`, sel: `${T('checkin')} form`, shot: 'checkin' },
   ];
   for (const size of ['narrow', 'phone', 'computer']) {
     const ctx = await ctxOf(size);
     // one page at a time (a browser of many pages runs out of memory on a small machine)
-    let current = null, page = null;
+    let current = null,
+      page = null;
     const pageOf = async who => {
       if (current !== who) {
         if (page) await page.close();
@@ -246,20 +397,25 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
     const look = async v => {
       await pageOf(v.who);
       const what = `${v.what} @${SIZES[size].width}`;
-      let drawn = await go(page, '#/inst', 'noema-inst-area') && await go(page, v.hash, v.sel);
+      let drawn = (await go(page, '#/inst', 'noema-inst-area')) && (await go(page, v.hash, v.sel));
       if (drawn && v.then) drawn = await v.then(page);
       const fits = await noSideways(page);
       const bad = size !== 'phone' ? await axe(page) : [];
       ok(drawn, `${what}: drawn`);
       ok(fits, `${what}: nothing scrolls sideways`);
       if (size !== 'phone') {
-        for (const x of bad) console.log(`     ${x.id} (${x.impact}): ${x.nodes.slice(0, 3).map(y => y.target.join(' ')).join(' | ')} — ${x.help}`);
+        for (const x of bad)
+          console.log(
+            `     ${x.id} (${x.impact}): ${x.nodes
+              .slice(0, 3)
+              .map(y => y.target.join(' '))
+              .join(' | ')} — ${x.help}`,
+          );
         ok(!bad.length, `${what}: axe finds no serious or critical violation`);
       }
       if (SHOTS && v.shot && size !== 'narrow') {
         fs.mkdirSync(SHOTS, { recursive: true });
-        await wait(300);
-        await page.screenshot({ path: path.join(SHOTS, `${v.shot}-${size}.png`), fullPage: true });
+        await require('./inst_harness').shot(page, path.join(SHOTS, `${v.shot}-${size}.png`));
       }
       if (v.then) await page.keyboard.press('Escape');
     };
@@ -280,7 +436,10 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
     const teacher = await openInst(ctx, url, { fake, person: P.teacher });
     ok(await go(teacher, `#/inst/class/${C}`, 'noema-inst-class-space .ic-course'), 'the class page: a row of links to its course screens');
     const links = await teacher.$$eval('noema-inst-class-space .ic-course a', as => as.map(a => a.getAttribute('href')));
-    ok(['/syllabus', '/live', '/attendance', '/groups'].every(s => links.some(h => h.endsWith(s))), 'the class page: syllabus, live lesson, attendance, groups');
+    ok(
+      ['/syllabus', '/live', '/attendance', '/groups'].every(s => links.some(h => h.endsWith(s))),
+      'the class page: syllabus, live lesson, attendance, groups',
+    );
     await teacher.close();
     const owner = await openInst(ctx, url, { fake, person: P.owner });
     await go(owner, '#/inst', 'noema-inst-area');
@@ -312,11 +471,25 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
       await go(page, '#/inst', 'noema-inst-area');
       await go(page, v.hash, v.sel);
       await wait(300);
-      const words = await page.$$eval('main h1, main h2, main legend, main label, main button, main th, main .ia-muted', es => [...new Set(es.map(e => (e.getAttribute('aria-label') || e.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean))]);
+      const words = await page.$$eval('main h1, main h2, main legend, main label, main button, main th, main .ia-muted', es => [
+        ...new Set(es.map(e => (e.getAttribute('aria-label') || e.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean)),
+      ]);
       const keyLike = words.filter(w => /\binst\.[a-z]/.test(w));
       if (lang === 'en') english[v.what] = words;
-      const same = lang === 'en' ? [] : words.filter(w => (english[v.what] || []).includes(w) && /[a-z]{4}/i.test(w) && !/^(Roadmap|Maths|Fractions|Table|Halves|Equivalent|Adding|Physics|Demo|Europe|Code|Absent)/.test(w) && !/\d/.test(w));
-      ok(words.length > 3 && !keyLike.length && !same.length, `${lang}, ${v.what}: ${words.length} labels translated${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`);
+      const same =
+        lang === 'en'
+          ? []
+          : words.filter(
+              w =>
+                (english[v.what] || []).includes(w) &&
+                /[a-z]{4}/i.test(w) &&
+                !/^(Roadmap|Maths|Fractions|Table|Halves|Equivalent|Adding|Physics|Demo|Europe|Code|Absent)/.test(w) &&
+                !/\d/.test(w),
+            );
+      ok(
+        words.length > 3 && !keyLike.length && !same.length,
+        `${lang}, ${v.what}: ${words.length} labels translated${keyLike.length || same.length ? ' — not: ' + [...keyLike, ...same].join(', ') : ''}`,
+      );
     }
     await ctx.close();
   }
@@ -324,4 +497,7 @@ const press = (page, sel) => page.click(sel, { timeout: 10000 }).then(() => true
   await browser.close();
   console.log(`\n${n - fails}/${n} passed`);
   process.exit(fails ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(1); });
+})().catch(e => {
+  console.error(e);
+  process.exit(1);
+});

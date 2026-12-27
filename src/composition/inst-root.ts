@@ -78,7 +78,14 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       tabs: sections.map(x => {
         const label =
           'term' in x.def.label ? termWord(services.i18n, x.def.label.term, t.kind, services.i18n.locale()) : T(x.def.label.key);
-        return { key: 'inst:' + x.def.key, href: registry.href(x.first.id), icon: x.def.icon, label, title: label };
+        return {
+          key: 'inst:' + x.def.key,
+          href: registry.href(x.first.id),
+          icon: x.def.icon,
+          label,
+          ...(x.def.short ? { short: T(x.def.short) } : {}),
+          title: label,
+        };
       }),
     };
   };

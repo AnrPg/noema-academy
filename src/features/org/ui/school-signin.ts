@@ -71,9 +71,15 @@ export class SchoolSignin extends SchoolScreen {
   #tests = new Map<string, IamTestSsoOutput>();
 
   #sso = new InstLoad(this, ctx => ctx.ops.iamGetSsoStatus({ tenantId: ctx.tenant.id }));
-  #classes = new InstLoad(this, ctx => ctx.ops.classListSpaces({ tenantId: ctx.tenant.id }).then(r => r.spaces));
+  /** one read of the classes per context, shared by the picker and the cards (phase-4 review S3-26) */
+  #shared: { ctx: InstContext; p: Promise<Awaited<ReturnType<InstContext['ops']['classListSpaces']>>['spaces']> } | null = null;
+  #spaces(ctx: InstContext): Promise<Awaited<ReturnType<InstContext['ops']['classListSpaces']>>['spaces']> {
+    if (this.#shared?.ctx !== ctx) this.#shared = { ctx, p: ctx.ops.classListSpaces({ tenantId: ctx.tenant.id }).then(r => r.spaces) };
+    return this.#shared.p;
+  }
+  #classes = new InstLoad(this, ctx => this.#spaces(ctx));
   #cards = new InstLoad<Cards | null>(this, async ctx => {
-    const id = this.classId || (await ctx.ops.classListSpaces({ tenantId: ctx.tenant.id })).spaces[0]?.id || '';
+    const id = this.classId || (await this.#spaces(ctx))[0]?.id || '';
     if (!id) return null;
     const space = await ctx.ops.classGetSpace({ tenantId: ctx.tenant.id, classId: id });
     const all = space.members.filter(m => m.role === 'learner').map(m => m.personId);

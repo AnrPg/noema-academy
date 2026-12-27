@@ -338,6 +338,9 @@ body.ns-on .sharebar {
   white-space: nowrap;
   padding-inline: 2px;
 }
+.ns-tab .lb-short {
+  display: none;
+}
 .ns-tab.on {
   color: var(--t1i);
 }
@@ -838,6 +841,18 @@ body.ns-on .srcdeck {
 /* narrow phones (320–420 px): the top bar's buttons a little smaller and closer, so the space's name stays readable
    (S3R3-03: "Demo School" whole at 320 px; an ellipsis only for a long name) and the crumbs keep their room */
 @media (max-width: 420px) {
+  /* a long section name gives way to its short one in the narrow foot bar (phase-4 review S3-15) */
+  .ns-tab .lb-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .ns-tab .lb-short {
+    display: inline;
+  }
   .ns-top {
     gap: 2px;
     padding-inline: 6px 8px;

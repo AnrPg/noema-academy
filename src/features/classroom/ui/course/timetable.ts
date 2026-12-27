@@ -44,19 +44,22 @@ interface Plan {
 
 export class CourseTimetable extends CourseScreen {
   #day = '';
-  #view: View | '' = '';
-  #week = new InstLoad(this, async ctx => {
-    const day = this.#day || todayIn(undefined);
-    const mon = mondayOf(day);
-    const [tt, feed] = await Promise.all([
-      ctx.can('guardian') && !ctx.can('owner', 'admin', 'teacher', 'staff', 'learner')
-        ? Promise.resolve(null)
-        : ctx.ops.classGetTimetable({ tenantId: ctx.tenant.id, from: mon, to: addDays(mon, 6) }),
-      ctx.ops.integGetFeedUrl({ tenantId: ctx.tenant.id }),
-    ]);
-    if (!this.#day && tt) this.#day = todayIn(tt.timeZone);
-    return { tt, feed };
-  });
+  #week = new InstLoad(
+    this,
+    async ctx => {
+      const day = this.#day || todayIn(undefined);
+      const mon = mondayOf(day);
+      const [tt, feed] = await Promise.all([
+        ctx.can('guardian') && !ctx.can('owner', 'admin', 'teacher', 'staff', 'learner')
+          ? Promise.resolve(null)
+          : ctx.ops.classGetTimetable({ tenantId: ctx.tenant.id, from: mon, to: addDays(mon, 6) }),
+        ctx.ops.integGetFeedUrl({ tenantId: ctx.tenant.id }),
+      ]);
+      if (!this.#day && tt) this.#day = todayIn(tt.timeZone);
+      return { tt, feed };
+    },
+    { sameOnView: true },
+  );
   #setup: Setup | null = null;
   #plan: Plan | null = null;
   #planError: unknown = null;
@@ -391,18 +394,16 @@ export class CourseTimetable extends CourseScreen {
     const c = this.ctx;
     if (!c) return html``;
     const admin = c.can('owner', 'admin');
-    const view: View = this.#view || (admin ? 'classes' : 'week');
+    // the default first (an admin's: every class; everyone else's: the week), each view at its address (?view=)
+    const views: [string, string][] = [
+      ...(admin ? ([['classes', this.word('classes', false)]] as [string, string][]) : []),
+      ['week', this.t('inst.course.tt.view.week')],
+      ['day', this.t('inst.course.tt.view.day')],
+    ];
+    const view = this.viewNow(views.map(v => v[0])) as View;
     const body = this.#week.render(this.i18n, ({ tt, feed }) => {
       if (!tt) return this.#feedCard(feed);
-      const views: [string, string][] = [
-        ['week', this.t('inst.course.tt.view.week')],
-        ['day', this.t('inst.course.tt.view.day')],
-        ...(admin ? ([['classes', this.word('classes', false)]] as [string, string][]) : []),
-      ];
-      return html`${this.seg(this.t('inst.course.tt.views'), views, view, id => {
-        this.#view = id as View;
-        this.requestUpdate();
-      })}
+      return html`${this.seg(this.t('inst.course.tt.views'), views, view)}
       ${view === 'classes' ? this.#classesView(c) : view === 'day' ? this.#dayView(c, tt) : this.#weekView(c, tt)}
       ${muted(this.t('inst.course.tt.zone', { zone: tt.timeZone }))} ${this.#feedCard(feed)}`;
     });
