@@ -84,14 +84,15 @@ const { ok } = g;
       await ctx.close();
     }
 
-    // the office's registrar (staff) keeps the rules but issues no transcript: it shows grades (docs/adr/102); the rail
-    // still shows Organisation on a nested page (review 1 S2-03, S2-04)
+    // the office's registrar (staff) keeps the rules and previews transcripts too — the owner's "(staff)", built as
+    // recommended while their answer is pending (docs/adr/102); the rail still shows Organisation (review 1 S2-03, S2-04)
     {
       const ctx = await sized(w);
       const page = await openInst(ctx, url, { fake, person: U.DEMO_UNI.registrar, hash: '#/inst' });
       ok(await g.go(page, '#/inst/grad', 'noema-inst-grad-rules .gr-tree'), 'the rules, as the registrar');
       ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation');
-      ok(!(await page.$('noema-inst-area nav.ia-sub a[href="#/inst/grad/transcripts"]')), 'no Transcripts among the registrar’s pages');
+      ok(!!(await page.$('noema-inst-area nav.ia-sub a[href="#/inst/grad/transcripts"]')), 'Transcripts among the registrar’s pages');
+      ok(await g.go(page, '#/inst/grad/transcripts', 'noema-inst-grad-transcripts .p5-doc tbody tr'), 'the registrar previews a transcript');
       await ctx.close();
     }
 
