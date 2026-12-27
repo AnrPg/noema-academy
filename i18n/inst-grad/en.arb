@@ -1,9 +1,5 @@
 {
   "@@locale": "en",
-  "inst.p5.views": "Views",
-  "@inst.p5.views": {
-    "description": "Phase-5 pages: label of the row of view toggles (the same data shown another way)"
-  },
   "inst.grad.nav.rules": "Graduation rules",
   "@inst.grad.nav.rules": {
     "description": "Organisation › Academic: nav label of the graduation rules page"

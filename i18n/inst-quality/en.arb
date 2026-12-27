@@ -124,7 +124,7 @@
   "@inst.quality.check.optionalOnly": {
     "description": "Gap check: every gap is optional"
   },
-  "inst.quality.check.gapsTip": "A gap is a figure the app can’t give: nothing recorded yet, its feature switched off, or one the institution writes itself. A figure about fewer than {n} people is hidden, never sent.",
+  "inst.quality.check.gapsTip": "A gap is a figure the app can’t give: nothing recorded yet, its feature switched off, or one the institution writes itself. A figure about fewer than {n, plural, one {# person} other {# people}} is hidden, never sent.",
   "@inst.quality.check.gapsTip": {
     "description": "Gap check: what a gap is; n is the minimum group"
   },
@@ -284,7 +284,7 @@
   "@inst.quality.templates.sections": {
     "description": "How many sections a template has"
   },
-  "inst.quality.templates.ready": "The app gives {n} of {total} figures",
+  "inst.quality.templates.ready": "Figures from the app: {n} of {total}",
   "@inst.quality.templates.ready": {
     "description": "Templates: how many figures come from the app today"
   },
@@ -312,7 +312,7 @@
   "@inst.quality.templates.learners": {
     "description": "Templates: the field counts learners"
   },
-  "inst.quality.templates.learnersTip": "About fewer than {n} people, this figure is hidden and never sent.",
+  "inst.quality.templates.learnersTip": "About fewer than {n, plural, one {# person} other {# people}}, this figure is hidden and never sent.",
   "@inst.quality.templates.learnersTip": {
     "description": "Templates: the minimum group"
   },

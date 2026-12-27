@@ -170,5 +170,8 @@
   "inst.space.group.label": "Группа",
   "inst.space.group.academic": "Учёба",
   "inst.area.prog": "Программы и запись на курсы",
-  "inst.area.lms": "Платформы обучения"
+  "inst.area.lms": "Платформы обучения",
+  "inst.area.grad": "Выпуск и выписки оценок",
+  "inst.area.cred": "Сертификаты и документы",
+  "inst.area.qa": "Обеспечение качества"
 }

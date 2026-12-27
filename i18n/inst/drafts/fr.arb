@@ -170,5 +170,8 @@
   "inst.space.group.label": "Groupe",
   "inst.space.group.academic": "Études",
   "inst.area.prog": "Programmes et inscriptions",
-  "inst.area.lms": "Plateformes d’apprentissage"
+  "inst.area.lms": "Plateformes d’apprentissage",
+  "inst.area.grad": "Diplôme et relevés de notes",
+  "inst.area.cred": "Certificats et attestations",
+  "inst.area.qa": "Assurance qualité"
 }

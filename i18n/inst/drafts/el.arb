@@ -170,5 +170,8 @@
   "inst.space.group.label": "Ομάδα",
   "inst.space.group.academic": "Ακαδημαϊκά",
   "inst.area.prog": "Προγράμματα και εγγραφές",
-  "inst.area.lms": "Πλατφόρμες μάθησης"
+  "inst.area.lms": "Πλατφόρμες μάθησης",
+  "inst.area.grad": "Αποφοίτηση και αναλυτικές βαθμολογίες",
+  "inst.area.cred": "Πιστοποιητικά και διαπιστευτήρια",
+  "inst.area.qa": "Διασφάλιση ποιότητας"
 }

@@ -263,5 +263,6 @@
   "inst.creds.check.go": "Проверить",
   "inst.creds.check.checking": "Проверка…",
   "inst.creds.check.needSomething": "Введи код или выбери файл.",
-  "inst.creds.check.tooBig": "Файл слишком большой (не более 2 МБ)."
+  "inst.creds.check.tooBig": "Файл слишком большой (не более 2 МБ).",
+  "inst.p5.views": "Виды"
 }

@@ -170,5 +170,8 @@
   "inst.space.group.label": "Gruppe",
   "inst.space.group.academic": "Studium",
   "inst.area.prog": "Studiengänge und Anmeldung",
-  "inst.area.lms": "Lernplattformen"
+  "inst.area.lms": "Lernplattformen",
+  "inst.area.grad": "Abschluss und Leistungsnachweise",
+  "inst.area.cred": "Zertifikate und Nachweise",
+  "inst.area.qa": "Qualitätssicherung"
 }

@@ -76,6 +76,9 @@ const COMPONENT: Readonly<Record<string, readonly string[]>> = {
 // i18n/inst-lms, docs/adr/103)
 // cred: graduation rules' refusals and the transcript's words (i18n/inst-cred, docs/adr/101, 102)
 // qa: quality-assurance packs' refusals and words (i18n/inst-qa, docs/adr/106)
+// grad, creds, p5, quality: the phase-5 screens' second part (docs/adr/103) — graduation and transcripts (i18n/inst-grad),
+// certificates and credentials with the words the part shares (i18n/inst-credentials), quality assurance
+// (i18n/inst-quality)
 const INST_AREAS: ReadonlySet<string> = new Set([
   'tutor',
   'class',
@@ -104,10 +107,13 @@ const INST_AREAS: ReadonlySet<string> = new Set([
   'lms',
   'cred',
   'qa',
+  'grad',
 ]);
+/** areas whose words live in a component of another name */
+const INST_ALIASES: Readonly<Record<string, string>> = { creds: 'inst-credentials', p5: 'inst-credentials', quality: 'inst-quality' };
 export const componentsOf = (key: string): readonly string[] => {
   const [head = '', second = ''] = key.split('.');
-  if (head === 'inst') return [INST_AREAS.has(second) ? 'inst-' + second : 'inst'];
+  if (head === 'inst') return [INST_ALIASES[second] ?? (INST_AREAS.has(second) ? 'inst-' + second : 'inst')];
   return COMPONENT[head] ?? ['core'];
 };
 

@@ -263,5 +263,6 @@
   "inst.creds.check.go": "Vérifier",
   "inst.creds.check.checking": "Vérification…",
   "inst.creds.check.needSomething": "Saisis le code ou choisis un fichier.",
-  "inst.creds.check.tooBig": "Le fichier est trop volumineux (2 Mo au plus)."
+  "inst.creds.check.tooBig": "Le fichier est trop volumineux (2 Mo au plus).",
+  "inst.p5.views": "Vues"
 }

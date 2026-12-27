@@ -683,5 +683,17 @@
   "inst.area.lms": "Learning platforms",
   "@inst.area.lms": {
     "description": "Name of the area of the learning platforms (LMS) connected by LTI."
+  },
+  "inst.area.grad": "Graduation and transcripts",
+  "@inst.area.grad": {
+    "description": "Name of the area of graduation rules, degree audits and transcripts (a university)."
+  },
+  "inst.area.cred": "Certificates and credentials",
+  "@inst.area.cred": {
+    "description": "Name of the area of micro-credentials, certificates and the credentials issued."
+  },
+  "inst.area.qa": "Quality assurance",
+  "@inst.area.qa": {
+    "description": "Name of the area of quality-assurance exports and their templates (a university)."
   }
 }
