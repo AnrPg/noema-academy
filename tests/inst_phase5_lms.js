@@ -52,6 +52,7 @@ const SHOTS = process.env.SHOTS || '';
       await fits(page, 'the platforms', 'lms-home');
 
       ok(await go(page, '#/inst/lms/connect', 'noema-inst-lms-connect .lm-steps'), 'connect: the steps');
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation while connecting (review 1 S2-04)');
       await fits(page, 'connect, step 1', 'lms-connect-1');
       await page.click('noema-inst-lms-connect [data-kind="moodle"]');
       ok(
@@ -115,6 +116,7 @@ const SHOTS = process.env.SHOTS || '';
       const cl = 'noema-inst-lms-classlist';
       await page.evaluate(() => localStorage.removeItem('noema-inst:view:lms.classlist'));
       ok(await go(page, `#/inst/lms/class/${demo.classId}`, `${cl} .lm-apply`), 'the class list: compare first');
+      ok(await g.railIs(page, 'inst:classes'), 'the rail shows Classes on the class list (review 1 S2-04)');
       ok(/2 join/.test(await text(page, cl)) && /1 leaves/.test(await text(page, cl)), 'two join, one leaves (gone from the course)');
       ok(/Dan Kostas/.test(await text(page, cl)), 'each by the name the teacher may see');
       await fits(page, 'the class list, compare', 'lms-classlist-compare');

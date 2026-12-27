@@ -116,6 +116,7 @@ const { ok } = g;
       // the templates
       const te = 'noema-inst-qa-templates';
       ok(await g.go(page, '#/inst/qa/templates', `${te} .qa-tile`), 'the templates: a plugin catalogue');
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation (review 1 S2-04)');
       ok((await page.$$eval(`${te} .qa-tile`, l => l.length)) === 2, 'ESG and HAHE');
       await g.fits(page, 'the templates', 'qa-templates');
       await page.fill(`${te} #qa-find`, 'hahe');

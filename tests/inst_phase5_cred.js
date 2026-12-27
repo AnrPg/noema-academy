@@ -83,6 +83,7 @@ const { ok } = g;
       // awarding: automatic with review
       const ae = 'noema-inst-cred-award';
       ok(await g.go(page, `#/inst/cred/micro/${demo.micro}/award`, `${ae} .cr-held [data-award]`), 'awarding: Ana waits for review');
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation on a nested page (review 1 S2-04)');
       ok((await page.$eval(`${ae} .cr-auto-switch`, b => b.getAttribute('aria-checked'))) === 'true', 'award automatically: on');
       await g.fits(page, 'awarding, automatic with review', 'cred-award-review');
       await page.click(`${ae} .cr-held .cr-confirm-one`);

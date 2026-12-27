@@ -66,6 +66,7 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
         ),
         'the programme: an outline by default',
       );
+      ok(await g.railIs(page, 'inst:org'), 'the rail shows Organisation on a programme (review 1 S2-04)');
       ok(/At least 10 ECTS from this group/.test(await text(page, pe)), 'the electives’ group with the credits it asks for');
       await fits(page, 'the programme, outline', 'prog-programme-outline');
       const levels = async () => page.$$eval(`${pe} .pg-view :is(h2, h3, h4)`, l => [...new Set(l.map(h => h.tagName))].join());
