@@ -126,3 +126,10 @@
   session); the teacher starts again.
 - The migration's feature check adds `lessons` to whatever features the check allows already, so the phase's migrations
   may run in any order.
+
+## Phase-4 review, round 2 (2026-12-27)
+
+- The database holds a learner's own check-in to its own clock (review S1-R2-05): a QR row a learner writes is never
+  timed before the server's clock (`clock_timestamp()`), so a learner who writes the row themselves cannot back-date it
+  into a check-in that has closed and turn a teacher's absence into a presence. The API's window is unchanged; this is
+  its floor.

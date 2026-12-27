@@ -40,7 +40,7 @@ const ok = (cond, what) => {
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryFiles } = await src('adapters/storage/memory-files.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
-  const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
+  const { memoryTenancy, memoryGarbage } = await src('adapters/memory/tenancy.ts');
   const { PERSON_SCOPES } = await src('composition/api.ts');
   const { PERIOD_PALETTE, SCHOOL_RULES } = await src('contracts/school.ts');
   const { accentPasses } = await src('features/org/domain/branding.ts');
@@ -259,6 +259,21 @@ const ok = (cond, what) => {
   ok(code(await run('platform.set_branding', { tenantId, revision: rev, logo }, 'o')) === 'ok', 'then the logo is saved');
   const seen = (await run('platform.get_branding', { tenantId }, 'l')).value.data;
   ok(seen.logo === logo && seen.logoUrl?.startsWith(`memory://branding/${tenantId}/`), 'every member reads it with a link to show it');
+  // S1-R2-10: a logo replaced goes to the worker; the one shown never; uploads waiting are counted and capped
+  const up2 = await run('platform.upload_logo', { tenantId, mime: 'image/webp', size: 30_000 }, 'o');
+  files.put(up2.value.data.upload.token, 30_000, 'image/webp', now);
+  const rev2 = (await run('platform.get_branding', { tenantId }, 'o')).value.data.revision;
+  ok(code(await run('platform.set_branding', { tenantId, revision: rev2, logo: up2.value.data.logo }, 'o')) === 'ok', 'S1-R2-10: a new logo replaces the first');
+  const due = await memoryGarbage(store).take(100);
+  ok(due.some(g => g.bucket === 'branding' && `vault:branding/${g.path}` === logo) && !due.some(g => `vault:branding/${g.path}` === up2.value.data.logo),
+    'S1-R2-10: the replaced logo waits for the worker to remove it; the one shown is never removed');
+  await memoryGarbage(store).done(due.map(g => g.id));
+  let refusedAt = 0;
+  for (let i = 0; i < 25 && !refusedAt; i++) {
+    const r = await run('platform.upload_logo', { tenantId, mime: 'image/png', size: 1_000 }, 'o');
+    if (code(r) !== 'ok') refusedAt = why(r) === 'too_many_uploads' ? i + 1 : -1;
+  }
+  ok(refusedAt > 0 && refusedAt <= 20, `S1-R2-10: uploads that wait are capped (refused at the ${refusedAt}th more)`);
 
   /* 5 · rooms and reservations */
   const roomA = await run('org.add_resource', { tenantId, kind: 'room', name: 'Room 12', capacity: 28, place: { campus: 'Main', building: 'A', floor: '1', plan: 'vault:plans/a1.svg', x: 0.25, y: 0.6 } }, 'o');

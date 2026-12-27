@@ -160,3 +160,60 @@ again: a school exports its roster every night, and the same file must change no
 - A class's title is not renamed when its source renames it (the map records the new title).
 - The SCIM endpoint and the children's sign-in are open to callers with no token; the token, the page's limits and the
   card's lock guard them, and the server's anonymous body limit applies.
+
+## Phase-4 review, round 2 (2026-12-27)
+
+- **A card and a class's page are held for everyone only by several clients (review S1-R2-03).** One client's tries were
+  still enough, at about one try per lock: once its own wait ended, a single wrong code was the card's fifth in a row.
+  Now each client keeps its own budget (4 wrong codes on a card, 29 wrong tries on the page, then it alone waits ten
+  minutes and its tries stop counting), a card locks for everyone only when 3 different clients got its code wrong within
+  ten minutes, and the page pauses for everyone only after 30 wrong tries in ten minutes from at least 5 different
+  clients. A lock lasts 15 minutes, twice as long with each lock in a row, up to a day; a sign-in or a teacher's unlock
+  starts the count again (`child_credentials.failures` now counts the card's locks in a row). The rate limits above
+  ("five wrong codes in a row lock a card", "thirty wrong tries … pause the page") are replaced by these.
+- When a card locks or the page pauses for everyone, the class's teachers are told (notification `sso.sign_in_held`,
+  in the app only by default), so they can let the child in at once with `what: unlock`.
+- A client is the address the API sees (docs/API_SERVER.md, `NOEMA_PROXY_HOPS`), an IPv6 address counted by its /64, so
+  a device cannot step through the addresses of its own network to get a fresh budget.
+- **A roster source never stalls or pauses silently (review S1-R2-04).** A scheduled source whose manager is no longer
+  an active manager (or is being erased) is marked `manager_left` once, the tenant's managers are told (notification
+  `roster.attention`, reason `manager_left`) and the screen shows no next sync; any manager's change makes it theirs and
+  clears the mark. A failed try is kept as `lastTriedAt`, apart from `lastSyncAt` (the last sync that went through). Each
+  failure in a row doubles the wait before the next try, up to a day (never less than the source's own period), so a
+  passing outage of an identity provider costs a few tries, not the source; at five failures in a row it pauses with
+  `pausedBy: failures`, apart from a manager's pause (`pausedBy: manager`). The managers are told at the first failure in
+  a row (`failing`) and at the pause (`paused`).
+- **A person the school took out stays out of every source, and not for ever (review S1-R2-06).** The suppressed
+  entries above were per source and kept for ever: a source connected after the erasure or the removal (a school moving
+  from CSV to OneRoster or SCIM) had none and planned an add, and the account came back by its address; and the entry was
+  an unsalted SHA-256 of an often guessable student number, so pseudonymous data, not "nothing but a hash". Now the
+  sources keep nothing of such a person: the tenant keeps a **suppression list** (`inst.roster_suppressions`), whose keys
+  are HMAC-SHA-256 under the tenant's own random 32-byte salt (`inst.roster_salts`, read by definer functions alone):
+  `e:` of each address a source or their account gave them (lower-case, trimmed), `s:` of each source's id for them
+  (`<source id>|<external id>`), all of one person under one random subject. Every source's plan asks the list
+  (`RosterStore.held`, `inst.roster_held`, as a manager) for the people it brings, by its own id or their address, so a
+  source connected later holds them as well; the source's id then joins their subject, and readmitting them by it (the id
+  the report shows) takes the whole subject off the list. A person found stays on the list
+  `ROSTER_LIMITS.suppressionDays` (180) more; a key no source met for that long goes with the retention sweep
+  (`roster_suppressions`). A person with no address whom only a source's own ids named (a young child) is held by those
+  sources alone: another source's records cannot be told to be theirs. The suppressed map entry (`state: suppressed`)
+  is gone; the sentences above about it, and "a suppressed entry stays, since it holds nothing but a hash", are replaced
+  by this.
+- **The secrets' key has a ring (review S1-R2-09).** `NOEMA_SECRETS_KEY` was one key: a leak could only be met by every
+  school entering its credentials again, and the LRS's pseudonym key not at all without changing every learner's
+  pseudonym. Now it is a ring like `NOEMA_RECORD_KEYS` (`id:base64,…`; one plain key is the key `v1`): the first key
+  seals (`v2.<id>.…`, or `v1.…` when it is `v1`), every key opens what it sealed, and `tools/reseal_records.mjs` seals
+  again, with the first key, roster sources' secrets, OIDC client secrets (`settings.secretSealed`), LRS credentials and
+  pseudonym keys (their value unchanged), counting what each key id seals; a key leaves the ring once it seals nothing.
+  `roster_sources.secret_sealed` takes `v1.` and `v2.` values.
+- **A SCIM change plans on what it touches (review S1-R2-12, S1-09).** Each request read the whole map, built the whole
+  roster from it and planned it, twice (once for the accounts, once holding the source): a request's work grew with the
+  school, not with the change. Now a request names what it can touch (`namedBy`: a User's ids, userName and addresses; a
+  Group's id and every member its body names), and `RosterStore.mapSlice` gives the part of the map they touch, closed:
+  those people with every enrolment and guardian link of theirs, those classes with every enrolment of theirs, and the
+  entries of the classes and people these name. The change, its plan and the map after it cover that part only, so an
+  entry outside it is never removed; an address or an id another user has is still found (409). The whole map's size
+  still keeps `ROSTER_LIMITS` (`RosterStore.mapSize`, read only when the change adds). Indexes on a person's address and
+  on an enrolment's and a link's two sides (045) serve the query. One resource read (GET by id) reads its part too;
+  a list still reads the whole map. A file or OneRoster source keeps the whole-roster plan: it sends the whole roster.
+  A run's `unchanged` count is then of that part.

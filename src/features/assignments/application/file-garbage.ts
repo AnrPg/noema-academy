@@ -10,10 +10,10 @@ import type { FileGarbage } from '../../../ports/submissions.ts';
 export async function collectFiles(d: { garbage: FileGarbage; files: FileStore }, limit = 100): Promise<number> {
   const batch = await d.garbage.take(limit);
   if (!batch.length) return 0;
-  await d.files.remove(
-    SUBMISSIONS_BUCKET,
-    batch.map(g => g.path),
-  );
+  // each bucket's files together (submissions' parts; uploaded logos: phase-4 review S1-R2-10)
+  const buckets = new Map<string, string[]>();
+  for (const g of batch) buckets.set(g.bucket || SUBMISSIONS_BUCKET, [...(buckets.get(g.bucket || SUBMISSIONS_BUCKET) ?? []), g.path]);
+  for (const [bucket, paths] of buckets) await d.files.remove(bucket, paths);
   await d.garbage.done(batch.map(g => g.id));
   return batch.length;
 }

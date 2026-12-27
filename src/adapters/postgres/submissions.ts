@@ -268,8 +268,11 @@ export function pgSubmissionStore(tx: SqlClient): SubmissionStore {
 export function pgFileGarbage(sql: SqlClient): FileGarbage {
   return {
     async take(limit) {
-      const rows = await sql.query<{ id: number | string; path: string }>('select id, path from inst.take_file_garbage($1)', [limit]);
-      return rows.map(r => ({ id: Number(r.id), path: r.path }));
+      const rows = await sql.query<{ id: number | string; bucket: string; path: string }>(
+        'select id, bucket, path from inst.take_file_garbage($1)',
+        [limit],
+      );
+      return rows.map(r => ({ id: Number(r.id), bucket: r.bucket, path: r.path }));
     },
     async done(ids) {
       if (ids.length) await sql.query('select inst.file_garbage_done(($1::text)::bigint[])', [`{${ids.map(String).join(',')}}`]);

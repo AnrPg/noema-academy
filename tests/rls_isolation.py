@@ -61,7 +61,7 @@ try:
     ok(psql("select count(*) from pg_trigger where tgname in ('tutor_bookings_erased_text', 'tutor_ledger_erased_text') and not tgisinternal") == ['2'], 'an erased client’s kept lessons and entries keep no free text (032, R2-S2-07)')
     ok(psql("select string_agg(name, ',' order by name) from inst.schema_backfills") == ['peer_reviews_version,tutor_bookings_charge_percent'], 'the backfills ran once each, recorded (032, R2-S2-04)')
     tables = psql("select tablename from pg_tables where schemaname = 'inst' and rowsecurity order by 1")
-    ok(tables == ['absence_excuses', 'accommodations', 'announcement_recipients', 'announcements', 'applications', 'assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'attendance_lessons', 'attendance_records', 'audit_log', 'branding', 'calendar_feeds', 'calendar_periods', 'calendars', 'case_links', 'child_credentials', 'child_sign_in_clients', 'class_groups', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_sign_ins', 'class_spaces', 'class_staff', 'class_syllabi', 'class_video_links', 'consents', 'content_releases', 'conversation_messages', 'conversation_reads', 'conversations', 'course_copies', 'course_sections', 'courses', 'dpa_signatures', 'enrolment_changes', 'enrolments', 'erasure_requests', 'erasure_steps', 'evaluation_answers', 'evaluation_comments', 'evaluation_forms', 'evaluation_ledger', 'evaluations', 'exam_appeals', 'exam_diagnoses', 'exam_diagnosis_maps', 'exam_item_analyses', 'exam_item_flags', 'exam_item_versions', 'exam_items', 'exam_marking', 'exam_marks', 'exam_plans', 'exam_responses', 'exam_scores', 'exam_scripts', 'exam_sittings', 'exam_variants', 'exams', 'external_ids', 'feature_switches', 'file_garbage', 'grad_rule_versions', 'grad_rules', 'grade_entries', 'grade_rules', 'grade_scales', 'gradebooks', 'grants', 'guardian_links', 'guardian_messaging_rules', 'guardian_requests', 'individual_plans', 'intakes', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'library_items', 'library_versions', 'live_answers', 'live_participants', 'live_questions', 'live_sessions', 'load_limits', 'load_overrides', 'lrs_configs', 'lrs_statements', 'lti_contexts', 'lti_deployments', 'lti_launches', 'lti_line_items', 'lti_platforms', 'lti_scores', 'lti_users', 'meetings', 'memberships', 'messaging_rules', 'normalisation_runs', 'normalised_marks', 'notification_deliveries', 'notifications', 'notify_prefs', 'office_bookings', 'office_hours', 'oral_checks', 'org_settings', 'org_unit_paths', 'org_units', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'portfolio_comments', 'portfolio_pieces', 'programme_cells', 'programme_coverage', 'programme_failures', 'programme_members', 'programme_misconceptions', 'programme_runs', 'programmes', 'progress_reports', 'push_subscriptions', 'registration_settings', 'relations', 'report_exports', 'report_snapshots', 'reservations', 'resources', 'retention_policies', 'role_definitions', 'roster_changes', 'roster_runs', 'roster_sources', 'schema_backfills', 'scim_tokens', 'service_principals', 'share_contracts', 'shared_events', 'sso_connections', 'sso_domains', 'staff_profile_parts', 'staff_profiles', 'student_records', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_advisor_suggestions', 'tdev_badges', 'tdev_group_members', 'tdev_observations', 'tdev_practice_groups', 'tdev_progress', 'tdev_progress_heads', 'tdev_reflections', 'tdev_rehearsals', 'tdev_simulations', 'tdev_studies', 'tenants', 'timetables', 'transcripts', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'unit_roles', 'warning_reviews', 'webhook_deliveries', 'webhook_subscriptions', 'wellbeing_alerts', 'wellbeing_reviews', 'wellbeing_rules', 'what_if_scenarios'], 'row-level security on every institutions table: ' + ', '.join(tables))
+    ok(tables == ['absence_excuses', 'accommodations', 'announcement_recipients', 'announcements', 'applications', 'assignment_extensions', 'assignment_groups', 'assignment_rubrics', 'assignment_variants', 'assignments', 'attendance_lessons', 'attendance_records', 'audit_log', 'branding', 'calendar_feeds', 'calendar_periods', 'calendars', 'case_links', 'child_credentials', 'child_sign_in_clients', 'class_groups', 'class_posts', 'class_predictions', 'class_reteach', 'class_roadmaps', 'class_sign_ins', 'class_spaces', 'class_staff', 'class_syllabi', 'class_video_links', 'consents', 'content_releases', 'conversation_messages', 'conversation_reads', 'conversations', 'course_copies', 'course_sections', 'courses', 'dpa_signatures', 'enrolment_changes', 'enrolments', 'erasure_requests', 'erasure_steps', 'evaluation_answers', 'evaluation_comments', 'evaluation_forms', 'evaluation_ledger', 'evaluations', 'exam_appeals', 'exam_diagnoses', 'exam_diagnosis_maps', 'exam_item_analyses', 'exam_item_flags', 'exam_item_versions', 'exam_items', 'exam_marking', 'exam_marks', 'exam_plans', 'exam_responses', 'exam_scores', 'exam_scripts', 'exam_sittings', 'exam_variants', 'exams', 'external_ids', 'feature_switches', 'file_garbage', 'grad_rule_versions', 'grad_rules', 'grade_entries', 'grade_rules', 'grade_scales', 'gradebooks', 'grants', 'guardian_links', 'guardian_messaging_rules', 'guardian_requests', 'individual_plans', 'intakes', 'invitations', 'item_stats', 'item_stats_dirty', 'item_stats_scopes', 'learning_outcomes', 'lesson_plans', 'library_items', 'library_versions', 'live_answers', 'live_participants', 'live_questions', 'live_sessions', 'load_limits', 'load_overrides', 'lrs_configs', 'lrs_statements', 'lti_contexts', 'lti_deployments', 'lti_launches', 'lti_line_items', 'lti_platforms', 'lti_scores', 'lti_users', 'meetings', 'memberships', 'messaging_rules', 'normalisation_runs', 'normalised_marks', 'notification_deliveries', 'notifications', 'notify_prefs', 'office_bookings', 'office_hours', 'oral_checks', 'org_settings', 'org_unit_paths', 'org_units', 'outcome_frameworks', 'outcome_maps', 'oversight_items', 'pedagogy_bindings', 'pedagogy_policies', 'peer_reviews', 'person_state', 'portfolio_comments', 'portfolio_pieces', 'programme_cells', 'programme_coverage', 'programme_failures', 'programme_members', 'programme_misconceptions', 'programme_runs', 'programmes', 'progress_reports', 'push_subscriptions', 'registration_settings', 'relations', 'report_exports', 'report_snapshots', 'reservations', 'resources', 'retention_policies', 'role_definitions', 'roster_changes', 'roster_runs', 'roster_salts', 'roster_sources', 'roster_suppressions', 'schema_backfills', 'scim_tokens', 'service_principals', 'share_contracts', 'shared_events', 'sso_connections', 'sso_domains', 'staff_profile_parts', 'staff_profiles', 'student_records', 'submission_comments', 'submission_grades', 'submission_parts', 'submission_versions', 'submissions', 'tdev_advisor_suggestions', 'tdev_badges', 'tdev_group_members', 'tdev_observations', 'tdev_practice_groups', 'tdev_progress', 'tdev_progress_heads', 'tdev_reflections', 'tdev_rehearsals', 'tdev_simulations', 'tdev_studies', 'tenants', 'timetables', 'transcripts', 'tutor_availability', 'tutor_bookings', 'tutor_client_notes', 'tutor_clients', 'tutor_ledger', 'tutor_packages', 'tutor_reports', 'under_age', 'unit_roles', 'warning_reviews', 'webhook_deliveries', 'webhook_subscriptions', 'wellbeing_alerts', 'wellbeing_reviews', 'wellbeing_rules', 'what_if_scenarios'], 'row-level security on every institutions table: ' + ', '.join(tables))
     handmade = psql("select count(*) from pg_policies where schemaname = 'inst' and policyname like '%\\_own'")
     ok(handmade == ['0'], 'only the generated policies are in force (the hand-written ones of 002 are replaced)')
     owners = psql("select distinct tableowner from pg_tables where schemaname = 'inst'")
@@ -253,10 +253,13 @@ try:
     psql("insert into inst.roster_sources (id, tenant_id, kind, name, settings, connected_by, created_at, updated_at) values ('rsrc_b00e01', 'tn_b', 'csv', 'CSV', '{\"kind\": \"csv\"}', 'b', 1, 1)")
     psql("insert into inst.external_ids (tenant_id, source_id, kind, external_id, internal_id, person_id, \"values\", state, label, updated_at) values ('tn_b', 'rsrc_b00e01', 'person', 'L-7', 'l', 'l', '{\"givenName\": \"Lena\"}', 'active', 'Lena', 1), ('tn_b', 'rsrc_b00e01', 'enrolment', 'c1|L-7', 'en_y', 'l', '{}', 'active', 'Lena', 1)")
     steps = {c: psql(f"select inst.erase_step('er_l', '{c}', 6)", 'l') for c in ('consent', 'oversight', 'platform', 'audit', 'enrolment')}
-    ok(psql("select string_agg(state || ':' || external_id || ':' || coalesce(person_id, '-') || ':' || \"values\"::text || ':' || label || ':' || updated_at, ',') from inst.external_ids where source_id = 'rsrc_b00e01'")
-       == [f"suppressed:|{__import__('hashlib').sha256(b'L-7').hexdigest()}:-:{{}}::6"] and '"external_ids": 2' in steps['enrolment'][0],
-       'S1-06: erasure leaves each source only the SHA-256 of the person’s id, so that it holds them instead of bringing them back')
-    psql("delete from inst.external_ids where source_id = 'rsrc_b00e01'; delete from inst.roster_sources where id = 'rsrc_b00e01'")
+    salt_b = (psql("select encode(salt, 'hex') from inst.roster_salts where tenant_id = 'tn_b'") or [''])[0]
+    key_b = 's:' + __import__('hmac').new(bytes.fromhex(salt_b or '00'), b'rsrc_b00e01|L-7', 'sha256').hexdigest()
+    ok(psql("select count(*) from inst.external_ids where source_id = 'rsrc_b00e01'") == ['0'] and len(salt_b) == 64
+       and psql("select key || ':' || length(subject) || ':' || expires_at from inst.roster_suppressions where tenant_id = 'tn_b'") == [f'{key_b}:32:{6 + 180 * 86400000}']
+       and '"external_ids": 2' in steps['enrolment'][0],
+       'S1-06, S1-R2-06: erasure leaves the sources nothing of the person and the tenant’s list only the HMAC of their id under the tenant’s salt, for 180 days')
+    psql("delete from inst.external_ids where source_id = 'rsrc_b00e01'; delete from inst.roster_sources where id = 'rsrc_b00e01'; delete from inst.roster_suppressions")
     enrol = json.loads(steps['enrolment'][0])
     ok(all(enrol['erased'].get(k) == 0 for k in ('tdev_simulations', 'tdev_rehearsals', 'tdev_reflections', 'tdev_advisor_suggestions', 'class_predictions', 'tdev_studies', 'tdev_progress', 'tdev_progress_heads', 'tdev_badges', 'tdev_group_members', 'tdev_observations')) and enrol['anonymised'].get('feature_switches_set_by') == 0 and enrol['anonymised'].get('tdev_observations_observer_id') == 0 and enrol['anonymised'].get('tdev_practice_groups_created_by') == 0 and enrol['anonymised'].get('lesson_plans_made_by') == 0, f'S1-23: teacher development reports its counts like the plans and predictions, zeros too {enrol}')
     ok(psql("select count(*) from inst.consents where subject_id = 'l'") == ['0'] and psql("select count(*) from inst.consents where subject_id = 'erased:er_l'") == ['2'], 'consent: kept as proof under an id linked to nobody')
@@ -535,6 +538,23 @@ try:
     psql("delete from inst.submission_parts where id = 'sp_rlspart1'")
     ok(psql("select path from inst.take_file_garbage(10)") == ['tn_b/as_rlswhole/z/sp_rlspart1/p.jpg'], 'a part’s row gone, its file waits for the worker')
     ok(psql("select inst.file_garbage_done((select array_agg(id) from inst.file_garbage))") == ['1'] and psql("select count(*) from inst.file_garbage") == ['0'], 'and is struck off once removed')
+    # phase-4 review S1-R2-10: an uploaded logo waits a day after its link ends, unless shown; a logo replaced goes at once
+    lu = lambda path, who='b', until=9999999999000: psql(f"select inst.logo_uploaded('tn_b', '{path}', {until})", who)
+    ok(lu('tn_b/logo_rls00001.png', 't') == ['f'] and lu('tn_a/logo_rls00001.png') == ['f'] and lu('tn_b/../x.png') == ['f'], 'S1-R2-10: a manager records an upload of their own tenant\u2019s logo, nobody else')
+    ok(all(lu(f'tn_b/logo_rls{i:05d}.png') == ['t'] for i in range(20)) and lu('tn_b/logo_rls99999.png') == ['f'],
+       'S1-R2-10: at most 20 uploads wait at a time')
+    ok(psql("select count(*) from inst.take_file_garbage(100)") == ['0'], 'S1-R2-10: an upload waits until a day after its link ended')
+    psql("delete from inst.file_garbage")
+    had = psql("select count(*) from inst.branding where tenant_id = 'tn_b'") == ['1']
+    if not had: psql("insert into inst.branding (tenant_id, logo, updated_by, updated_at) values ('tn_b', 'vault:branding/tn_b/logo_a.png', 'b', 1)")
+    else: psql("update inst.branding set logo = 'vault:branding/tn_b/logo_a.png' where tenant_id = 'tn_b'"); psql("delete from inst.file_garbage")
+    psql("update inst.branding set logo = 'vault:branding/tn_b/logo_b.png' where tenant_id = 'tn_b'")
+    psql("insert into inst.file_garbage (bucket, path, at) values ('branding', 'tn_b/logo_b.png', 1)")
+    ok(psql("select bucket || ':' || path from inst.take_file_garbage(100)") == ['branding:tn_b/logo_a.png'] and psql("select count(*) from inst.file_garbage where path = 'tn_b/logo_b.png'") == ['0'],
+       'S1-R2-10: the logo replaced waits for the worker; the one shown is struck off the list, never removed')
+    psql("delete from inst.branding where tenant_id = 'tn_b'")
+    ok(psql("select count(*) from inst.file_garbage where path = 'tn_b/logo_b.png'") == ['1'], 'S1-R2-10: a tenant\u2019s branding gone (the tenant removed), its logo waits for the worker')
+    psql("delete from inst.file_garbage")
 
     # feedback: the class's teachers set the rubric, grade handed-in work and comment, in their own name; the learner
     # reads their own; a rubric is fixed once used
@@ -977,8 +997,9 @@ try:
     ok(all(psql(f"insert into inst.unit_roles (id, tenant_id, unit_id, person_id, role, granted_by, granted_at) values ('ur_bself01', 'tn_b', 'ou_broot01', 'b', '{r}', 'b', 1)", 'b', expect_error=True) for r in ('counsellor', 'wellbeing_reviewer')),
        'S1-01: the owner gives themselves no counsellor or wellbeing reviewer role')
     psql("insert into inst.unit_roles (id, tenant_id, unit_id, person_id, role, granted_by, granted_at) values ('ur_bcoun01', 'tn_b', 'ou_broot01', 's', 'counsellor', 'b', 1)", 'b')
-    ok(psql("select string_agg(x, ',') from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 't') x", 'b') == ['s'] and psql("select string_agg(x, ',') from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 's') x", 'b') == ['b'],
-       'S1-01: a wellbeing role given or ended is told to the other counsellors, else the owners')
+    admins_b = ','.join(psql("select person_id from inst.memberships where tenant_id = 'tn_b' and status = 'active' and roles && array['owner', 'admin'] and person_id <> 's' order by 1"))
+    ok(psql("select string_agg(x, ',') from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 't') x", 'b') == ['s'] and psql("select string_agg(x, ',') from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 's') x", 'b') == [admins_b] and 'b' in admins_b.split(','),
+       'S1-01, S1-R2-07: a wellbeing role given or ended is told to the other counsellors, else the owners and admins')
     ok(psql("select count(*) from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 'x')", 'a') == ['0'] and psql("select count(*) from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 'x')", 's') == ['0'],
        'S1-01: … answered only to whom may give roles in the unit')
     psql("delete from inst.unit_roles where id = 'ur_bcoun01'")
@@ -1166,10 +1187,18 @@ try:
     psql("delete from inst.feature_switches where tenant_id = 'tn_b' and feature = 'sso'")
     psql("update inst.roster_sources set connected_by = 't' where id = 'rsrc_b00001'")
     ok(psql("select count(*) from inst.roster_due(9999999999999, 20)") == ['0'], 'S1-03: nor when the one who connected it is no manager any more')
+    told = lambda reason: psql(f"select count(*) from inst.notifications where person_id = 'b' and kind = 'roster.attention' and params->>'sourceId' = 'rsrc_b00001' and params->>'reason' = '{reason}'")
+    psql("select count(*) from inst.roster_due(9999999999999, 20)")
+    ok(psql("select last_error from inst.roster_sources where id = 'rsrc_b00001'") == ['manager_left'] and told('manager_left') == ['1'],
+       'S1-R2-04: a source whose manager left says so, once, and the managers are told')
     psql("update inst.roster_sources set connected_by = 'b' where id = 'rsrc_b00001'")
-    for i in range(5): psql(f"select inst.roster_failed('tn_b', 'rsrc_b00001', {100 + i}, 'source_unreachable', 5)")
-    ok(psql("select status || ':' || failures || ':' || last_error || ':' || last_sync_at from inst.roster_sources where id = 'rsrc_b00001'") == ['paused:5:source_unreachable:104'],
-       'S1-03: each failure is kept with its time and reason; five in a row pause the source')
+    psql("select inst.roster_failed('tn_b', 'rsrc_b00001', 100, 'source_unreachable', 5)")
+    ok(told('failing') == ['1'] and psql("select count(*) from inst.roster_due(100 + 3600000, 20)") == ['0'] and psql("select count(*) from inst.roster_due(100 + 7200000, 20)") == ['1'],
+       'S1-R2-04: the first failure tells the managers, and the next try waits twice the period')
+    for i in range(1, 5): psql(f"select inst.roster_failed('tn_b', 'rsrc_b00001', {100 + i}, 'source_unreachable', 5)")
+    ok(psql("select status || ':' || failures || ':' || last_error || ':' || last_tried_at || ':' || paused_by || ':' || coalesce(last_sync_at::text, '-') from inst.roster_sources where id = 'rsrc_b00001'") == ['paused:5:source_unreachable:104:failures:-'],
+       'S1-03, S1-R2-04: each failure is kept with its try’s time (never as the last sync) and reason; five in a row pause the source, by its failures')
+    ok(told('failing') == ['1'] and told('paused') == ['1'], 'S1-R2-04: the managers are told it paused, once')
     # phase-4 review S1-04: a sealed secret goes only where it went, the database's floor under the API's refusal
     psql("insert into inst.roster_sources (id, tenant_id, kind, name, settings, secret_sealed, connected_by, created_at, updated_at) values ('rsrc_b00002', 'tn_b', 'oneroster_rest', 'SIS', '{\"kind\": \"oneroster_rest\", \"baseUrl\": \"https://sis.b.gr\", \"tokenUrl\": \"https://sis.b.gr/token\", \"clientId\": \"n\"}', 'v1.sealed', 'b', 1, 1)", 'b')
     ok(psql("update inst.roster_sources set settings = jsonb_set(settings, '{baseUrl}', '\"https://evil.example.net\"') where id = 'rsrc_b00002'", 'b', expect_error=True)
@@ -1187,19 +1216,31 @@ try:
        and psql("update inst.lrs_configs set endpoint = 'https://lrs.b.gr/v2/xapi' where tenant_id = 'tn_b' returning 1") == ['1'],
        'S1-04: the LRS’s credentials do not follow an endpoint to another host')
     psql("delete from inst.lrs_configs where tenant_id = 'tn_b'")
-    # phase-4 review S1-06: a person the school took out leaves only the SHA-256 of their id in each source, until readmitted
-    # (g, B's guardian, ended by hand; s1 stays, an entry about another person)
-    psql("insert into inst.external_ids (tenant_id, source_id, kind, external_id, internal_id, person_id, \"values\", state, label, updated_at) values ('tn_b', 'rsrc_b00001', 'person', 'sg', 'g', 'g', '{}', 'active', 'G', 1), ('tn_b', 'rsrc_b00001', 'enrolment', 'c1|sg', 'en_x', 'g', '{}', 'active', 'G', 1), ('tn_b', 'rsrc_b00001', 'guardian', 'sg|s1', 'g|l', 'l', '{}', 'active', 'G', 1)", 'b')
+    # phase-4 reviews S1-06, S1-R2-06: a person the school took out goes on the tenant's suppression list (keyed hashes only),
+    # which every source's plan asks, until readmitted (g, B's guardian, ended by hand; s1 stays, an entry about another person)
+    psql("insert into inst.external_ids (tenant_id, source_id, kind, external_id, internal_id, person_id, \"values\", state, label, updated_at) values ('tn_b', 'rsrc_b00001', 'person', 'sg', 'g', 'g', '{\"email\": \"G@Home.example.org\"}', 'active', 'G', 1), ('tn_b', 'rsrc_b00001', 'enrolment', 'c1|sg', 'en_x', 'g', '{}', 'active', 'G', 1), ('tn_b', 'rsrc_b00001', 'guardian', 'sg|s1', 'g|l', 'l', '{}', 'active', 'G', 1)", 'b')
     ok(psql("select inst.roster_suppress('tn_b', 'g', 5)", 'b') == ['0'], 'S1-06: nothing is suppressed while the membership is active')
     psql("update inst.memberships set status = 'ended' where tenant_id = 'tn_b' and person_id = 'g'")
     ok(psql("select inst.roster_suppress('tn_b', 'g', 5)", 't') == ['0'] and psql("select inst.roster_suppress_rows('tn_b', 'g', 5)", 'b', expect_error=True),
        'S1-06: a teacher suppresses nobody; the rows themselves are the definer functions\u2019 alone')
     ok(psql("select inst.roster_suppress('tn_b', 'g', 5)", 'b') == ['3']
        and psql("select string_agg(kind || ':' || state || ':' || external_id || ':' || internal_id || ':' || coalesce(person_id, '-') || ':' || \"values\"::text || ':' || label, ',' order by external_id) from inst.external_ids where tenant_id = 'tn_b'")
-       == [f"person:active:s1:l:l:{{}}:L,person:suppressed:|{__import__('hashlib').sha256(b'sg').hexdigest()}::-:{{}}:"],
-       'S1-06: the manager who ended it leaves the SHA-256 of the id and nothing else; the person\u2019s enrolments and guardian links go')
-    ok(psql("select inst.roster_readmit('tn_b', 'rsrc_b00001', 'sg')", 't') == ['f'] and psql("select inst.roster_readmit('tn_b', 'rsrc_b00001', 'sg')", 'b') == ['t']
-       and psql("select count(*) from inst.external_ids where tenant_id = 'tn_b'") == ['1'], 'S1-06: a manager readmits them, a teacher does not')
+       == ["person:active:s1:l:l:{}:L"],
+       'S1-06: the sources keep nothing of them; the person\u2019s enrolments and guardian links go')
+    salt_b = (psql("select encode(salt, 'hex') from inst.roster_salts where tenant_id = 'tn_b'") or [''])[0]
+    mac = lambda v: __import__('hmac').new(bytes.fromhex(salt_b or '00'), v.encode(), 'sha256').hexdigest()
+    ok(sorted(psql("select key from inst.roster_suppressions where tenant_id = 'tn_b'")) == sorted([f"e:{mac('g@home.example.org')}", f"s:{mac('rsrc_b00001|sg')}"])
+       and psql("select count(distinct subject) from inst.roster_suppressions where tenant_id = 'tn_b'") == ['1'],
+       'S1-R2-06: the list keeps the HMAC of their address and of the source\u2019s id for them, one subject, nothing else')
+    ok(psql("select count(*) from inst.roster_suppressions", 'b', expect_error=True) and psql("select count(*) from inst.roster_salts", 'b', expect_error=True)
+       and psql("select has_table_privilege('noema_app', 'inst.roster_suppressions', 'select') or has_table_privilege('noema_app', 'inst.roster_salts', 'select')") == ['f'],
+       'S1-R2-06: the list and the salt are the definer functions\u2019 alone')
+    held = lambda who, src, people, at=6: psql(f"select inst.roster_held('tn_b', '{src}', '{people}'::jsonb, {at})", who)
+    ok(held('t', 'rsrc_b00001', '[{"id": "sg"}]') == ['{}'] and held('b', 'rsrc_b00001', '[{"id": "sg"}, {"id": "s1"}]') == ['{sg}']
+       and held('b', 'rsrc_b00001', '[{"id": "zz", "email": " g@HOME.example.org"}]') == ['{zz}'] and held('b', 'rsrc_b00001', '[{"id": "sg"}]', 5 + 181 * 86400000) == ['{}'],
+       'S1-R2-06: a source\u2019s plan finds them by its id or by their address, as a manager, within their lifetime')
+    ok(psql("select inst.roster_readmit('tn_b', 'rsrc_b00001', 'zz')", 't') == ['f'] and psql("select inst.roster_readmit('tn_b', 'rsrc_b00001', 'zz')", 'b') == ['t']
+       and psql("select count(*) from inst.roster_suppressions where tenant_id = 'tn_b'") == ['0'], 'S1-06: a manager readmits them (by the id the plan held them under), a teacher does not')
     psql("update inst.memberships set status = 'active' where tenant_id = 'tn_b' and person_id = 'g'")
     psql("delete from inst.external_ids; delete from inst.roster_sources; delete from inst.sso_domains; delete from inst.sso_connections")
 
@@ -1363,10 +1404,24 @@ try:
     # phase-4 review S1-08: phase 4's personal data has its periods; an announcement sent long ago goes, a scheduled one stays
     an = "insert into inst.announcements (id, tenant_id, scope, audience, title, body, status, send_at, published_at, created_by, created_at, updated_by, updated_at) values ('{id}', 'tn_race01', 'school', array['staff'], 'T', 'B', '{st}', 1, {pub}, 'x', 1, 'x', 1)"
     psql(an.format(id='an_swept01', st='published', pub='1')); psql(an.format(id='an_kept001', st='scheduled', pub='null'))
-    new_cats = ['applications', 'roster_runs', 'messages', 'attendance', 'live_answers', 'office_bookings', 'ended_cards', 'sign_in_clients']
+    # S1-R2-08: a conversation whose last message is past the period goes with its reads; a live one stays
+    cv = "insert into inst.conversations (id, tenant_id, party_a, party_b, created_by, created_at, last_message_at) values ('{id}', 'tn_race01', 'pa', 'pb', 'pa', 1, {at})"
+    psql(cv.format(id='cn_swept001', at='1')); psql(cv.format(id='cn_kept0001', at='(extract(epoch from now()) * 1000)::bigint').replace("'pa', 'pb'", "'pa', 'pc'"))
+    psql("insert into inst.conversation_reads (conversation_id, tenant_id, person_id, read_at) values ('cn_swept001', 'tn_race01', 'pa', 1)")
+    new_cats = ['applications', 'roster_runs', 'messages', 'attendance', 'live_answers', 'office_bookings', 'ended_cards', 'sign_in_clients', 'roster_suppressions']
     swept = json.loads(''.join(as_role('noema_worker', "select inst.retention_sweep_batch(9999999999999, 1000, array[" + ', '.join(f"'{c}'" for c in new_cats) + "])")))
     ok(sorted(swept) == sorted(new_cats) and swept['messages'] >= 1 and psql("select string_agg(id, ',') from inst.announcements where tenant_id = 'tn_race01'") == ['an_kept001'],
        f'S1-08: each of phase 4\u2019s categories is swept, by its own key; what still waits stays {swept}')
+    ok(psql("select string_agg(id, ',') from inst.conversations where tenant_id = 'tn_race01'") == ['cn_kept0001'] and psql("select count(*) from inst.conversation_reads where tenant_id = 'tn_race01'") == ['0'],
+       'S1-R2-08: a conversation goes once its last message is past the period, with its reads; a live one stays')
+    psql("delete from inst.conversations where tenant_id = 'tn_race01'")
+    for q in ("inst.attendance_records x where x.lesson_at < 5", "inst.absence_excuses x where x.to_at < 5", "inst.live_answers x where x.answered_at < 5",
+              "inst.office_bookings x where x.ends_at < 5", "inst.conversation_messages x where x.created_at < 5", "inst.conversations x where x.last_message_at < 5",
+              "inst.announcements x where x.status in ('published', 'cancelled', 'failed') and x.updated_at < 5", "inst.roster_runs x where x.created_at < 5",
+              "inst.external_ids x where x.state = 'removed' and x.updated_at < 5",
+              "inst.applications x where x.status in ('declined', 'lapsed') and coalesce(x.decided_at, x.updated_at) < 5"):
+        plan = '\n'.join(psql(f"set enable_seqscan = off; explain select x.ctid from {q}"))
+        ok('Index' in plan and 'Seq Scan' not in plan, f'S1-R2-08: the sweep finds its rows through an index: {q}')
     legacy = json.loads(''.join(psql("select inst.retention_sweep(1, 10)")))
     ok(all(c in legacy for c in new_cats), 'S1-08: … and by 006\u2019s sweep as well')
     psql("delete from inst.announcements where tenant_id = 'tn_race01'")

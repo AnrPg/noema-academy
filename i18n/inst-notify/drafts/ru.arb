@@ -150,5 +150,11 @@
   "inst.notify.kind.wellbeing.contact.title": "Школьный психолог хотел бы с тобой поговорить",
   "inst.notify.kind.wellbeing.contact.name": "Приглашения к разговору от школьного психолога",
   "inst.notify.kind.wellbeing.role.title": "{event, select, given {Назначена роль по благополучию} ended {Снята роль по благополучию} other {Изменилась роль по благополучию}}",
-  "inst.notify.kind.wellbeing.role.name": "Назначение и снятие ролей по благополучию"
+  "inst.notify.kind.wellbeing.role.name": "Назначение и снятие ролей по благополучию",
+  "inst.notify.kind.sso.sign_in_held.title": "{event, select, card_locked {Карточка входа ребёнка заблокирована после неверных кодов} page_paused {Страница входа твоего класса приостановлена после многих неверных попыток} other {Вход детей приостановлен}}",
+  "inst.notify.kind.sso.sign_in_held.name": "Вход детей заблокирован или приостановлен",
+  "inst.notify.kind.roster.attention.title": "{reason, select, failing {Синхронизация источника списков не удаётся} paused {Источник списков приостановлен после нескольких неудач} manager_left {Источник списков остановлен: подключивший его администратор ушёл} other {Источнику списков нужен администратор}}",
+  "inst.notify.kind.roster.attention.name": "Источники списков, которым нужен администратор",
+  "inst.notify.kind.comm.announcement_missed.title": "Твоё запланированное объявление не отправлено: его время прошло. Проверь его и запланируй снова.",
+  "inst.notify.kind.comm.announcement_missed.name": "Запланированные объявления, не отправленные вовремя"
 }

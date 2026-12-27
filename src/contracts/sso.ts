@@ -167,9 +167,11 @@ export const CHILD_LIMITS = Object.freeze({
   minPictures: 3,
   maxPictures: 6,
   defaultPictures: 4,
-  /** wrong picture codes in a row before the card locks */
-  failuresBeforeLock: 5,
-  /** the first lock; each further wrong code doubles it, up to maxLockMs */
+  /** different clients that got a card's code wrong within classWindowMs before it locks for everyone (S1-R2-03) */
+  cardClients: 3,
+  /** different clients among the classFailures wrong tries of the window before the page pauses for everyone (S1-R2-03) */
+  pageClients: 5,
+  /** the first lock; each further lock in a row doubles it, up to maxLockMs */
   lockMs: 15 * 60_000,
   maxLockMs: 24 * 3600_000,
   /** wrong tries on a class's page within classWindowMs before the page pauses for classPauseMs */
@@ -178,8 +180,9 @@ export const CHILD_LIMITS = Object.freeze({
   classPauseMs: 10 * 60_000,
   /**
    * One client's own budget within classWindowMs (phase-4 review S1-19; the client: the address its tries come from):
-   * wrong codes on one card, and wrong tries on a class's page. Past it that client alone waits classPauseMs, so one
-   * client never reaches a card's lock (failuresBeforeLock) or the class's pause (classFailures).
+   * wrong codes on one card, and wrong tries on a class's page. Past it that client alone waits classPauseMs and its tries
+   * stop counting; a card's lock (cardClients) and the class's pause (pageClients) need several different clients, so one
+   * client never reaches them (S1-R2-03).
    */
   clientCardFailures: 4,
   clientFailures: 29,
@@ -207,6 +210,8 @@ export interface ChildCredential {
   readonly status: 'active' | 'revoked';
   readonly issuedBy: string;
   readonly issuedAt: number;
+  /** the card's locks in a row since its last sign-in or a teacher's unlock (each lock lasts twice the one before;
+   *  phase-4 review S1-R2-03) */
   readonly failures: number;
   readonly lockedUntil: number | null;
   readonly lastSignInAt: number | null;
@@ -231,22 +236,23 @@ export type ChildSignInOutcome =
   | { readonly status: 'paused'; readonly pausedUntil: number }
   | { readonly status: 'not_found' };
 
-/** A wrong picture code: how many in a row, and until when the card is locked (null: not yet). */
-export function afterWrongCode(failures: number, now: number): { failures: number; lockedUntil: number | null } {
-  const n = failures + 1;
-  if (n < CHILD_LIMITS.failuresBeforeLock) return { failures: n, lockedUntil: null };
-  const ms = Math.min(CHILD_LIMITS.maxLockMs, CHILD_LIMITS.lockMs * 2 ** (n - CHILD_LIMITS.failuresBeforeLock));
-  return { failures: n, lockedUntil: now + ms };
+/** A card locks for everyone (cardClients different clients got it wrong in the window): its locks in a row, and until
+ *  when (15 minutes, twice as long with each lock in a row, at most a day; phase-4 review S1-R2-03). */
+export function cardLock(locks: number, now: number): { failures: number; lockedUntil: number } {
+  const ms = Math.min(CHILD_LIMITS.maxLockMs, CHILD_LIMITS.lockMs * 2 ** Math.min(locks, 20));
+  return { failures: locks + 1, lockedUntil: now + ms };
 }
 
-/** A wrong try on a class's page: the window's count, and until when the page pauses (null: it does not). */
-export function afterClassFailure(c: Pick<ClassSignIn, 'failures' | 'windowStart'>, now: number) {
+/** A wrong try on a class's page: the window's count, and until when the page pauses (null: it does not) — only after
+ *  classFailures tries from at least pageClients different clients (`clients`: those with tries in the window, S1-R2-03). */
+export function afterClassFailure(c: Pick<ClassSignIn, 'failures' | 'windowStart'>, clients: number, now: number) {
   const fresh = now - c.windowStart >= CHILD_LIMITS.classWindowMs;
   const failures = (fresh ? 0 : c.failures) + 1;
   return {
     failures,
     windowStart: fresh ? now : c.windowStart,
-    pausedUntil: failures >= CHILD_LIMITS.classFailures ? now + CHILD_LIMITS.classPauseMs : null,
+    pausedUntil:
+      !fresh && failures >= CHILD_LIMITS.classFailures && clients >= CHILD_LIMITS.pageClients ? now + CHILD_LIMITS.classPauseMs : null,
   };
 }
 

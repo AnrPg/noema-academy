@@ -150,5 +150,11 @@
   "inst.notify.kind.wellbeing.contact.title": "Un conseiller aimerait te parler",
   "inst.notify.kind.wellbeing.contact.name": "Invitations du conseiller à parler",
   "inst.notify.kind.wellbeing.role.title": "{event, select, given {Un rôle de bien-être a été attribué} ended {Un rôle de bien-être a pris fin} other {Un rôle de bien-être a changé}}",
-  "inst.notify.kind.wellbeing.role.name": "Rôles de bien-être attribués ou retirés"
+  "inst.notify.kind.wellbeing.role.name": "Rôles de bien-être attribués ou retirés",
+  "inst.notify.kind.sso.sign_in_held.title": "{event, select, card_locked {La carte de connexion d’un enfant a été bloquée après des codes erronés} page_paused {La page de connexion de ta classe a été suspendue après de nombreux essais erronés} other {La connexion des enfants a été suspendue}}",
+  "inst.notify.kind.sso.sign_in_held.name": "Connexion des enfants bloquée ou suspendue",
+  "inst.notify.kind.roster.attention.title": "{reason, select, failing {Les synchronisations d’une source de listes échouent} paused {Une source de listes s’est mise en pause après plusieurs échecs} manager_left {Une source de listes s’est arrêtée : le gestionnaire qui l’a connectée est parti} other {Une source de listes a besoin d’un gestionnaire}}",
+  "inst.notify.kind.roster.attention.name": "Sources de listes qui ont besoin d’un gestionnaire",
+  "inst.notify.kind.comm.announcement_missed.title": "Ton annonce programmée n’a pas été envoyée : son heure était passée. Vérifie-la et programme-la à nouveau.",
+  "inst.notify.kind.comm.announcement_missed.name": "Annonces programmées non envoyées à temps"
 }

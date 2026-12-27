@@ -1079,3 +1079,23 @@ test('phase-4 review S1-10, S1-12: SCIM and the calendar feeds are traced; SCIM 
   const prod = createApi({ NOEMA_ENVIRONMENT: 'production' }, { verifier, tracer, now: () => NOW });
   assert.equal((await prod.fetch(new Request(feed))).status, 503, 'production without a calendar key answers no feed');
 });
+
+test('phase-4 review S1-R2-02: NOEMA_PROXY_HOPS unset — an error at start in production, and the first forwarded request says so once', async () => {
+  const errs = async (env: Record<string, string>, requests: Request[]): Promise<string[]> => {
+    const tracer = memoryTracer(() => NOW);
+    const a = createApi(env, { verifier, tracer, now: () => NOW });
+    for (const r of requests) await a.fetch(r);
+    await tracer.flush();
+    return tracer.batches
+      .flatMap(b => b.logs)
+      .filter(l => l.name === 'noema.api.proxy_hops' && l.level === 'error')
+      .map(l => String(l.attributes['error.type']));
+  };
+  const feed = (): Request =>
+    new Request(`${BASE}/calendar/v1/${'A'.repeat(43)}.ics`, { headers: { 'x-forwarded-for': '203.0.113.7', 'x-noema-peer': '10.0.0.5' } });
+  assert.deepEqual(await errs({ NOEMA_ENVIRONMENT: 'production' }, []), ['proxy_hops_unset']);
+  assert.deepEqual(await errs({ NOEMA_ENVIRONMENT: 'production', NOEMA_PROXY_HOPS: 'two' }, []), ['proxy_hops_invalid']);
+  assert.deepEqual(await errs({ NOEMA_ENVIRONMENT: 'production', NOEMA_PROXY_HOPS: '1' }, [feed()]), []);
+  assert.deepEqual(await errs({}, [feed(), feed()]), ['proxy_hops_unset_behind_proxy'], 'once');
+  assert.deepEqual(await errs({}, [new Request(`${BASE}/calendar/v1/${'A'.repeat(43)}.ics`)]), [], 'not forwarded: nothing to say');
+});

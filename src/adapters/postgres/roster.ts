@@ -44,9 +44,11 @@ interface SourceRow {
   last_error: string | null;
   revision: Num;
   failures: Num;
+  last_tried_at: Num | null;
+  paused_by: 'manager' | 'failures' | null;
 }
 const SOURCE =
-  'id, tenant_id, kind, name, settings, secret_sealed, parent_unit_id, every_hours, auto_apply, status, connected_by, created_at, updated_at, last_sync_at, last_run_id, last_error, revision, failures';
+  'id, tenant_id, kind, name, settings, secret_sealed, parent_unit_id, every_hours, auto_apply, status, connected_by, created_at, updated_at, last_sync_at, last_run_id, last_error, revision, failures, last_tried_at, paused_by';
 const sourceOf = (r: SourceRow): RosterSource =>
   Object.freeze({
     id: r.id,
@@ -67,6 +69,8 @@ const sourceOf = (r: SourceRow): RosterSource =>
     lastError: r.last_error,
     revision: Number(r.revision),
     failures: Number(r.failures),
+    lastTriedAt: num(r.last_tried_at),
+    pausedBy: r.paused_by,
   });
 
 interface RunRow {
@@ -113,7 +117,7 @@ interface EntryRow {
   internal_id: string;
   person_id: string | null;
   values: Record<string, string | null>;
-  state: 'active' | 'removed' | 'suppressed';
+  state: 'active' | 'removed';
   created: boolean;
   label: string;
   updated_at: Num;
@@ -177,19 +181,21 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
         s.lastError,
         s.revision,
         s.failures,
+        s.lastTriedAt,
+        s.pausedBy,
       ];
       const rows =
         expected === 0
           ? await tx.query<{ id: string }>(
               `insert into inst.roster_sources (${SOURCE})
-               values ($1, $2, $3, $4, ($5::text)::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+               values ($1, $2, $3, $4, ($5::text)::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
                on conflict (id) do nothing returning id`,
               values,
             )
           : await tx.query<{ id: string }>(
               `update inst.roster_sources set kind = $3, name = $4, settings = ($5::text)::jsonb, secret_sealed = $6, parent_unit_id = $7,
                       every_hours = $8, auto_apply = $9, status = $10, connected_by = $11, updated_at = $13, last_sync_at = $14,
-                      last_run_id = $15, last_error = $16, revision = $17, failures = $18
+                      last_run_id = $15, last_error = $16, revision = $17, failures = $18, last_tried_at = $19, paused_by = $20
                 where id = $1 and tenant_id = $2 and revision = $12 returning id`,
               [...values.slice(0, 11), expected, ...values.slice(12)],
             );
@@ -200,12 +206,71 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
         await tx.query<EntryRow>(`select ${ENTRY} from inst.external_ids where tenant_id = $1 and source_id = $2`, [tenantId, sourceId])
       ).map(entryOf);
     },
+    async mapSlice(tenantId, sourceId, want) {
+      // the part one SCIM change can touch (S1-R2-12), through the indexes on an enrolment's and a link's two sides
+      const cols = ENTRY.split(', ')
+        .map(c => `x.${c}`)
+        .join(', ');
+      return (
+        await tx.query<EntryRow>(
+          `with own as (
+             select x.external_id as id from inst.external_ids x
+              where x.tenant_id = $1 and x.source_id = $2 and x.kind = 'person' and x."values"->>'email' = any($4::text[])
+             union select unnest($3::text[])
+           ),
+           links as (
+             select ${cols} from inst.external_ids x
+              where x.tenant_id = $1 and x.source_id = $2 and x.kind = 'enrolment'
+                and (split_part(x.external_id, '|', 2) in (select id from own) or split_part(x.external_id, '|', 1) = any($5::text[]))
+             union all
+             select ${cols} from inst.external_ids x
+              where x.tenant_id = $1 and x.source_id = $2 and x.kind = 'guardian'
+                and (split_part(x.external_id, '|', 1) in (select id from own) or split_part(x.external_id, '|', 2) in (select id from own))
+           ),
+           people as (
+             select id from own
+             union select split_part(l.external_id, '|', 2) from links l
+             union select split_part(l.external_id, '|', 1) from links l where l.kind = 'guardian'
+           ),
+           classes as (
+             select unnest($5::text[]) as id
+             union select split_part(l.external_id, '|', 1) from links l where l.kind = 'enrolment'
+           )
+           select ${cols} from inst.external_ids x
+            where x.tenant_id = $1 and x.source_id = $2
+              and ((x.kind = 'person' and x.external_id in (select id from people))
+                or (x.kind = 'class' and x.external_id in (select id from classes)))
+           union all
+           select ${ENTRY} from links`,
+          [tenantId, sourceId, [...want.people], [...want.emails], [...want.classes]],
+        )
+      ).map(entryOf);
+    },
+    async mapSize(tenantId, sourceId) {
+      const rows = await tx.query<{ kind: string; n: number | string }>(
+        `select kind, count(*) as n from inst.external_ids
+          where tenant_id = $1 and source_id = $2 and state = 'active' and kind in ('person', 'class', 'enrolment') group by kind`,
+        [tenantId, sourceId],
+      );
+      const n = (k: string): number => Number(rows.find(r => r.kind === k)?.n ?? 0);
+      return { people: n('person'), classes: n('class'), enrolments: n('enrolment') };
+    },
     async lockSource(tenantId, sourceId) {
       await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`roster_source:${tenantId}:${sourceId}`]);
     },
     async suppress(tenantId, personId, now) {
       const rows = await tx.query<{ n: number }>('select inst.roster_suppress($1, $2, $3) as n', [tenantId, personId, now]);
       return rows[0]?.n ?? 0;
+    },
+    async held(tenantId, sourceId, people, now) {
+      if (!people.length) return [];
+      const rows = await tx.query<{ ids: string[] }>('select to_jsonb(inst.roster_held($1, $2, ($3::text)::jsonb, $4)) as ids', [
+        tenantId,
+        sourceId,
+        JSON.stringify(people.map(p => ({ id: p.externalId, email: p.email }))),
+        now,
+      ]);
+      return rows[0]?.ids ?? [];
     },
     async readmit(tenantId, sourceId, externalId) {
       const rows = await tx.query<{ ok: boolean }>('select inst.roster_readmit($1, $2, $3) as ok', [tenantId, sourceId, externalId]);

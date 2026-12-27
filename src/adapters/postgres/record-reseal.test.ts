@@ -10,7 +10,8 @@ import { after, test } from 'node:test';
 import { pgClient } from './client.ts';
 import { aesGcmCipher } from '../crypto/aes-gcm-cipher.ts';
 import { recordContext } from '../../contracts/enrolment.ts';
-import { resealRecords, sealedKeyCounts } from './record-reseal.ts';
+import { resealRecords, resealSecrets, sealedKeyCounts, secretKeyCounts } from './record-reseal.ts';
+import { aesSecretBox } from '../crypto/secret-box.ts';
 
 const url = process.env['NOEMA_TEST_ADMIN_URL'] ?? process.env['NOEMA_TEST_DATABASE_URL'];
 if (!url) {
@@ -66,6 +67,56 @@ if (!url) {
     assert.deepEqual(JSON.parse(await onlyNew.open(p1?.v ?? '', recordContext(TN, 'p1', 'details'))), { part: 'details', person: 'p1' });
     const [g] = await sql.query<{ v: string }>(`select contact_sealed as v from inst.guardian_links where id = 'gl_reseal01'`);
     assert.equal(await onlyNew.open(g?.v ?? '', recordContext(TN, 'gl_reseal01', 'contact')), '{"phone":"1"}', 'each with its own context');
+    await sql.query(`delete from inst.tenants where id = $1`, [TN]);
+  });
+
+  test('the secrets’ key ring is rotated: every sealed secret, the pseudonym key unchanged (S1-R2-09)', async () => {
+    const one = aesSecretBox(new Uint8Array(32).fill(3));
+    const ring = aesSecretBox([
+      { id: 's2', key: new Uint8Array(32).fill(4) },
+      { id: 'v1', key: new Uint8Array(32).fill(3) },
+    ]);
+    const onlyS2 = aesSecretBox([{ id: 's2', key: new Uint8Array(32).fill(4) }]);
+    await sql.query(`delete from inst.tenants where id = $1`, [TN]);
+    await sql.query(
+      `insert into inst.tenants (id, kind, name, country, max_members, structure, created_by) values ($1, 'school', 'R', 'GR', 100, 'single', 'o')`,
+      [TN],
+    );
+    const before = (await secretKeyCounts(sql)).total;
+    await sql.query(
+      `insert into inst.roster_sources (id, tenant_id, kind, name, settings, secret_sealed, connected_by, created_at, updated_at)
+       values ('rsrc_reseal1', $1, 'oneroster_rest', 'S', '{"kind": "oneroster_rest", "baseUrl": "https://sis.example.org"}', $2, 'o', 1, 1)`,
+      [TN, await one.seal('roster-secret')],
+    );
+    await sql.query(
+      `insert into inst.sso_connections (id, tenant_id, kind, name, status, settings, default_role, created_at, updated_by, updated_at)
+       values ('sso_reseal1', $1, 'oidc', 'O', 'active', jsonb_build_object('kind', 'oidc', 'issuer', 'https://id.example.org', 'clientId', 'c', 'secretSealed', $2::text), 'learner', 1, 'o', 1)`,
+      [TN, await one.seal('oidc-secret')],
+    );
+    await sql.query(
+      `insert into inst.lrs_configs (tenant_id, endpoint, version, home_page, kinds, key_hint, credentials, pseudonym_key, created_by, created_at, updated_by, updated_at)
+       values ($1, 'https://lrs.example.org/xapi', '1.0.3', 'https://school.example.org', '{}', 'k…', $2, $3, 'o', 1, 'o', 1)`,
+      [TN, await one.seal('key:secret'), await one.seal('ab'.repeat(32))],
+    );
+    const counted = (await secretKeyCounts(sql)).total;
+    assert.equal((counted['v1'] ?? 0) - (before['v1'] ?? 0), 4);
+    const dry = await resealSecrets(sql, ring, { dryRun: true, batch: 1 });
+    assert.ok(dry.resealed >= 4, JSON.stringify(dry));
+    assert.deepEqual((await secretKeyCounts(sql)).total, counted, 'a dry run changes nothing');
+    const done = await resealSecrets(sql, ring, { batch: 1 });
+    assert.ok(done.resealed >= 4 && done.moved === 0, JSON.stringify(done));
+    assert.equal((await secretKeyCounts(sql)).total['v1'] ?? 0, 0, 'the first key seals nothing any more: it may leave the ring');
+    const [r] = await sql.query<{ a: string; b: string; c: string; d: string }>(
+      `select s.secret_sealed as a, c.settings ->> 'secretSealed' as b, l.credentials as c, l.pseudonym_key as d
+         from inst.roster_sources s, inst.sso_connections c, inst.lrs_configs l
+        where s.id = 'rsrc_reseal1' and c.id = 'sso_reseal1' and l.tenant_id = $1`,
+      [TN],
+    );
+    assert.deepEqual(
+      await Promise.all([r?.a, r?.b, r?.c, r?.d].map(v => onlyS2.open(v ?? ''))),
+      ['roster-secret', 'oidc-secret', 'key:secret', 'ab'.repeat(32)],
+      'each opens with the new key alone, the pseudonym key unchanged',
+    );
     await sql.query(`delete from inst.tenants where id = $1`, [TN]);
   });
 }

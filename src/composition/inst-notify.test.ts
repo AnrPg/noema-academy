@@ -347,7 +347,7 @@ test('the webhooks: create (secret once), replay, new secret, stop; a teacher is
   url.dispatchEvent(new Event('input'));
   const filter = el.querySelector<HTMLInputElement>('.nt-filter-events');
   assert.ok(filter);
-  filter.value = 'EnrolmentEnded';
+  filter.value = 'EnrolmentWithdrawn';
   filter.dispatchEvent(new Event('input'));
   await until(() => el.querySelectorAll('.nt-events input').length === 1);
   el.querySelector<HTMLButtonElement>('.nt-pick-shown')?.click();

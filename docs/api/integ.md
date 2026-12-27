@@ -785,12 +785,27 @@ Output:
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
+    "lastTriedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
     "nextSyncAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
     "lastError": {
       "type": "string"
+    },
+    "pausedBy": {
+      "type": "string",
+      "enum": [
+        "manager",
+        "failures"
+      ]
+    },
+    "failures": {
+      "type": "integer",
+      "minimum": 0
     },
     "lastRun": {
       "type": "object",
@@ -2625,12 +2640,27 @@ Output:
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
           },
+          "lastTriedAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
           "nextSyncAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
           },
           "lastError": {
             "type": "string"
+          },
+          "pausedBy": {
+            "type": "string",
+            "enum": [
+              "manager",
+              "failures"
+            ]
+          },
+          "failures": {
+            "type": "integer",
+            "minimum": 0
           },
           "lastRun": {
             "type": "object",

@@ -122,3 +122,14 @@ From 35 days back to 400 ahead, at most 5000 events:
 - Whoever holds the address reads that person's calendar until it is reset: the screens say to keep it like a password.
 - A feed can never show more than its person may read now: a lost enrolment, a guardian link ended or a switch turned
   off changes the next fetch.
+
+## Phase-4 review, round 2 (2026-12-27)
+
+- The client a limit counts is never the proxy in front of the API (review S1-R2-02). `NOEMA_PROXY_HOPS` says how many
+  trusted proxies there are; when it is unset and a request came through a proxy, the API takes the entry the nearest proxy
+  appended (one hop, the documented ingress) and logs `proxy_hops_unset_behind_proxy` once, and a production API logs
+  `proxy_hops_unset` at start. Starting is not refused, as with the shared nonce key (docs/API_SERVER.md): the image sets
+  production on staging too. An IPv6 client is counted by its /64.
+- Beside the fetches per client, the feeds count addresses that are no feed, per client and from everyone. A client past its
+  own misses is refused before any look-up; once everyone's misses are spent, only clients that missed are refused. A
+  calendar app whose addresses are good never misses, so no client can lock the feeds for everyone.

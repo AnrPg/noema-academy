@@ -1656,7 +1656,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         }
         erased['roster_changes'] = changesGone;
         // each source keeps only the SHA-256 of their external id, and holds them instead of bringing them back (S1-06)
-        erased['external_ids'] = suppressPerson(db.t.externalIds, t, who, at);
+        erased['external_ids'] = suppressPerson(db.t, t, who, at);
         let open = 0;
         for (const [k, r] of db.t.rosterRuns)
           if (r.tenantId === t && (r.status === 'previewed' || r.status === 'held')) {
@@ -2362,6 +2362,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           runs++;
         }
       out['roster_runs'] = runs + dropFrom(db.t.externalIds, e => e.state === 'removed' && old(e.tenantId, 'roster_runs', e.updatedAt));
+      out['roster_suppressions'] = dropFrom(db.t.rosterSuppressions, x => x.expiresAt <= now);
       let msgs: number;
       [db.t.conversationMessages, msgs] = count(db.t.conversationMessages, x => old(x.tenantId, 'messages', x.createdAt));
       const gone = new Set(
@@ -2369,7 +2370,12 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       );
       for (const id of gone) db.t.announcements.delete(id);
       db.t.announcementRecipients = db.t.announcementRecipients.filter(x => !gone.has(x.announcementId));
-      out['messages'] = msgs + gone.size;
+      // a conversation whose last message is past the period goes, with its messages and reads (S1-R2-08)
+      const ended = new Set([...db.t.conversations.values()].filter(c => old(c.tenantId, 'messages', c.lastMessageAt)).map(c => c.id));
+      for (const id of ended) db.t.conversations.delete(id);
+      db.t.conversationMessages = db.t.conversationMessages.filter(x => !ended.has(x.conversationId));
+      for (const [k, r] of db.t.conversationReads) if (ended.has(r.conversationId)) db.t.conversationReads.delete(k);
+      out['messages'] = msgs + gone.size + ended.size;
       let marks: number;
       let excuses: number;
       [db.t.attendanceRecords, marks] = count(db.t.attendanceRecords, x => old(x.tenantId, 'attendance', x.lessonAt));

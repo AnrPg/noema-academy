@@ -603,5 +603,29 @@
   "inst.notify.kind.wellbeing.role.name": "Wellbeing roles given or ended",
   "@inst.notify.kind.wellbeing.role.name": {
     "description": "The kind wellbeing.role as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.sso.sign_in_held.title": "{event, select, card_locked {A child’s sign-in card was locked after wrong codes} page_paused {Your class’s sign-in page was paused after many wrong tries} other {Children’s sign-in was held}}",
+  "@inst.notify.kind.sso.sign_in_held.title": {
+    "description": "A notification of kind sso.sign_in_held in the list (phase-4 review S1-R2-03), told to the class's teachers: wrong picture codes from several devices locked a child's sign-in card for everyone, or many wrong tries paused the class's sign-in page. The teacher can let the child in again from the children's cards. {event}: card_locked, page_paused. One short sentence."
+  },
+  "inst.notify.kind.sso.sign_in_held.name": "Children’s sign-in locked or paused",
+  "@inst.notify.kind.sso.sign_in_held.name": {
+    "description": "The kind sso.sign_in_held as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.roster.attention.title": "{reason, select, failing {A roster source’s syncs are failing} paused {A roster source paused after failing several times} manager_left {A roster source stopped: the manager who connected it left} other {A roster source needs a manager}}",
+  "@inst.notify.kind.roster.attention.title": {
+    "description": "A notification of kind roster.attention in the list (phase-4 review S1-R2-04), told to the school's managers: a roster source (a list of people and classes kept in sync from another system) needs a manager. {reason}: failing (its scheduled syncs started to fail; it keeps trying, less often), paused (it failed too many times in a row and stopped), manager_left (the manager it syncs as is no longer a manager; any manager's change makes it theirs). One short sentence."
+  },
+  "inst.notify.kind.roster.attention.name": "Roster sources that need a manager",
+  "@inst.notify.kind.roster.attention.name": {
+    "description": "The kind roster.attention as a row of the settings (a short name of what is told)."
+  },
+  "inst.notify.kind.comm.announcement_missed.title": "Your scheduled announcement was not sent: its time had passed. Check it and schedule it again.",
+  "@inst.notify.kind.comm.announcement_missed.title": {
+    "description": "Notification: a scheduled announcement of the reader's was not sent, as it came due too late (messaging was switched off meanwhile)"
+  },
+  "inst.notify.kind.comm.announcement_missed.name": "Scheduled announcements not sent in time",
+  "@inst.notify.kind.comm.announcement_missed.name": {
+    "description": "Name of the notification kind in the preferences: scheduled announcements not sent because they were too late"
   }
 }

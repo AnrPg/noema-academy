@@ -708,6 +708,9 @@ export function handleSchoolOperations(bus: OperationBus, d: SchoolDeps): void {
       const now = d.now();
       const path = `${input.tenantId}/${safeId('logo_', d.newId())}.${ext}`;
       const upload = await d.files.signUpload(LOGO_BUCKET, path, now);
+      // its file goes unless the branding shows it; at most SCHOOL_LIMITS.logoUploadsPerDay wait (phase-4 review S1-R2-10)
+      if (!(await tx.school.logoUploaded(input.tenantId, path, upload.expiresAt)))
+        return refuse(tx, ctx, input.tenantId, op, null, 'too_many_uploads', { max: SCHOOL_LIMITS.logoUploadsPerDay });
       await audited(tx, ctx, now, input.tenantId, op, input.tenantId);
       const events = await emit(
         tx,

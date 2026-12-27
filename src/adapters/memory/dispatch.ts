@@ -1,6 +1,7 @@
 /** In-memory ServerOutbox, MessageQueue (pgmq's semantics: visibility timeout, read count, archive), ConsumerInbox and
     JobStore (src/ports/dispatch.ts, src/ports/jobs.ts): the tests' adapters and a server run without a database. */
 import type { CloudEvent } from '../../contracts/events/cloudevents.ts';
+import { undeclaredWebhookFields } from '../../contracts/webhooks.ts';
 import type { ConsumerInbox, MessageQueue, OutboxRow, QueuedMessage, ServerOutbox } from '../../ports/dispatch.ts';
 import type { Job, JobStore, NewJob, PlatformUnitOfWork } from '../../ports/jobs.ts';
 
@@ -12,6 +13,12 @@ export function memoryOutbox(
   return {
     rows: () => rows,
     append(events: readonly CloudEvent[]) {
+      // an event that may leave by webhook carries only the fields its catalogue schema declares: every test and gate over
+      // this outbox checks every such emitter (phase-4 review S1-R2-01)
+      for (const event of events) {
+        const extra = undeclaredWebhookFields(event);
+        if (extra.length) return Promise.reject(new Error(`${event.type}: fields its schema does not declare: ${extra.join(', ')}`));
+      }
       // an event id is written once (as inst.outbox's unique event_id: a repeated event is the same event)
       for (const event of events)
         if (!rows.some(r => r.event.id === event.id)) rows.push({ seq: ++seq, event, at: now(), dispatched: false, queued: false });

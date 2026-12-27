@@ -10,7 +10,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Role } from '../../contracts/tenancy.ts';
 import { CHILD_LIMITS, cardRef, type ChildCredential, type ScimToken, type SsoConnection } from '../../contracts/sso.ts';
-import { suppressedKey, type ExternalIdEntry, type PlannedChange, type RosterRun, type RosterSource } from '../../contracts/roster.ts';
+import { ROSTER_LIMITS, type ExternalIdEntry, type PlannedChange, type RosterRun, type RosterSource } from '../../contracts/roster.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
 
 const T0 = Date.UTC(2026, 11, 26, 9);
@@ -85,6 +85,8 @@ const source = (id: string, over: Partial<RosterSource> = {}): RosterSource => (
   lastError: null,
   revision: 1,
   failures: 0,
+  lastTriedAt: null,
+  pausedBy: null,
   ...over,
 });
 const counts = { add: 1, update: 0, remove: 0, restore: 0, held: 0, unchanged: 0, problems: 0 };
@@ -297,33 +299,57 @@ export function ssoContract(name: string, make: TenancyFactory): void {
         lockedUntil: T0 + 6 + CHILD_LIMITS.classPauseMs,
       });
       assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, T0 + 7)))?.cards[1]?.locked, false, 'the card itself is not locked');
-      // another client's wrong code is the card's fifth in a row: the card locks for 15 minutes, for every client
+      // a second client's wrong code does not lock it either; a third different client's does, for everyone (S1-R2-03)
       assert.deepEqual(await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], B), T0 + 8)), {
         status: 'wrong',
-        lockedUntil: T0 + 8 + CHILD_LIMITS.lockMs,
+        lockedUntil: null,
       });
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], C), T0 + 9))).status, 'locked');
-      assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, T0 + 9)))?.cards[1]?.locked, true);
+      assert.deepEqual(await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], C), T0 + 9)), {
+        status: 'wrong',
+        lockedUntil: T0 + 9 + CHILD_LIMITS.lockMs,
+      });
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], D), T0 + 10))).status, 'locked');
+      assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, T0 + 10)))?.cards[1]?.locked, true);
+      // the class's teacher is told (S1-R2-03)
+      const told = async (event: string): Promise<number> =>
+        (await run_('t', tx => tx.notify.mine(null, 100, false))).filter(n => n.kind === 'sso.sign_in_held' && n.params['event'] === event)
+          .length;
+      assert.equal(await told('card_locked'), 1, 'the teacher is told the card locked');
       // the teacher lifts it in one action: the card and every client's wait on it
       await assert.rejects(
-        run_('u', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'l', T0 + 10)),
+        run_('u', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'l', T0 + 11)),
         'a teacher of another class',
       );
-      assert.equal(await run_('t', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'zz', T0 + 10)), false, 'no such card');
-      assert.equal(await run_('t', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'l', T0 + 10)), true);
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], A), T0 + 11))).status, 'ok', 'unlocked');
-      // a lock ends by itself too
-      for (let i = 0; i < CHILD_LIMITS.clientCardFailures; i++)
-        await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], B), T0 + 12 + i));
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], C), T0 + 16))).status, 'wrong');
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], D), T0 + 17))).status, 'locked');
-      const T1 = T0 + 16 + CHILD_LIMITS.lockMs;
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], D), T1))).status, 'ok', 'the lock ends');
+      assert.equal(await run_('t', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'zz', T0 + 11)), false, 'no such card');
+      assert.equal(await run_('t', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'l', T0 + 11)), true);
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], A), T0 + 12))).status, 'ok', 'unlocked');
+      // one client, however patient (one wrong code each time its own wait ends), never locks the card (S1-R2-03 reproduced)
+      let at = T0 + 13;
+      for (let round = 0; round < 3; round++) {
+        for (let i = 0; i < CHILD_LIMITS.clientCardFailures; i++)
+          await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], E), at + i));
+        at += CHILD_LIMITS.classPauseMs + 10;
+      }
+      assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, at)))?.cards[1]?.locked, false, 'one client locks nothing');
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], F), at))).status, 'ok', 'the child signs in');
+      // a lock ends by itself, and the next lock in a row lasts twice as long
+      const lockBy = async (t0: number): Promise<unknown> => {
+        await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], B), t0));
+        await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], C), t0 + 1));
+        return run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], D), t0 + 2));
+      };
+      const T1 = at + CHILD_LIMITS.classWindowMs;
+      assert.deepEqual(await lockBy(T1), { status: 'wrong', lockedUntil: T1 + 2 + CHILD_LIMITS.lockMs });
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], G), T1 + 3))).status, 'locked');
+      const T1b = T1 + 2 + CHILD_LIMITS.lockMs;
+      assert.deepEqual(await lockBy(T1b), { status: 'wrong', lockedUntil: T1b + 2 + 2 * CHILD_LIMITS.lockMs }, 'twice as long');
+      const T1c = T1b + 2 + 2 * CHILD_LIMITS.lockMs;
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], G), T1c))).status, 'ok', 'the lock ends');
       // a reset card: the old reference no longer signs in
       await run_('t', tx => tx.sso.saveChildCredential(card('l', { version: 2, pictures: [9, 9, 9, 9] })));
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], D), T1 + 1))).status, 'wrong');
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], G), T1c + 1))).status, 'wrong');
       // one client's wrong tries stop short of the page's pause: that client alone waits
-      const T2 = T1 + 3600_000;
+      const T2 = T1c + 3600_000;
       for (let i = 0; i < CHILD_LIMITS.clientFailures; i++)
         await run_('anonymous', tx => tx.sso.childSignIn(qrOf('x'.repeat(22), E), T2 + i));
       assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, E), T2 + 40))).status, 'paused');
@@ -332,17 +358,21 @@ export function ssoContract(name: string, make: TenancyFactory): void {
         'ok',
         'the page did not pause',
       );
-      // many clients' wrong tries pause the whole page; the teacher resumes it
+      // past the page's count, one more client's try does not pause it either: it needs several clients (S1-R2-03)
       await run_('anonymous', tx => tx.sso.childSignIn(qrOf('x'.repeat(22), F), T2 + 42));
-      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 43))).status, 'paused');
-      assert.equal(await run_('o', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'k', T2 + 44)), true, 'a manager');
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 43))).status, 'ok');
+      // many clients' wrong tries pause the whole page, the teachers are told, and the teacher resumes it
+      for (const [i, who] of [B, C, D].entries()) await run_('anonymous', tx => tx.sso.childSignIn(qrOf('x'.repeat(22), who), T2 + 44 + i));
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 48))).status, 'paused');
+      assert.equal(await told('page_paused'), 1, 'the teacher is told the page paused');
+      assert.equal(await run_('o', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'k', T2 + 49)), true, 'a manager');
       assert.equal(
-        (await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 45))).status,
+        (await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 50))).status,
         'ok',
         'the page resumed',
       );
       assert.equal(
-        (await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, E), T2 + 46))).status,
+        (await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, E), T2 + 51))).status,
         'ok',
         'for every client',
       );
@@ -413,50 +443,111 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       await assert.rejects(run_('t', tx => tx.roster.saveEntries([entry('person', 's2', 'k')])));
     });
 
-    test('roster: a person ended by hand leaves a suppressed entry in each source; a manager readmits them (phase-4 review S1-06)', async () => {
+    test('roster: the part of a map one SCIM change touches, closed, and the map’s size (phase-4 reviews S1-09, S1-R2-12)', async () => {
       const run_ = await school();
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
+      const mail = (m: string) => ({ values: { role: 'learner', email: m } });
+      await run_('o', tx =>
+        tx.roster.saveEntries([
+          entry('person', 'a', 'pa', mail('a@x.org')),
+          entry('person', 'b', 'pb', mail('b@x.org')),
+          entry('person', 'g', 'pg', { values: { role: 'guardian', email: 'g@x.org' } }),
+          entry('person', 'z', 'pz', { ...mail('z@x.org'), state: 'removed' }),
+          entry('person', 'far', 'pf'),
+          entry('class', 'c1', 'cl_1'),
+          entry('class', 'c2', 'cl_2'),
+          entry('class', 'c3', 'cl_3'),
+          entry('enrolment', 'c1|a', 'en_1a'),
+          entry('enrolment', 'c2|a', 'en_2a'),
+          entry('enrolment', 'c2|b', 'en_2b'),
+          entry('enrolment', 'c3|far', 'en_3f'),
+          entry('guardian', 'g|a', 'pg|pa'),
+        ]),
+      );
+      const keys = (m: readonly ExternalIdEntry[]) => m.map(e => `${e.kind}:${e.externalId}`).sort();
+      const slice = (want: { people?: string[]; emails?: string[]; classes?: string[] }, as = 'o') =>
+        run_(as, tx => tx.roster.mapSlice(TN, 'rsrc_csv0001', { people: [], emails: [], classes: [], ...want }));
+      // a person: their enrolments and links, and the entries of the classes and people those name (not those classes’ others)
+      assert.deepEqual(keys(await slice({ people: ['a'] })), [
+        'class:c1',
+        'class:c2',
+        'enrolment:c1|a',
+        'enrolment:c2|a',
+        'guardian:g|a',
+        'person:a',
+        'person:g',
+      ]);
+      // by the address their entry keeps, removed ones too
+      assert.deepEqual(keys(await slice({ emails: ['b@x.org', 'z@x.org'] })), ['class:c2', 'enrolment:c2|b', 'person:b', 'person:z']);
+      // a class: every enrolment of it and its people (not their other enrolments)
+      assert.deepEqual(keys(await slice({ classes: ['c2'] })), ['class:c2', 'enrolment:c2|a', 'enrolment:c2|b', 'person:a', 'person:b']);
+      // ids nobody has: nothing
+      assert.deepEqual(await slice({ people: ['nobody'], classes: ['c9'] }), []);
+      assert.deepEqual(await slice({ people: ['a'] }, 't'), [], 'a teacher reads none');
+      assert.deepEqual(await run_('o', tx => tx.roster.mapSize(TN, 'rsrc_csv0001')), { people: 4, classes: 3, enrolments: 4 });
+      assert.deepEqual(await run_('t', tx => tx.roster.mapSize(TN, 'rsrc_csv0001')), { people: 0, classes: 0, enrolments: 0 });
+    });
+
+    test('roster: a person ended by hand goes on the tenant’s suppression list; every source holds them; a manager readmits them (phase-4 reviews S1-06, S1-R2-06)', async () => {
+      const run_ = await school();
+      const D = 86_400_000;
       await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
       await run_('o', tx =>
         tx.roster.saveEntries([
-          entry('person', 's9', 'k', { values: { role: 'learner', givenName: 'Kora', familyName: 'Lin' } }),
+          entry('person', 's9', 'k', {
+            values: { role: 'learner', givenName: 'Kora', familyName: 'Lin', email: 'kora@school.example.org' },
+          }),
           entry('enrolment', 'c1|s9', 'en_x', { personId: 'k' }),
           // k as a guardian of l: the link's entry is about l, its internal id names k
           entry('guardian', 's9|s7', 'k|l', { personId: 'l' }),
           entry('person', 's7', 'l'),
         ]),
       );
+      const ask = (who: string, src: string, people: { externalId: string; email: string | null }[], at: number) =>
+        run_(who, tx => tx.roster.held(TN, src, people, at)).then(x => [...x].sort());
+      assert.deepEqual(await ask('o', 'rsrc_csv0001', [{ externalId: 's9', email: null }], T0), [], 'nobody is on the list yet');
       assert.equal(await run_('o', tx => tx.roster.suppress(TN, 'k', T0 + 1)), 0, 'not while the membership is active');
       await run_('o', tx => tx.tenancy.endMembership(TN, 'k', T0 + 1));
       assert.equal(await run_('t', tx => tx.roster.suppress(TN, 'k', T0 + 1)), 0, 'a teacher suppresses nobody');
       assert.equal(await run_('o', tx => tx.roster.suppress(TN, 'k', T0 + 2)), 3);
-      const map = await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'));
-      assert.deepEqual(map.map(e => e.externalId).sort(), [suppressedKey('s9'), 's7'].sort());
-      const tomb = map.find(e => e.state === 'suppressed');
-      assert.deepEqual(
-        { ...tomb },
-        {
-          tenantId: TN,
-          sourceId: 'rsrc_csv0001',
-          kind: 'person',
-          externalId: suppressedKey('s9'),
-          internalId: '',
-          personId: null,
-          values: {},
-          state: 'suppressed',
-          created: false,
-          label: '',
-          updatedAt: T0 + 2,
-        },
-        'the SHA-256 of the id and nothing else',
-      );
-      assert.equal(await run_('t', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), false, 'a teacher readmits nobody');
-      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's7')), false, 'no one held by that id');
-      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), true);
-      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), false);
       assert.deepEqual(
         (await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'))).map(e => e.externalId),
         ['s7'],
+        'the source keeps nothing of them',
       );
+      const both = [
+        { externalId: 's9', email: null },
+        { externalId: 's7', email: null },
+      ];
+      assert.deepEqual(await ask('o', 'rsrc_csv0001', both, T0 + 3), ['s9'], 'the source that listed them holds them by its id');
+      assert.deepEqual(await ask('t', 'rsrc_csv0001', both, T0 + 3), [], 'a teacher asks nothing');
+      // a source connected later, with its own ids: it holds them by their address (any case, spaces round it)
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_one0001', { name: 'OneRoster' }), 0));
+      assert.deepEqual(
+        await ask(
+          'o',
+          'rsrc_one0001',
+          [
+            { externalId: 'x-77', email: ' Kora@School.example.org' },
+            { externalId: 'x-78', email: 'l@school.example.org' },
+          ],
+          T0 + 4,
+        ),
+        ['x-77'],
+      );
+      assert.equal(await run_('t', tx => tx.roster.readmit(TN, 'rsrc_one0001', 'x-77')), false, 'a teacher readmits nobody');
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's7')), false, 'no one held by that id');
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_one0001', 'x-77')), true, 'by the new source’s id, once it held them');
+      assert.deepEqual(await ask('o', 'rsrc_csv0001', both, T0 + 5), [], 'readmitted: no source holds them');
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), false);
+      // a key no source met for its lifetime goes with the sweep, and holds nobody meanwhile
+      await run_('o', tx => tx.tenancy.endMembership(TN, 'l', T0 + 6));
+      // (taken out long ago: the database's sweep never runs ahead of its own clock)
+      const long = T0 - (ROSTER_LIMITS.suppressionDays + 20) * D;
+      assert.equal(await run_('o', tx => tx.roster.suppress(TN, 'l', long)), 1);
+      assert.deepEqual(await ask('o', 'rsrc_csv0001', both, long + 1), ['s7']);
+      assert.deepEqual(await ask('o', 'rsrc_csv0001', both, T0 + 7), [], 'past its lifetime');
+      assert.equal((await run_('service:retention', tx => tx.retention.sweep(T0 + 8)))['roster_suppressions'], 1);
     });
 
     test('roster: the sweep discards a preview past its week, and drops old runs and removed entries (phase-4 review S1-08)', async () => {
@@ -481,14 +572,6 @@ export function ssoContract(name: string, make: TenancyFactory): void {
         tx.roster.saveEntries([
           entry('person', 'sr', 'k', { state: 'removed', updatedAt: T0 - 100 * D }),
           entry('person', 'sn', 'l', { state: 'removed', updatedAt: T0 - 10 * D }),
-          entry('person', suppressedKey('sx'), '', {
-            state: 'suppressed',
-            personId: null,
-            values: {},
-            label: '',
-            created: false,
-            updatedAt: T0 - 100 * D,
-          }),
           entry('person', 'sa', 't', { updatedAt: T0 - 100 * D }),
         ]),
       );
@@ -506,8 +589,8 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run_('o', tx => tx.roster.changes(TN, 'rrun_swp0002', 0, 10)), [], 'with its changes');
       assert.deepEqual(
         (await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'))).map(e => e.externalId).sort(),
-        ['sa', 'sn', suppressedKey('sx')].sort(),
-        'a removed entry past the period goes; a suppressed one and the active ones stay',
+        ['sa', 'sn'].sort(),
+        'a removed entry past the period goes; the active ones stay',
       );
     });
 

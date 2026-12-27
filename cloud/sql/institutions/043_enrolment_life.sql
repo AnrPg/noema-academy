@@ -75,6 +75,8 @@ create table if not exists inst.applications (
 );
 create index if not exists applications_intake on inst.applications (tenant_id, intake_id, status, waitlisted_at);
 create index if not exists applications_applicant on inst.applications (applicant_id);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists applications_settled on inst.applications ((coalesce(decided_at, updated_at))) where status in ('declined', 'lapsed');
 create unique index if not exists applications_invitation on inst.applications (invitation_id) where invitation_id is not null;
 
 -- ── the history of an enrolment ──────────────────────────────────────────────────────────────────────────────────────

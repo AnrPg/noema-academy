@@ -84,7 +84,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "announcementId": {
+            "type": "string"
+          },
+          "recipients": {
+            "type": "number"
+          },
+          "scheduled": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["announcementId", "recipients", "scope", "tenantId"]
       }
     },
     {
@@ -97,7 +116,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "announcementId": {
+            "type": "string"
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "sendAt": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["announcementId", "changed", "sendAt", "tenantId"]
       }
     },
     {
@@ -120,7 +155,6 @@
       "process": false,
       "codes": ["ΣΤ6"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -133,7 +167,6 @@
       "process": false,
       "codes": ["ΣΤ6"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -148,7 +181,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "intakeId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["applicationId", "decision", "intakeId", "status", "tenantId"]
       }
     },
     {
@@ -161,7 +213,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string"
+          },
+          "intakeId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["applicationId", "intakeId", "tenantId"]
       }
     },
     {
@@ -174,7 +239,29 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "termId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["examId", "kind", "tenantId", "termId", "unitId"]
       }
     },
     {
@@ -187,7 +274,29 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["day", "examId", "rooms", "status", "tenantId"]
       }
     },
     {
@@ -200,7 +309,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "classId", "tenantId"]
       }
     },
     {
@@ -213,7 +335,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "classId", "tenantId"]
       }
     },
     {
@@ -226,7 +361,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "classId", "tenantId"]
       }
     },
     {
@@ -237,7 +385,6 @@
       "process": false,
       "codes": ["Ε2"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -252,7 +399,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "personId", "tenantId"]
       }
     },
     {
@@ -277,7 +437,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "learners": {
+            "type": "number"
+          },
+          "lessonId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "learners", "lessonId", "source", "tenantId"]
       }
     },
     {
@@ -290,7 +469,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "examId": {
+            "type": "string"
+          },
+          "left": {
+            "type": "number"
+          },
+          "marked": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["examId", "left", "marked", "tenantId"]
       }
     },
     {
@@ -303,7 +498,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "cells": {
+            "type": "number"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["cells", "examId", "items", "tenantId"]
       }
     },
     {
@@ -314,7 +525,6 @@
       "process": true,
       "codes": ["ΣΤ2"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -329,7 +539,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["bookingId", "tenantId"]
       }
     },
     {
@@ -342,7 +562,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["bookingId", "clientId", "tenantId"]
       }
     },
     {
@@ -355,7 +588,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "revision": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["fields", "revision", "tenantId"]
       }
     },
     {
@@ -370,15 +619,8 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
           "feedId": {
             "type": "string"
-          },
-          "version": {
-            "type": "integer",
-            "minimum": 1
           },
           "kinds": {
             "type": "array",
@@ -388,10 +630,17 @@
           },
           "reset": {
             "type": "boolean"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
           }
         },
-        "required": ["tenantId", "feedId", "version", "kinds", "reset"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["feedId", "kinds", "reset", "tenantId", "version"]
       }
     },
     {
@@ -406,15 +655,15 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
+          "feedId": {
             "type": "string"
           },
-          "feedId": {
+          "tenantId": {
             "type": "string"
           }
         },
-        "required": ["tenantId", "feedId"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["feedId", "tenantId"]
       }
     },
     {
@@ -427,7 +676,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "periods": {
+            "type": "number"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["periods", "revision", "tenantId", "unitId"]
       }
     },
     {
@@ -440,7 +705,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "entryId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["clientId", "entryId", "tenantId"]
       }
     },
     {
@@ -453,7 +731,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "lessonId": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "lessonId", "minutes", "tenantId"]
       }
     },
     {
@@ -550,7 +844,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "postId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "postId", "tenantId"]
       }
     },
     {
@@ -575,7 +882,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "roadmapId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "roadmapId", "tenantId"]
       }
     },
     {
@@ -588,7 +908,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "tenantId"]
       }
     },
     {
@@ -601,7 +931,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["clientId", "tenantId"]
       }
     },
     {
@@ -614,7 +954,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "noteId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["clientId", "noteId", "tenantId"]
       }
     },
     {
@@ -667,7 +1020,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["courseId", "revision", "tenantId"]
       }
     },
     {
@@ -680,7 +1046,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "groupId", "tenantId"]
       }
     },
     {
@@ -693,7 +1072,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "groupId", "tenantId"]
       }
     },
     {
@@ -706,7 +1098,29 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "examId": {
+            "type": "string"
+          },
+          "flag": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["examId", "flag", "itemId", "status", "tenantId", "version"]
       }
     },
     {
@@ -719,7 +1133,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "sessionId", "tenantId"]
       }
     },
     {
@@ -732,7 +1159,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["questionId", "sessionId", "state", "tenantId"]
       }
     },
     {
@@ -745,7 +1188,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string"
+          },
+          "programmeId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["personId", "programmeId", "tenantId"]
       }
     },
     {
@@ -758,7 +1214,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "programmeId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["programmeId", "revision", "tenantId"]
       }
     },
     {
@@ -773,18 +1242,41 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": { "type": "string" },
-          "from": { "type": "string" },
-          "to": { "type": "string" },
-          "weeks": { "type": "integer", "minimum": 1 },
-          "units": { "type": "integer", "minimum": 0 },
-          "outcomes": { "type": "integer", "minimum": 0 },
-          "shown": { "type": "integer", "minimum": 0 },
-          "hidden": { "type": "integer", "minimum": 0 },
-          "cut": { "type": "boolean" }
+          "cut": {
+            "type": "boolean"
+          },
+          "from": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "outcomes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shown": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "units": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "weeks": {
+            "type": "integer",
+            "minimum": 1
+          }
         },
-        "required": ["tenantId", "from", "to", "weeks", "units", "outcomes", "shown", "hidden", "cut"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["cut", "from", "hidden", "outcomes", "shown", "tenantId", "to", "units", "weeks"]
       }
     },
     {
@@ -797,7 +1289,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["key", "level", "target", "tenantId"]
       }
     },
     {
@@ -810,7 +1318,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "courseId": {
+            "type": "string"
+          },
+          "intakeId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["applicationId", "classId", "courseId", "intakeId", "tenantId"]
       }
     },
     {
@@ -823,7 +1350,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "examId": {
+            "type": "string"
+          },
+          "responses": {
+            "type": "number"
+          },
+          "scripts": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["examId", "responses", "scripts", "tenantId"]
       }
     },
     {
@@ -836,7 +1379,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "number"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "scripts": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["entries", "examId", "scripts", "tenantId"]
       }
     },
     {
@@ -849,7 +1408,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "courseId": {
+            "type": "string"
+          },
+          "intakeId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "courseId", "intakeId", "tenantId"]
       }
     },
     {
@@ -862,7 +1437,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "linkId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "linkId", "tenantId"]
       }
     },
     {
@@ -1002,10 +1590,13 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
+          "classId": {
             "type": "string"
           },
-          "classId": {
+          "cleared": {
+            "type": "boolean"
+          },
+          "opensAt": {
             "type": "string"
           },
           "roadmapId": {
@@ -1014,15 +1605,12 @@
           "stepId": {
             "type": "string"
           },
-          "opensAt": {
+          "tenantId": {
             "type": "string"
-          },
-          "cleared": {
-            "type": "boolean"
           }
         },
-        "required": ["tenantId", "classId", "roadmapId"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["classId", "roadmapId", "tenantId"]
       }
     },
     {
@@ -1033,7 +1621,6 @@
       "process": true,
       "codes": ["Δ5"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1046,7 +1633,6 @@
       "process": true,
       "codes": ["Δ6"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1061,7 +1647,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "correctionId": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["correctionId", "field", "release", "target", "targetId"]
       }
     },
     {
@@ -1074,7 +1679,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "personId", "tenantId"]
       }
     },
     {
@@ -1099,7 +1717,41 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignments": {
+            "type": "number"
+          },
+          "copyId": {
+            "type": "string"
+          },
+          "fromClassId": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "plans": {
+            "type": "number"
+          },
+          "roadmaps": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "toClassId": {
+            "type": "string"
+          },
+          "toTermId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignments", "copyId", "plans", "roadmaps", "tenantId", "toClassId", "toTermId"]
       }
     },
     {
@@ -1145,7 +1797,6 @@
       "process": false,
       "codes": ["Η5"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1158,7 +1809,6 @@
       "process": false,
       "codes": ["Η7"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1173,7 +1823,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "programmeId": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number"
+          },
+          "ruleId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["programmeId", "revision", "ruleId", "tenantId"]
       }
     },
     {
@@ -1198,7 +1864,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "exportId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["exportId", "kind", "rows", "tenantId"]
       }
     },
     {
@@ -1223,7 +1905,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "examId": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "oralCheck": {
+            "type": "boolean"
+          },
+          "per": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["examId", "mode", "oralCheck", "per", "tenantId"]
       }
     },
     {
@@ -1273,7 +1974,32 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "flag": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "option": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "voided": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["flag", "item", "subject", "tenantId"]
       }
     },
     {
@@ -1284,7 +2010,6 @@
       "process": false,
       "codes": ["Ξ3"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1299,7 +2024,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["revision", "tenantId"]
       }
     },
     {
@@ -1349,7 +2084,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "planId", "tenantId"]
       }
     },
     {
@@ -1362,7 +2110,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "courseId": {
+            "type": "string"
+          },
+          "enrolmentId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "courseId", "enrolmentId", "personId", "tenantId"]
       }
     },
     {
@@ -1375,7 +2142,29 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "enrolmentId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["action", "enrolmentId", "from", "personId", "tenantId", "to"]
       }
     },
     {
@@ -1388,7 +2177,35 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "enrolmentId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "nextEnrolmentId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "toClassId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["action", "enrolmentId", "from", "personId", "tenantId", "to"]
       }
     },
     {
@@ -1401,7 +2218,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "courseId": {
+            "type": "string"
+          },
+          "enrolmentId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "courseId", "enrolmentId", "personId", "tenantId"]
       }
     },
     {
@@ -1412,7 +2248,6 @@
       "process": true,
       "codes": ["Β8"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1427,7 +2262,29 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "enrolmentId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["action", "enrolmentId", "from", "personId", "tenantId", "to"]
       }
     },
     {
@@ -1440,7 +2297,35 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "enrolmentId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "nextEnrolmentId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "toClassId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["action", "enrolmentId", "from", "nextEnrolmentId", "personId", "tenantId", "to", "toClassId"]
       }
     },
     {
@@ -1453,7 +2338,29 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "enrolmentId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["action", "enrolmentId", "from", "personId", "tenantId", "to"]
       }
     },
     {
@@ -1514,7 +2421,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "evaluationId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["evaluationId", "tenantId"]
       }
     },
     {
@@ -1527,7 +2444,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "commentId": {
+            "type": "string"
+          },
+          "evaluationId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["commentId", "evaluationId", "status", "tenantId"]
       }
     },
     {
@@ -1540,7 +2473,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "formId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["formId", "status", "tenantId"]
       }
     },
     {
@@ -1553,7 +2499,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "evaluationId": {
+            "type": "string"
+          },
+          "formId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "evaluationId", "formId", "tenantId"]
       }
     },
     {
@@ -1588,7 +2550,6 @@
       "process": true,
       "codes": ["Κ5"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1601,7 +2562,6 @@
       "process": false,
       "codes": ["Ε3"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1614,7 +2574,6 @@
       "process": true,
       "codes": ["Ε6"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1639,7 +2598,6 @@
       "process": false,
       "codes": ["Flags"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1654,7 +2612,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "frameworkId": {
+            "type": "string"
+          },
+          "outcomes": {
+            "type": "number"
+          },
+          "standard": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["frameworkId", "outcomes", "tenantId"]
       }
     },
     {
@@ -1667,7 +2641,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "tenantId"]
       }
     },
     {
@@ -1692,7 +2676,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "scaleId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["scaleId", "tenantId"]
       }
     },
     {
@@ -1705,7 +2699,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "tenantId"]
       }
     },
     {
@@ -1718,7 +2722,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grantId": {
+            "type": "string"
+          },
+          "servicePrincipalId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["actions", "grantId", "servicePrincipalId"]
       }
     },
     {
@@ -1731,7 +2751,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "grantId": {
+            "type": "string"
+          },
+          "servicePrincipalId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["grantId", "servicePrincipalId"]
       }
     },
     {
@@ -1744,7 +2774,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "groupId", "tenantId"]
       }
     },
     {
@@ -1757,7 +2800,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "groupIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "groupIds", "tenantId"]
       }
     },
     {
@@ -1768,7 +2827,6 @@
       "process": false,
       "codes": ["Β5"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1783,7 +2841,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "intakeId": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "places": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["intakeId", "open", "places", "tenantId", "unitId"]
       }
     },
     {
@@ -1794,7 +2871,6 @@
       "process": false,
       "codes": ["Β9"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1857,7 +2933,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "early": {
+            "type": "boolean"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["early", "examId", "tenantId"]
       }
     },
     {
@@ -1870,7 +2959,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "commentId": {
+            "type": "string"
+          },
+          "submissionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["commentId", "submissionId", "tenantId"]
       }
     },
     {
@@ -1895,7 +2997,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "enrolmentId": {
+            "type": "string"
+          },
+          "invitationId": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["enrolmentId", "invitationId", "personId", "role", "tenantId"]
       }
     },
     {
@@ -1908,7 +3029,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "invitationId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["invitationId", "role", "tenantId"]
       }
     },
     {
@@ -1921,7 +3058,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["invitationId", "tenantId"]
       }
     },
     {
@@ -1934,7 +3081,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "examId": {
+            "type": "string"
+          },
+          "flags": {
+            "type": "number"
+          },
+          "run": {
+            "type": "number"
+          },
+          "suppressed": {
+            "type": "boolean"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["examId", "flags", "run", "suppressed", "tenantId"]
       }
     },
     {
@@ -1945,7 +3111,6 @@
       "process": true,
       "codes": ["ΣΤ7"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -1960,7 +3125,32 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["added", "itemIds", "removed", "tenantId"]
       }
     },
     {
@@ -1973,7 +3163,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["items", "tenantId"]
       }
     },
     {
@@ -1986,7 +3192,16 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     },
     {
@@ -1997,7 +3212,6 @@
       "process": true,
       "codes": ["Εργασίες"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2010,7 +3224,6 @@
       "process": true,
       "codes": ["Εργασίες"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2025,7 +3238,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "kind", "tenantId"]
       }
     },
     {
@@ -2072,7 +3298,6 @@
       "process": false,
       "codes": ["Β10"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2087,7 +3312,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["planId", "status", "tenantId"]
       }
     },
     {
@@ -2100,7 +3338,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["planId", "tenantId"]
       }
     },
     {
@@ -2113,7 +3364,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["planId", "tenantId"]
       }
     },
     {
@@ -2126,7 +3387,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["planId", "tenantId"]
       }
     },
     {
@@ -2139,7 +3410,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "from", "planId", "tenantId"]
       }
     },
     {
@@ -2152,7 +3439,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["planId", "tenantId"]
       }
     },
     {
@@ -2165,7 +3462,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["planId", "status", "tenantId"]
       }
     },
     {
@@ -2178,7 +3488,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "planId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["fields", "planId", "tenantId"]
       }
     },
     {
@@ -2191,7 +3517,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["itemId", "tenantId", "unitId", "version"]
       }
     },
     {
@@ -2204,7 +3546,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["itemId", "tenantId"]
       }
     },
     {
@@ -2217,7 +3569,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["itemId", "kind", "tenantId", "unitId", "version"]
       }
     },
     {
@@ -2230,7 +3601,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["itemId", "tenantId", "unitId", "version"]
       }
     },
     {
@@ -2243,7 +3630,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["itemId", "tenantId", "unitId", "version"]
       }
     },
     {
@@ -2256,7 +3659,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["itemId", "tenantId", "unitId", "version"]
       }
     },
     {
@@ -2269,7 +3688,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "itemId", "planId", "tenantId", "version"]
       }
     },
     {
@@ -2282,7 +3720,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["itemId", "tenantId", "version"]
       }
     },
     {
@@ -2307,7 +3758,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["questionId", "sessionId", "tenantId"]
       }
     },
     {
@@ -2320,7 +3784,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "sessionId", "tenantId"]
       }
     },
     {
@@ -2333,7 +3810,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "sessionId", "tenantId"]
       }
     },
     {
@@ -2348,19 +3838,19 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
           "revision": {
             "type": "integer",
             "minimum": 1
           },
           "rotated": {
             "type": "boolean"
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "revision", "rotated"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["revision", "rotated", "tenantId"]
       }
     },
     {
@@ -2375,15 +3865,6 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
-          "platformId": {
-            "type": "string"
-          },
-          "launchId": {
-            "type": "string"
-          },
           "classId": {
             "type": "string"
           },
@@ -2391,12 +3872,22 @@
             "type": "integer",
             "minimum": 0
           },
+          "launchId": {
+            "type": "string"
+          },
           "lineItems": {
             "type": "integer",
             "minimum": 0
+          },
+          "platformId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "platformId", "launchId", "items", "lineItems"]
+        "additionalProperties": false,
+        "required": ["classId", "items", "launchId", "lineItems", "platformId", "tenantId"]
       }
     },
     {
@@ -2407,7 +3898,6 @@
       "process": false,
       "codes": ["Λ1"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object",
         "properties": {
@@ -2454,8 +3944,9 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
+          "deployments": {
+            "type": "integer",
+            "minimum": 0
           },
           "platformId": {
             "type": "string"
@@ -2468,12 +3959,12 @@
             "type": "string",
             "enum": ["active", "disabled"]
           },
-          "deployments": {
-            "type": "integer",
-            "minimum": 0
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "platformId", "revision", "status", "deployments"]
+        "additionalProperties": false,
+        "required": ["deployments", "platformId", "revision", "status", "tenantId"]
       }
     },
     {
@@ -2486,7 +3977,29 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "allocation": {
+            "type": "string"
+          },
+          "blind": {
+            "type": "boolean"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "markers": {
+            "type": "number"
+          },
+          "second": {
+            "type": "boolean"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["allocation", "blind", "examId", "markers", "second", "tenantId"]
       }
     },
     {
@@ -2499,7 +4012,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "examId": {
+            "type": "string"
+          },
+          "marks": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["examId", "marks", "tenantId"]
       }
     },
     {
@@ -2524,7 +4050,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "change": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["change", "tenantId"]
       }
     },
     {
@@ -2535,7 +4074,6 @@
       "process": false,
       "codes": ["Α3"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2548,7 +4086,6 @@
       "process": false,
       "codes": ["Α3"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2585,7 +4122,6 @@
       "process": false,
       "codes": ["Η6"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -2613,7 +4149,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "runId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classIds", "runId", "tenantId"]
       }
     },
     {
@@ -2626,7 +4178,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["runId", "tenantId"]
       }
     },
     {
@@ -2639,7 +4201,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "null"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["tenantId", "unitId"]
       }
     },
     {
@@ -2765,7 +4337,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "staffId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "windows": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["revision", "staffId", "tenantId", "windows"]
       }
     },
     {
@@ -2778,7 +4366,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "exportId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["exportId", "kind", "rows", "tenantId"]
       }
     },
     {
@@ -2793,23 +4397,24 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
+          "counts": {
+            "type": "object"
+          },
+          "runId": {
             "type": "string"
           },
           "sourceId": {
             "type": "string"
           },
-          "runId": {
-            "type": "string"
-          },
           "status": {
             "type": "string"
           },
-          "counts": {
-            "type": "object"
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
+        "additionalProperties": false,
+        "required": ["counts", "runId", "sourceId", "status", "tenantId"]
       }
     },
     {
@@ -2822,7 +4427,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["scope", "tenantId", "unitId"]
       }
     },
     {
@@ -2835,7 +4453,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["scope", "tenantId", "unitId"]
       }
     },
     {
@@ -2848,7 +4479,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "classId", "tenantId"]
       }
     },
     {
@@ -2861,7 +4505,29 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "learners": {
+            "type": "number"
+          },
+          "measures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "classId", "learners", "measures", "tenantId"]
       }
     },
     {
@@ -2874,7 +4540,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "oralCheckId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "classId", "oralCheckId", "tenantId"]
       }
     },
     {
@@ -2887,7 +4569,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "oralCheckId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "classId", "oralCheckId", "tenantId"]
       }
     },
     {
@@ -2900,7 +4598,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "oralCheckId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "classId", "oralCheckId", "tenantId"]
       }
     },
     {
@@ -2914,7 +4628,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "oralCheckId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "classId", "oralCheckId", "tenantId"]
       }
     },
     {
@@ -2940,23 +4670,23 @@
       "webhook": true,
       "schema": {
         "type": "object",
-        "required": ["tenantId", "revision", "changed"],
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
-          },
           "changed": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["changed", "revision", "tenantId"]
       }
     },
     {
@@ -2969,7 +4699,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["tenantId", "unitId"]
       }
     },
     {
@@ -2982,7 +4722,33 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["kind", "parentId", "tenantId", "unitId"]
       }
     },
     {
@@ -2995,7 +4761,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["from", "tenantId", "to", "unitId"]
       }
     },
     {
@@ -3008,7 +4790,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "outcomeId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["outcomeId", "tenantId"]
       }
     },
     {
@@ -3021,7 +4813,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "mapId": {
+            "type": "string"
+          },
+          "outcomeId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["kind", "mapId", "outcomeId", "tenantId"]
       }
     },
     {
@@ -3059,7 +4867,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "partId": {
+            "type": "string"
+          },
+          "submissionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["partId", "submissionId", "tenantId"]
       }
     },
     {
@@ -3072,7 +4893,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "providerRef": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["clientId", "provider", "providerRef", "tenantId"]
       }
     },
     {
@@ -3085,7 +4922,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "entryId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["clientId", "entryId", "tenantId"]
       }
     },
     {
@@ -3098,7 +4948,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "term": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["revision", "tenantId", "term"]
       }
     },
     {
@@ -3111,7 +4974,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "counts": {
+            "type": "object"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "newest": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["counts", "hash", "newest", "version"]
       }
     },
     {
@@ -3124,7 +5003,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "complete": {
+            "type": "boolean"
+          },
+          "policy": {
+            "type": "string"
+          },
+          "release": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["complete", "policy", "release", "tenantId"]
       }
     },
     {
@@ -3137,7 +5032,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "axis": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": ["axis", "planId", "tenantId", "terms"]
       }
     },
     {
@@ -3150,7 +5064,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string"
+          },
+          "templateId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["planId", "templateId", "tenantId"]
       }
     },
     {
@@ -3163,7 +5090,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "axis": {
+            "type": "string"
+          },
+          "planId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["axis", "planId", "tenantId"]
       }
     },
     {
@@ -3176,7 +5116,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "reviewId": {
+            "type": "string"
+          },
+          "submissionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["reviewId", "submissionId", "tenantId"]
       }
     },
     {
@@ -3189,7 +5142,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "reviewIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "reviewIds", "tenantId"]
       }
     },
     {
@@ -3204,26 +5173,26 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
           "classId": {
-            "type": "string"
-          },
-          "roadmapId": {
             "type": "string"
           },
           "revision": {
             "type": "integer",
             "minimum": 0
           },
+          "roadmapId": {
+            "type": "string"
+          },
           "steps": {
             "type": "integer",
             "minimum": 0
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "classId", "roadmapId", "revision", "steps"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["classId", "revision", "roadmapId", "steps", "tenantId"]
       }
     },
     {
@@ -3234,7 +5203,6 @@
       "process": false,
       "codes": ["Plugins"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3247,7 +5215,6 @@
       "process": false,
       "codes": ["ΣΤ9"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3262,7 +5229,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "pieceId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["pieceId", "tenantId"]
       }
     },
     {
@@ -3275,7 +5252,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "pieceId": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "boolean"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["pieceId", "tenantId"]
       }
     },
     {
@@ -3288,7 +5278,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "commentId": {
+            "type": "string"
+          },
+          "pieceId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["commentId", "pieceId", "tenantId"]
       }
     },
     {
@@ -3384,7 +5387,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "personId": {
+            "type": "string"
+          },
+          "public": {
+            "type": "boolean"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["parts", "personId", "public", "tenantId"]
       }
     },
     {
@@ -3395,7 +5417,6 @@
       "process": false,
       "codes": ["Ζ6"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3408,7 +5429,6 @@
       "process": false,
       "codes": ["Ζ6"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3421,7 +5441,6 @@
       "process": false,
       "codes": ["Ζ6"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3434,7 +5453,6 @@
       "process": false,
       "codes": ["Ζ6"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3447,7 +5465,6 @@
       "process": false,
       "codes": ["Ζ6"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3521,7 +5538,6 @@
       "process": false,
       "codes": ["Κ4"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -3619,7 +5635,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "entryId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["clientId", "entryId", "tenantId"]
       }
     },
     {
@@ -3707,9 +5736,21 @@
       "process": false,
       "codes": ["Ι4"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "reportId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["clientId", "reportId", "tenantId"]
       }
     },
     {
@@ -3722,7 +5763,33 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "snapshotId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "termId": {
+            "type": "string"
+          },
+          "unitId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": ["kind", "snapshotId", "tenantId", "termId", "unitId"]
       }
     },
     {
@@ -3733,9 +5800,21 @@
       "process": false,
       "codes": ["Ι4"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string"
+          },
+          "reportId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["clientId", "reportId", "tenantId"]
       }
     },
     {
@@ -3748,7 +5827,30 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": ["kind", "resourceId", "tenantId", "unitId"]
       }
     },
     {
@@ -3761,7 +5863,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "reservationId": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["reservationId", "resourceId", "tenantId"]
       }
     },
     {
@@ -3774,7 +5889,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "examId": {
+            "type": "string"
+          },
+          "marks": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["examId", "marks", "tenantId"]
       }
     },
     {
@@ -3787,7 +5915,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "submissionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "submissionId", "tenantId", "version"]
       }
     },
     {
@@ -3800,7 +5944,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "reteachId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "reteachId", "tenantId"]
       }
     },
     {
@@ -3813,7 +5970,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "unitRoleId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["personId", "tenantId", "unitId", "unitRoleId"]
       }
     },
     {
@@ -3826,7 +5999,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "roleId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["revision", "roleId", "tenantId"]
       }
     },
     {
@@ -3839,7 +6025,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          },
+          "unitRoleId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["personId", "tenantId", "unitId", "unitRoleId"]
       }
     },
     {
@@ -3867,23 +6069,24 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
+          "counts": {
+            "type": "object"
+          },
+          "runId": {
             "type": "string"
           },
           "sourceId": {
             "type": "string"
           },
-          "runId": {
-            "type": "string"
-          },
           "status": {
             "type": "string"
           },
-          "counts": {
-            "type": "object"
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
+        "additionalProperties": false,
+        "required": ["counts", "runId", "sourceId", "status", "tenantId"]
       }
     },
     {
@@ -3919,23 +6122,24 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
+          "counts": {
+            "type": "object"
+          },
+          "runId": {
             "type": "string"
           },
           "sourceId": {
             "type": "string"
           },
-          "runId": {
-            "type": "string"
-          },
           "status": {
             "type": "string"
           },
-          "counts": {
-            "type": "object"
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
+        "additionalProperties": false,
+        "required": ["counts", "runId", "sourceId", "status", "tenantId"]
       }
     },
     {
@@ -3950,20 +6154,21 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
-          "sourceId": {
-            "type": "string"
-          },
           "kind": {
             "type": "string"
           },
           "revision": {
             "type": "integer"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "sourceId", "kind", "revision"]
+        "additionalProperties": false,
+        "required": ["kind", "revision", "sourceId", "tenantId"]
       }
     },
     {
@@ -3978,26 +6183,27 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
+          "counts": {
+            "type": "object"
+          },
+          "runId": {
             "type": "string"
           },
           "sourceId": {
             "type": "string"
           },
-          "runId": {
-            "type": "string"
-          },
           "status": {
             "type": "string"
           },
-          "counts": {
-            "type": "object"
+          "tenantId": {
+            "type": "string"
           },
           "trigger": {
             "type": "string"
           }
         },
-        "required": ["tenantId", "sourceId", "runId", "status", "counts"]
+        "additionalProperties": false,
+        "required": ["counts", "runId", "sourceId", "status", "tenantId", "trigger"]
       }
     },
     {
@@ -4010,7 +6216,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "tenantId"]
       }
     },
     {
@@ -4023,7 +6239,29 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "evaluator": {
+            "type": "number"
+          },
+          "intakeYear": {
+            "type": "number"
+          },
+          "programmeId": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["evaluator", "intakeYear", "programmeId", "ruleId", "tenantId", "version"]
       }
     },
     {
@@ -4050,13 +6288,10 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
+          "assignmentId": {
             "type": "string"
           },
           "classId": {
-            "type": "string"
-          },
-          "assignmentId": {
             "type": "string"
           },
           "lineItemId": {
@@ -4072,9 +6307,13 @@
           "skipped": {
             "type": "integer",
             "minimum": 0
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "classId", "assignmentId", "lineItemId", "platformId", "queued", "skipped"]
+        "additionalProperties": false,
+        "required": ["assignmentId", "classId", "lineItemId", "platformId", "queued", "skipped", "tenantId"]
       }
     },
     {
@@ -4099,7 +6338,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "servicePrincipalId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["servicePrincipalId", "tenantId"]
       }
     },
     {
@@ -4112,7 +6361,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "servicePrincipalId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["servicePrincipalId", "tenantId"]
       }
     },
     {
@@ -4149,7 +6408,21 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "value": {}
+        },
+        "additionalProperties": false,
+        "required": ["key", "tenantId", "value"]
       }
     },
     {
@@ -4334,7 +6607,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string"
+          },
+          "cause": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["bookingId", "cause", "tenantId"]
       }
     },
     {
@@ -4347,7 +6633,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "bookingId": {
+            "type": "string"
+          },
+          "replaced": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["bookingId", "replaced", "tenantId"]
       }
     },
     {
@@ -4362,11 +6661,14 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
           "connectionId": {
             "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "kind": {
             "type": "string"
@@ -4374,14 +6676,12 @@
           "revision": {
             "type": "integer"
           },
-          "fields": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "connectionId", "kind", "revision"]
+        "additionalProperties": false,
+        "required": ["connectionId", "fields", "kind", "revision", "tenantId"]
       }
     },
     {
@@ -4396,23 +6696,24 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
           "connectionId": {
             "type": "string"
-          },
-          "ok": {
-            "type": "boolean"
           },
           "failed": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "connectionId", "ok"]
+        "additionalProperties": false,
+        "required": ["connectionId", "failed", "ok", "tenantId"]
       }
     },
     {
@@ -4423,7 +6724,6 @@
       "process": true,
       "codes": ["Λ3"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4440,26 +6740,26 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
           "classId": {
             "type": "string"
           },
-          "roadmapId": {
-            "type": "string"
+          "dated": {
+            "type": "integer",
+            "minimum": 0
           },
           "revision": {
             "type": "integer",
             "minimum": 0
           },
-          "dated": {
-            "type": "integer",
-            "minimum": 0
+          "roadmapId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "classId", "roadmapId", "revision", "dated"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["classId", "dated", "revision", "roadmapId", "tenantId"]
       }
     },
     {
@@ -4484,7 +6784,29 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "enrolmentId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "personId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["action", "enrolmentId", "from", "personId", "tenantId", "to"]
       }
     },
     {
@@ -4521,7 +6843,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "gradeId": {
+            "type": "string"
+          },
+          "submissionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "gradeId", "submissionId", "tenantId"]
       }
     },
     {
@@ -4534,7 +6872,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "submissionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "submissionId", "tenantId", "version"]
       }
     },
     {
@@ -4547,7 +6901,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "submissionId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["assignmentId", "submissionId", "tenantId"]
       }
     },
     {
@@ -4559,7 +6926,6 @@
       "process": true,
       "codes": ["Δ1"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4586,7 +6952,16 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     },
     {
@@ -4599,7 +6974,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "revision": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["changed", "revision", "tenantId"]
       }
     },
     {
@@ -4612,7 +7003,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "periodId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["periodId", "tenantId", "unitId"]
       }
     },
     {
@@ -4625,7 +7029,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "periodId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["periodId", "tenantId", "unitId"]
       }
     },
     {
@@ -4640,15 +7057,8 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
           "classId": {
             "type": "string"
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 0
           },
           "meetings": {
             "type": "integer",
@@ -4657,10 +7067,17 @@
           "replaced": {
             "type": "integer",
             "minimum": 0
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "classId", "revision", "meetings", "replaced"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["classId", "meetings", "replaced", "revision", "tenantId"]
       }
     },
     {
@@ -4712,7 +7129,6 @@
       "process": false,
       "codes": ["Η3"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4727,7 +7143,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "tutorId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["tenantId", "tutorId"]
       }
     },
     {
@@ -4740,7 +7166,26 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "distinct": {
+            "type": "number"
+          },
+          "examId": {
+            "type": "string"
+          },
+          "generation": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "variants": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["distinct", "examId", "generation", "tenantId", "variants"]
       }
     },
     {
@@ -4753,7 +7198,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string"
+          },
+          "linkId": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["classId", "linkId", "provider", "tenantId"]
       }
     },
     {
@@ -4774,7 +7235,29 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "intakeId": {
+            "type": "string"
+          },
+          "lapsed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "offered": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["intakeId", "lapsed", "offered", "tenantId"]
       }
     },
     {
@@ -4787,7 +7270,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "replayed": {
+            "type": "number"
+          },
+          "subscriptionId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["replayed", "subscriptionId"]
       }
     },
     {
@@ -4800,7 +7293,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "subscriptionId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["events", "subscriptionId"]
       }
     },
     {
@@ -4813,7 +7319,14 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "subscriptionId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["subscriptionId"]
       }
     },
     {
@@ -4878,7 +7391,6 @@
       "process": true,
       "codes": ["Ε8"],
       "privacy": "ids_only",
-      "webhook": true,
       "schema": {
         "type": "object"
       }
@@ -4893,7 +7405,23 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "exportId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["exportId", "kind", "rows", "tenantId"]
       }
     },
     {
@@ -4906,7 +7434,20 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "reservationId": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["reservationId", "resourceId", "tenantId"]
       }
     },
     {
@@ -4919,7 +7460,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "announcementId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["announcementId", "tenantId"]
       }
     },
     {
@@ -4944,7 +7495,17 @@
       "privacy": "ids_only",
       "webhook": true,
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "number"
+          },
+          "tenantId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": ["revision", "tenantId"]
       }
     },
     {
@@ -4971,27 +7532,27 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
-          "examId": {
-            "type": "string"
+          "criteria": {
+            "type": "integer",
+            "minimum": 0
           },
           "distractors": {
             "type": "integer",
             "minimum": 0
           },
-          "criteria": {
-            "type": "integer",
-            "minimum": 0
+          "examId": {
+            "type": "string"
           },
           "revision": {
             "type": "integer",
             "minimum": 1
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "examId", "distractors", "criteria", "revision"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["criteria", "distractors", "examId", "revision", "tenantId"]
       }
     },
     {
@@ -5006,8 +7567,9 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
+          "diagnosed": {
+            "type": "integer",
+            "minimum": 0
           },
           "examId": {
             "type": "string"
@@ -5016,9 +7578,8 @@
             "type": "integer",
             "minimum": 1
           },
-          "diagnosed": {
-            "type": "integer",
-            "minimum": 0
+          "tenantId": {
+            "type": "string"
           },
           "unchanged": {
             "type": "integer",
@@ -5029,8 +7590,8 @@
             "minimum": 0
           }
         },
-        "required": ["tenantId", "examId", "round", "diagnosed", "unchanged", "withdrawn"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["diagnosed", "examId", "round", "tenantId", "unchanged", "withdrawn"]
       }
     },
     {
@@ -5077,19 +7638,19 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
+          "revision": {
+            "type": "integer",
+            "minimum": 1
           },
           "sending": {
             "type": "boolean"
           },
-          "revision": {
-            "type": "integer",
-            "minimum": 1
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "sending", "revision"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["revision", "sending", "tenantId"]
       }
     },
     {
@@ -5104,16 +7665,16 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
           "cancelled": {
             "type": "integer",
             "minimum": 0
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "cancelled"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["cancelled", "tenantId"]
       }
     },
     {
@@ -5128,16 +7689,16 @@
       "schema": {
         "type": "object",
         "properties": {
-          "tenantId": {
-            "type": "string"
-          },
           "retried": {
             "type": "integer",
             "minimum": 0
+          },
+          "tenantId": {
+            "type": "string"
           }
         },
-        "required": ["tenantId", "retried"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "required": ["retried", "tenantId"]
       }
     },
     {

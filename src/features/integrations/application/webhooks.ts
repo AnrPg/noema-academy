@@ -19,6 +19,7 @@ import {
   WEBHOOK_MAX_ATTEMPTS,
   WEBHOOK_RETRY_MS,
   webhookBody,
+  webhookEvent,
   type WebhookDelivery,
   type WebhookSubscription,
 } from '../../../contracts/webhooks.ts';
@@ -196,7 +197,9 @@ export function handleHookOperations(bus: OperationBus, d: HookDeps): void {
 export const webhookConsumer =
   (d: { readonly queue: WebhookQueue; readonly now: () => number }) =>
   async (e: CloudEvent): Promise<void> => {
-    await d.queue.fanout(e, webhookBody(e), d.now());
+    // only the fields the event's schema declares leave; an event no longer marked leaves nothing (S1-R2-01)
+    const out = webhookEvent(e);
+    if (out) await d.queue.fanout(out, webhookBody(out), d.now());
   };
 
 export interface WebhookPass {

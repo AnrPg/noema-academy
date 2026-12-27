@@ -224,5 +224,6 @@
   "inst.school.brand.copied": "Copié : colle-le dans un message à ton informaticien.",
   "inst.school.brand.askTeam": "Demander à l’équipe Noema Academy",
   "inst.school.rooms.inBuilding": "Bâtiment {building}",
-  "inst.school.rooms.onFloor": "Étage {floor}"
+  "inst.school.rooms.onFloor": "Étage {floor}",
+  "inst.school.problem.too_many_uploads": "Trop de logos ont été téléversés aujourd’hui. Utilise l’un d’eux ou réessaie demain."
 }

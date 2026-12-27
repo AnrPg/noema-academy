@@ -191,8 +191,8 @@ create trigger lrs_configs_credentials_stay_put before update on inst.lrs_config
   for each row execute function inst.lrs_credentials_stay_put();
 
 -- who is told when a wellbeing role of p_person is given or ended (phase-4 review S1-01): the tenant's other counsellors
--- (active members holding the role in any unit), else its owners; answered only to whom may give or end roles in the unit,
--- sorted
+-- (active members holding the role in any unit), else its owners and admins (phase-4 review S1-R2-07); answered only to
+-- whom may give or end roles in the unit, sorted
 create or replace function inst.wellbeing_role_watchers(p_tenant text, p_unit text, p_person text) returns setof text
   language plpgsql stable security definer set search_path = inst, pg_temp as $$
 begin
@@ -204,7 +204,7 @@ begin
     select c.person_id from c
     union
     select m.person_id from inst.memberships m
-     where not exists (select 1 from c) and m.tenant_id = p_tenant and m.status = 'active' and 'owner' = any (m.roles)
+     where not exists (select 1 from c) and m.tenant_id = p_tenant and m.status = 'active' and m.roles && array['owner', 'admin']
        and m.person_id <> p_person
     order by 1;
 end $$;

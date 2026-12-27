@@ -7,8 +7,8 @@
  *    records the roster has, names trimmed, e-mails in lower case.
  *  · plan(): per kind, a record the map lacks is added, a removed one comes back (restore), a changed one is updated
  *    with its fields from → to, an active entry the roster lacks is removed. Changes go classes, people, enrolments,
- *    guardians, each by external id. A person whose suppressed entry the map keeps (the school took them out: phase-4
- *    review S1-06) is held instead of added, with their enrolments and guardian links: a held change is never carried
+ *    guardians, each by external id. A person on the tenant's suppression list (the school took them out: phase-4
+ *    reviews S1-06, S1-R2-06) is held instead of added, with their enrolments and guardian links: a held change is never carried
  *    out, it waits for a manager to readmit the person.
  */
 import { sha256Hex } from '../../../kernel/bytes.ts';
@@ -24,7 +24,6 @@ import {
   type RosterPerson,
   type RosterProblem,
   type RosterPlan,
-  suppressedKey,
 } from '../../../contracts/roster.ts';
 
 const ID = new RegExp(EXTERNAL_ID_PATTERN);
@@ -97,9 +96,11 @@ export function clean(r: Roster): Roster {
 
 /** Whether a cleaned roster is within the limits a run may hold. */
 export const tooLarge = (r: Roster): boolean =>
-  r.people.length > ROSTER_LIMITS.maxPeople ||
-  r.classes.length > ROSTER_LIMITS.maxClasses ||
-  r.enrolments.length > ROSTER_LIMITS.maxEnrolments;
+  tooMany({ people: r.people.length, classes: r.classes.length, enrolments: r.enrolments.length });
+
+/** Whether so many people, classes and enrolments are past the limits a source may hold. */
+export const tooMany = (n: { readonly people: number; readonly classes: number; readonly enrolments: number }): boolean =>
+  n.people > ROSTER_LIMITS.maxPeople || n.classes > ROSTER_LIMITS.maxClasses || n.enrolments > ROSTER_LIMITS.maxEnrolments;
 
 /** A record as the map keeps it: its fields by name, and the label reports show. */
 export interface Record_ {
@@ -145,18 +146,17 @@ export function recordsOf(r: Roster): Record_[] {
 const ORDER: Readonly<Record<MapKind, number>> = { class: 0, person: 1, enrolment: 2, guardian: 3 };
 const mapKey = (kind: MapKind, externalId: string): string => `${kind}\u0000${externalId}`;
 
-/** The plan of a cleaned roster against the map entries of its source. */
-export function plan(r: Roster, map: readonly ExternalIdEntry[]): RosterPlan {
+/**
+ * The plan of a cleaned roster against the map entries of its source. onList: the external ids of the roster's people
+ * the tenant's suppression list holds (RosterStore.held: phase-4 reviews S1-06, S1-R2-06).
+ */
+export function plan(r: Roster, map: readonly ExternalIdEntry[], onList: ReadonlySet<string> = new Set()): RosterPlan {
   const entries = new Map(map.map(e => [mapKey(e.kind, e.externalId), e]));
   const changes: PlannedChange[] = [];
   let unchanged = 0;
   const seen = new Set<string>();
-  // the people the school took out, by their external id (a suppressed entry the map keeps and no live one)
-  const held = new Set(
-    r.people
-      .map(p => p.externalId)
-      .filter(id => !entries.has(mapKey('person', id)) && entries.get(mapKey('person', suppressedKey(id)))?.state === 'suppressed'),
-  );
+  // the people the school took out, by their external id (on the list, and no entry in this source's map)
+  const held = new Set(r.people.map(p => p.externalId).filter(id => onList.has(id) && !entries.has(mapKey('person', id))));
   const heldRecord = (rec: Record_): boolean => {
     if (rec.kind === 'person') return held.has(rec.externalId);
     if (rec.kind === 'class') return false;

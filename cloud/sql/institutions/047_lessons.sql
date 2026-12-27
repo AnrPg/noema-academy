@@ -199,6 +199,8 @@ create table if not exists inst.live_answers (
   primary key (question_id, learner_id)
 );
 create index if not exists live_answers_session on inst.live_answers (session_id);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists live_answers_answered on inst.live_answers (answered_at);
 
 -- the version moves on (as the tables' owner: a learner's answer moves the session they may not change)
 create or replace function inst.live_bump(p_session text) returns void
@@ -405,9 +407,12 @@ create table if not exists inst.attendance_records (
 );
 create index if not exists attendance_records_class on inst.attendance_records (tenant_id, class_id, lesson_at);
 create index if not exists attendance_records_learner on inst.attendance_records (tenant_id, learner_id, lesson_at);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists attendance_records_at on inst.attendance_records (lesson_at);
 
 -- a mark is of a learner of the lesson's class; a learner's own QR check-in only marks them present or late, and never
--- over a teacher's present or late (it turns an absence into late or present)
+-- over a teacher's present or late (it turns an absence into late or present), and only while the check-in is open by the
+-- server's clock (S1-R2-05)
 create or replace function inst.attendance_record_check() returns trigger
   language plpgsql security invoker set search_path = inst, pg_temp as $$
 declare l inst.attendance_lessons;
@@ -431,6 +436,9 @@ begin
     if tg_op = 'UPDATE' and old.mark <> 'absent' then
       raise exception 'checked in already' using errcode = '23514', constraint = 'check_in_closed';
     end if;
+    -- the time of a check-in is never before the server's clock (phase-4 review S1-R2-05): a learner who writes the row
+    -- themselves cannot back-date it into a window that has closed
+    new.marked_at := greatest(new.marked_at, (extract(epoch from clock_timestamp()) * 1000)::bigint);
     if l.check_in_until is null or new.marked_at > l.check_in_until then
       raise exception 'the check-in is closed' using errcode = '23514', constraint = 'check_in_closed';
     end if;
@@ -457,6 +465,8 @@ create table if not exists inst.absence_excuses (
   foreign key (tenant_id, class_id) references inst.class_spaces (tenant_id, id) on delete cascade
 );
 create index if not exists absence_excuses_class on inst.absence_excuses (tenant_id, class_id, learner_id, from_at);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists absence_excuses_to on inst.absence_excuses (to_at);
 
 create or replace function inst.absence_excuse_check() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$

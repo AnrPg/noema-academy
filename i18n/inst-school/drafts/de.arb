@@ -224,5 +224,6 @@
   "inst.school.brand.copied": "Kopiert: füg es in eine Nachricht an deine IT ein.",
   "inst.school.brand.askTeam": "Das Team von Noema Academy fragen",
   "inst.school.rooms.inBuilding": "Gebäude {building}",
-  "inst.school.rooms.onFloor": "Stock {floor}"
+  "inst.school.rooms.onFloor": "Stock {floor}",
+  "inst.school.problem.too_many_uploads": "Heute wurden zu viele Logos hochgeladen. Verwende eines davon oder versuche es morgen erneut."
 }

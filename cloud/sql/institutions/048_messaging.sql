@@ -36,6 +36,8 @@ create table if not exists inst.announcements (
 );
 create index if not exists announcements_due on inst.announcements (send_at) where status = 'scheduled';
 create index if not exists announcements_tenant on inst.announcements (tenant_id, send_at desc);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists announcements_settled on inst.announcements (updated_at) where status in ('published', 'cancelled', 'failed');
 
 -- who an announcement reached, kept when it went (the people of that moment)
 create table if not exists inst.announcement_recipients (
@@ -65,6 +67,8 @@ create table if not exists inst.conversations (
 );
 create index if not exists conversations_a on inst.conversations (tenant_id, party_a, last_message_at desc);
 create index if not exists conversations_b on inst.conversations (tenant_id, party_b, last_message_at desc);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists conversations_last on inst.conversations (last_message_at);
 create index if not exists conversations_minor on inst.conversations (tenant_id, minor_id) where minor_id is not null;
 
 create table if not exists inst.conversation_messages (
@@ -77,6 +81,8 @@ create table if not exists inst.conversation_messages (
 );
 create index if not exists conversation_messages_at on inst.conversation_messages (conversation_id, created_at desc, id desc);
 create index if not exists conversation_messages_author on inst.conversation_messages (tenant_id, author_id, created_at desc);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists conversation_messages_created on inst.conversation_messages (created_at);
 
 create table if not exists inst.conversation_reads (
   conversation_id text not null references inst.conversations (id) on delete cascade,
@@ -372,8 +378,11 @@ begin
   execute 'alter table inst.feature_switches drop constraint if exists feature_switches_feature_check';
   execute format('alter table inst.feature_switches add constraint feature_switches_feature_check check (feature = any (array[%s]::text[]))',
                  (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
-  -- the kinds of notification (TH1-NOT): comm.announcement, comm.message
-  v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.notifications', 'notifications_kind_check') || array['comm.announcement', 'comm.message']) x);
+  -- the kinds of notification (TH1-NOT): comm.announcement, comm.message; and 045's (this file defines check_values):
+  -- sso.sign_in_held (a child's card locked or a class's page paused, phase-4 review S1-R2-03), roster.attention (a roster
+  -- source failing, paused by its failures, or left without its manager, S1-R2-04), comm.announcement_missed (a scheduled
+  -- announcement not sent, as it came due too late, S1-R2-14)
+  v := (select array_agg(distinct x order by x) from unnest(inst.check_values('inst.notifications', 'notifications_kind_check') || array['comm.announcement', 'comm.message', 'sso.sign_in_held', 'roster.attention', 'comm.announcement_missed']) x);
   execute 'alter table inst.notifications drop constraint if exists notifications_kind_check';
   execute format('alter table inst.notifications add constraint notifications_kind_check check (kind = any (array[%s]::text[]))',
                  (select string_agg(quote_literal(x), ', ') from unnest(v) as x));

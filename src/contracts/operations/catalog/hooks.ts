@@ -64,7 +64,7 @@ export const HOOKS_OPERATIONS: readonly OperationDescriptor[] = [
       {
         title: 'New members to our student system',
         audience: 'admin',
-        input: { tenantId: 'tn_school1', url: 'https://sis.example.org/noema', events: ['InvitationAccepted', 'EnrolmentEnded'] },
+        input: { tenantId: 'tn_school1', url: 'https://sis.example.org/noema', events: ['InvitationAccepted', 'EnrolmentWithdrawn'] },
       },
     ],
     runs: 'server',

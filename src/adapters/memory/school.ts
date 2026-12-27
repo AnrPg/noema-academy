@@ -11,6 +11,7 @@ import type { Membership, Tenant } from '../../contracts/tenancy.ts';
 import type { Enrolment } from '../../contracts/enrolment.ts';
 import type { ClassSpace } from '../../contracts/classroom.ts';
 import {
+  LOGO_BUCKET,
   SCHOOL_LIMITS,
   type Branding,
   type CalendarPeriod,
@@ -25,6 +26,8 @@ import {
 } from '../../contracts/school.ts';
 import { NoemaError } from '../../kernel/errors.ts';
 import type { ResourceQuery, SchoolStore, UnitStep } from '../../ports/school.ts';
+
+const LOGO_VAULT = `vault:${LOGO_BUCKET}/`;
 
 export interface SchoolTables {
   tenants: Map<string, Tenant>;
@@ -42,6 +45,9 @@ export interface SchoolTables {
   resources: Map<string, Resource>;
   reservations: Map<string, Reservation>;
   classStaff: ClassStaff[];
+  /** the file garbage (014's inst.file_garbage, the memory submissions' table) */
+  garbage: { id: number; bucket: string; path: string; at: number }[];
+  garbageSeq: number;
 }
 
 export const emptySchoolTables = () => ({
@@ -403,7 +409,23 @@ export function schoolFor(db: { t: SchoolTables }, f: RowFacts): SchoolStore {
         [...db.t.branding.values()].some(x => x.tenantId !== b.tenantId && x.domain === b.domain && x.domainStatus === 'verified')
       )
         throw new NoemaError('input.constraint', 'it exists already', { params: { rule: 'unique' } });
+      // a logo the branding stops showing waits for the worker (066's inst.branding_logo_gone, S1-R2-10)
+      if (was?.logo?.startsWith(LOGO_VAULT) && was.logo !== b.logo)
+        db.t.garbage.push({ id: ++db.t.garbageSeq, bucket: LOGO_BUCKET, path: was.logo.slice(LOGO_VAULT.length), at: Date.now() });
       db.t.branding.set(b.tenantId, Object.freeze({ ...b }));
+      return Promise.resolve(true);
+    },
+    logoUploaded(tenantId, path, until) {
+      if (
+        !f.holds(tenantId, ['owner', 'admin']) ||
+        !path.startsWith(`${tenantId}/`) ||
+        !/^[A-Za-z0-9_-]+\/[A-Za-z0-9_-]+\.(png|jpg|webp)$/.test(path)
+      )
+        return Promise.resolve(false);
+      const now = Date.now();
+      const waiting = db.t.garbage.filter(g => g.bucket === LOGO_BUCKET && g.path.startsWith(`${tenantId}/`) && g.at > now).length;
+      if (waiting >= SCHOOL_LIMITS.logoUploadsPerDay) return Promise.resolve(false);
+      db.t.garbage.push({ id: ++db.t.garbageSeq, bucket: LOGO_BUCKET, path, at: until + 86_400_000 });
       return Promise.resolve(true);
     },
     domainTaken(tenantId, domain) {

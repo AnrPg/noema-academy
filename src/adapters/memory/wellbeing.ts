@@ -250,10 +250,17 @@ export function wellbeingFor(db: { t: WellbeingWorld }, f: RowFacts): WellbeingS
           .map(r => r.personId),
       );
       if (counsellors.size) return Promise.resolve([...counsellors].sort(byText));
-      const owners = [...db.t.members.values()]
-        .filter(m => m.tenantId === tenantId && m.status === 'active' && m.roles.includes('owner') && m.personId !== personId)
+      // else the owners and the admins (phase-4 review S1-R2-07)
+      const managers = [...db.t.members.values()]
+        .filter(
+          m =>
+            m.tenantId === tenantId &&
+            m.status === 'active' &&
+            (m.roles.includes('owner') || m.roles.includes('admin')) &&
+            m.personId !== personId,
+        )
         .map(m => m.personId);
-      return Promise.resolve(owners.sort(byText));
+      return Promise.resolve(managers.sort(byText));
     },
   };
 }

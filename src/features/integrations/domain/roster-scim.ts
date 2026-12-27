@@ -110,8 +110,7 @@ const withPerson = (r: Roster, p: RosterPerson): Roster => ({ ...r, people: [...
 
 /** the fields last applied of a person the map holds (active or removed) */
 function storedUser(map: readonly ExternalIdEntry[], id: string): (UserFields & { userName: string }) | null {
-  // a suppressed entry (a person the school took out: S1-06) is no user
-  const e = map.find(x => x.kind === 'person' && x.externalId === id && x.state !== 'suppressed');
+  const e = map.find(x => x.kind === 'person' && x.externalId === id);
   if (!e) return null;
   const email = e.values['email'] ?? null;
   return {
@@ -270,6 +269,45 @@ export function patchGroup(r: Roster, id: string, body: unknown): ScimResult {
 export function deleteGroup(r: Roster, id: string): ScimResult {
   if (!r.classes.some(c => c.externalId === id)) return fail(404, 'no such group');
   return { ok: true, roster: withoutClass(r, id), id, created: false };
+}
+
+/* ── what a request names ────────────────────────────────────────────────────────────────────────────────────────── */
+/**
+ * The entries one request can touch (phase-4 reviews S1-09, S1-R2-12): a User's ids (the path's, its externalId, its
+ * userName) and addresses, so that a taken id or address is found; a Group's ids and every member its body names. The
+ * application plans the change on the part of the map they touch (RosterStore.mapSlice), not on the whole roster.
+ */
+export function namedBy(
+  users: boolean,
+  id: string | undefined,
+  body: unknown,
+  groupId: string,
+): { readonly people: string[]; readonly emails: string[]; readonly classes: string[] } {
+  const b = obj(body);
+  const people = new Set<string>();
+  const emails = new Set<string>();
+  const classes = new Set<string>();
+  const ext = str(b['externalId']).trim();
+  if (users) {
+    if (id !== undefined) people.add(id);
+    if (ext) people.add(ext);
+    const userName = str(b['userName']).trim();
+    if (userName) people.add(userName.toLowerCase());
+    const email = emailOf(b['emails'], userName);
+    if (email) emails.add(email);
+    for (const e of Array.isArray(b['emails']) ? b['emails'].map(obj) : [])
+      if (str(e['value'])) emails.add(str(e['value']).trim().toLowerCase());
+  } else {
+    if (id !== undefined) classes.add(id);
+    else classes.add(ext || groupId);
+    for (const m of membersOf(b['members'])) people.add(m);
+    for (const op of Array.isArray(b['Operations']) ? (b['Operations'] as unknown[]).map(obj) : []) {
+      const one = /^members\[value eq "([^"]+)"\]$/i.exec(str(op['path']));
+      if (one?.[1]) people.add(one[1]);
+      for (const m of [...membersOf(op['value']), ...membersOf(obj(op['value'])['members'])]) people.add(m);
+    }
+  }
+  return { people: [...people].filter(x => ID.test(x)), emails: [...emails], classes: [...classes].filter(x => ID.test(x)) };
 }
 
 /* ── resources ──────────────────────────────────────────────────────────────────────────────────────────────────── */

@@ -56,6 +56,8 @@ export const SCHOOL_LIMITS = Object.freeze({
   maxLogoRef: 500,
   /** a logo uploaded as a picture (platform.upload_logo, phase-4 review S3-19) */
   maxLogoBytes: 512_000,
+  /** uploads of a logo a tenant may have waiting at a time, each a day after its link ends (phase-4 review S1-R2-10) */
+  logoUploadsPerDay: 20,
   /** the contrast the accent keeps with white text on it and with the white page (WCAG 2.1 AA, normal text) */
   minContrast: 4.5,
 });
@@ -286,6 +288,7 @@ export const SCHOOL_RULES = [
   'not_a_term',
   'contrast',
   'logo',
+  'too_many_uploads',
   'domain',
   'domain_taken',
   'no_domain',

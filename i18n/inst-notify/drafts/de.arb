@@ -150,5 +150,11 @@
   "inst.notify.kind.wellbeing.contact.title": "Die Schulberatung möchte mit dir sprechen",
   "inst.notify.kind.wellbeing.contact.name": "Gesprächseinladungen der Schulberatung",
   "inst.notify.kind.wellbeing.role.title": "{event, select, given {Eine Rolle für Wohlbefinden wurde vergeben} ended {Eine Rolle für Wohlbefinden wurde beendet} other {Eine Rolle für Wohlbefinden hat sich geändert}}",
-  "inst.notify.kind.wellbeing.role.name": "Vergebene oder beendete Rollen für Wohlbefinden"
+  "inst.notify.kind.wellbeing.role.name": "Vergebene oder beendete Rollen für Wohlbefinden",
+  "inst.notify.kind.sso.sign_in_held.title": "{event, select, card_locked {Die Anmeldekarte eines Kindes wurde nach falschen Codes gesperrt} page_paused {Die Anmeldeseite deiner Klasse wurde nach vielen falschen Versuchen angehalten} other {Die Anmeldung der Kinder wurde angehalten}}",
+  "inst.notify.kind.sso.sign_in_held.name": "Anmeldung der Kinder gesperrt oder angehalten",
+  "inst.notify.kind.roster.attention.title": "{reason, select, failing {Die Abgleiche einer Listenquelle schlagen fehl} paused {Eine Listenquelle wurde nach mehreren Fehlschlägen angehalten} manager_left {Eine Listenquelle wurde gestoppt: Die verwaltende Person, die sie verbunden hat, ist nicht mehr da} other {Eine Listenquelle braucht eine verwaltende Person}}",
+  "inst.notify.kind.roster.attention.name": "Listenquellen, die eine verwaltende Person brauchen",
+  "inst.notify.kind.comm.announcement_missed.title": "Deine geplante Mitteilung wurde nicht gesendet: Ihr Zeitpunkt war vorbei. Prüfe sie und plane sie erneut.",
+  "inst.notify.kind.comm.announcement_missed.name": "Geplante Mitteilungen, die nicht rechtzeitig gesendet wurden"
 }

@@ -27,6 +27,7 @@ import {
   NO_MAIL_DOMAIN,
   REMOTE_ROSTER_KINDS,
   ROSTER_LIMITS,
+  rosterWaitMs,
   type ExternalIdEntry,
   type PlannedChange,
   type Roster,
@@ -40,13 +41,13 @@ import {
 import type { SsoRule } from '../../../contracts/sso.ts';
 import { recordContext, ROSTER_END_REASON } from '../../../contracts/enrolment.ts';
 import type { FieldCipher } from '../../../ports/field-cipher.ts';
-import type { ConnectorInput, DueSource, RosterConnector, RosterDue } from '../../../ports/roster.ts';
+import type { ConnectorInput, DueSource, MapWant, RosterConnector, RosterDue } from '../../../ports/roster.ts';
 import type { AuthAdmin, SecretBox } from '../../../ports/sso.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { audited, check } from '../../identity/application/access.ts';
 import { featureOn, switchedOff } from '../../org/application/features.ts';
 import type { CallContext, OperationBus } from '../../platform/application/operation-bus.ts';
-import { clean, holdReason, personLabel, plan, recordsOf, tooLarge, type Record_ } from '../domain/roster-plan.ts';
+import { clean, holdReason, personLabel, plan, recordsOf, tooLarge, tooMany, type Record_ } from '../domain/roster-plan.ts';
 
 export interface RosterDeps {
   readonly transact: TenancyUnitOfWork;
@@ -157,10 +158,14 @@ export const sourceView = (s: RosterSource, runs: readonly RosterRun[] = []): Re
     ...(s.everyHours !== null ? { everyHours: s.everyHours } : {}),
     autoApply: s.autoApply,
     ...(s.lastSyncAt !== null ? { lastSyncAt: iso(s.lastSyncAt) } : {}),
-    ...(s.everyHours !== null && s.status === 'active'
-      ? { nextSyncAt: iso((s.lastSyncAt ?? s.createdAt) + s.everyHours * 3_600_000) }
+    // the last try apart from the last sync that went through, and the next try after the failures' wait (S1-R2-04)
+    ...(s.lastTriedAt !== null ? { lastTriedAt: iso(s.lastTriedAt) } : {}),
+    ...(s.everyHours !== null && s.status === 'active' && s.lastError !== 'manager_left'
+      ? { nextSyncAt: iso(Math.max(s.lastSyncAt ?? s.createdAt, s.lastTriedAt ?? 0) + rosterWaitMs(s.everyHours, s.failures)) }
       : {}),
     ...(s.lastError !== null ? { lastError: s.lastError } : {}),
+    ...(s.status === 'paused' ? { pausedBy: s.pausedBy ?? 'manager' } : {}),
+    failures: s.failures,
     ...(last ? { lastRun: runView(last) } : {}),
     waiting: waiting.map(r => runView(r)),
     revision: s.revision,
@@ -179,7 +184,14 @@ interface PersonInput {
 export type Pushed<F> = { readonly roster: Roster } | { readonly refused: F };
 /** a pushed change: refused, or applied (`run` null: nothing changed) with the map after it */
 export type Applied<F> =
-  { readonly refused: F } | { readonly run: RosterRun | null; readonly map: readonly ExternalIdEntry[]; readonly events: string[] };
+  | { readonly refused: F }
+  | {
+      readonly run: RosterRun | null;
+      readonly map: readonly ExternalIdEntry[];
+      readonly events: string[];
+      /** the people of the roster the tenant's suppression list holds (S1-R2-06), by external id */
+      readonly held: readonly string[];
+    };
 
 export interface RosterService {
   /** A roster read now, planned against the map and kept as a run (`status`: previewed, or held for a sync). */
@@ -209,6 +221,8 @@ export interface RosterService {
     sourceId: string,
     make: (map: readonly ExternalIdEntry[]) => Pushed<F>,
     event: string,
+    /** the entries the change names: `make` gets only the part of the map they touch (RosterStore.mapSlice), not all of it */
+    want?: MapWant,
   ): Promise<Result<Applied<F>>>;
   /** Read a source, plan, and apply it when it may (a sync); `event` names what the sync emits. */
   syncSource(
@@ -267,10 +281,21 @@ export function rosterService(d: RosterDeps): RosterService {
     return ok(allowed.value.tenant as Tenant);
   };
 
-  /** the plan of a roster now, against the source's map */
+  /** the people of a roster the tenant's suppression list holds (S1-06, S1-R2-06), by their external id */
+  const onListOf = async (tx: TenancyTx, tenantId: string, sourceId: string, roster: Roster, now: number) =>
+    new Set(
+      await tx.roster.held(
+        tenantId,
+        sourceId,
+        roster.people.map(p => ({ externalId: p.externalId, email: p.email ?? null })),
+        now,
+      ),
+    );
+
+  /** the plan of a roster now, against the source's map and the tenant's suppression list */
   const planNow = async (tx: TenancyTx, tenantId: string, sourceId: string, roster: Roster) => {
     const map = await tx.roster.map(tenantId, sourceId);
-    return { map, plan: plan(roster, map) };
+    return { map, plan: plan(roster, map, await onListOf(tx, tenantId, sourceId, roster, d.now())) };
   };
 
   const previewRoster: RosterService['previewRoster'] = async (c, tenantId, source, raw, trigger, eventType) => {
@@ -382,6 +407,7 @@ export function rosterService(d: RosterDeps): RosterService {
       ...source,
       lastRunId: runId,
       lastSyncAt: now,
+      lastTriedAt: now,
       lastError: null,
       failures: 0,
       updatedAt: now,
@@ -396,7 +422,9 @@ export function rosterService(d: RosterDeps): RosterService {
    * of work), then in the unit of work that applies it, holding the source (RosterStore.lockSource) on the map the last
    * change left, so changes that arrive together go one after the other and none undoes another. The run keeps the
    * changes, not the roster (nobody applies it later), and only the entries a change touched are written. A change that
-   * changes nothing leaves no run.
+   * changes nothing leaves no run. With `want` (what the change names) `make` gets, and the plan covers, only the part of
+   * the map the change can touch (RosterStore.mapSlice), so a request's work grows with what it changes, not with the
+   * roster (phase-4 review S1-R2-12); the whole map's size still keeps ROSTER_LIMITS. `map` after it is that part.
    */
   async function applyNow<F>(
     c: Caller,
@@ -404,18 +432,27 @@ export function rosterService(d: RosterDeps): RosterService {
     sourceId: string,
     make: (map: readonly ExternalIdEntry[]) => Pushed<F>,
     eventType: string,
+    want?: MapWant,
   ): Promise<Result<Applied<F>>> {
     const op = 'integ.apply_roster_import';
     type Made =
-      { readonly roster: Roster; readonly people: PersonInput[]; readonly map: readonly ExternalIdEntry[] } | { readonly refused: F };
+      | {
+          readonly roster: Roster;
+          readonly people: PersonInput[];
+          readonly map: readonly ExternalIdEntry[];
+          readonly onList: ReadonlySet<string>;
+        }
+      | { readonly refused: F };
     const planOf = async (tx: TenancyTx, source: RosterSource): Promise<Result<Made>> => {
-      const map = await tx.roster.map(tenantId, source.id);
+      const map = want ? await tx.roster.mapSlice(tenantId, source.id, want) : await tx.roster.map(tenantId, source.id);
       const r = make(map);
       if ('refused' in r) return ok({ refused: r.refused });
       const roster = clean(r.roster);
-      if (tooLarge(roster)) return err(rosterRule('too_large', { max: ROSTER_LIMITS.maxPeople }));
+      if (want ? await tooLargeAfter(tx, source.id, map, roster) : tooLarge(roster))
+        return err(rosterRule('too_large', { max: ROSTER_LIMITS.maxPeople }));
       const byId = new Map(roster.people.map(x => [x.externalId, x]));
-      const people = plan(roster, map)
+      const onList = await onListOf(tx, tenantId, source.id, roster, d.now());
+      const people = plan(roster, map, onList)
         .changes.filter(x => x.kind === 'person' && (x.action === 'add' || x.action === 'restore'))
         .map(x => byId.get(x.externalId))
         .filter((x): x is NonNullable<typeof x> => x !== undefined)
@@ -425,7 +462,23 @@ export function rosterService(d: RosterDeps): RosterService {
           name: personLabel(x),
           role: x.role,
         }));
-      return ok({ roster, people, map });
+      return ok({ roster, people, map, onList });
+    };
+    /** whether the whole map is past the limits after a change planned on a part of it: the map's size, less that part's, plus the change's */
+    const tooLargeAfter = async (tx: TenancyTx, id: string, part: readonly ExternalIdEntry[], roster: Roster): Promise<boolean> => {
+      const live = (k: ExternalIdEntry['kind']): number => part.filter(e => e.kind === k && e.state === 'active').length;
+      const grow = {
+        people: roster.people.length - live('person'),
+        classes: roster.classes.length - live('class'),
+        enrolments: roster.enrolments.length - live('enrolment'),
+      };
+      if (grow.people <= 0 && grow.classes <= 0 && grow.enrolments <= 0) return tooLarge(roster);
+      const size = await tx.roster.mapSize(tenantId, id);
+      return tooMany({
+        people: size.people + grow.people,
+        classes: size.classes + grow.classes,
+        enrolments: size.enrolments + grow.enrolments,
+      });
     };
     const sourceOk = async (tx: TenancyTx): Promise<Result<{ tenant: Tenant; source: RosterSource }>> => {
       const g = await gate(tx, c, op, tenantId, true);
@@ -462,11 +515,11 @@ export function rosterService(d: RosterDeps): RosterService {
         const again = await planOf(tx, source);
         if (!again.ok) return again;
         if ('refused' in again.value) return ok({ refused: again.value.refused });
-        const { roster, people, map } = again.value;
+        const { roster, people, map, onList } = again.value;
         // a person another change brought meanwhile has no account made for it: the client asks again (S1-05)
         if (people.some(p => !accounts.has(p.externalId))) throw rosterRule('plan_changed');
-        const p = plan(roster, map);
-        if (!p.changes.length) return ok({ run: null, map, events: [] });
+        const p = plan(roster, map, onList);
+        if (!p.changes.length) return ok({ run: null, map, events: [], held: [...onList] });
         if (!d.cipher && endsEnrolments(p.changes)) throw noKey();
         if (people.length && (await tx.tenancy.countMembers(tenantId)) + people.length > tenant.maxMembers)
           throw rosterRule('too_many_members', { max: tenant.maxMembers });
@@ -495,7 +548,7 @@ export function rosterService(d: RosterDeps): RosterService {
         const events = await emit(tx, runEvent(c, eventType, run));
         const touched = new Map(entries.value.map(e => [mapKey(e.kind, e.externalId), e]));
         const after = [...map.filter(e => !touched.has(mapKey(e.kind, e.externalId))), ...touched.values()];
-        return ok({ run, map: after, events });
+        return ok({ run, map: after, events, held: [...onList] });
       }),
     );
   }
@@ -717,7 +770,7 @@ export function rosterService(d: RosterDeps): RosterService {
         const s = await tx.roster.source(tenantId, sourceId);
         if (s)
           await tx.roster.saveSource(
-            { ...s, lastSyncAt: d.now(), lastError: code, revision: s.revision + 1, updatedAt: d.now() },
+            { ...s, lastTriedAt: d.now(), lastError: code, revision: s.revision + 1, updatedAt: d.now() },
             s.revision,
           );
       });
@@ -736,7 +789,16 @@ export function rosterService(d: RosterDeps): RosterService {
           const s = await tx.roster.source(tenantId, sourceId);
           if (s)
             await tx.roster.saveSource(
-              { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, failures: 0, updatedAt: now, revision: s.revision + 1 },
+              {
+                ...s,
+                lastRunId: run.id,
+                lastSyncAt: now,
+                lastTriedAt: now,
+                lastError: null,
+                failures: 0,
+                updatedAt: now,
+                revision: s.revision + 1,
+              },
               s.revision,
             );
           return ok({ run: done, events: await emit(tx, runEvent(c, eventType, done)) });
@@ -750,7 +812,16 @@ export function rosterService(d: RosterDeps): RosterService {
       const s = await tx.roster.source(tenantId, sourceId);
       if (s)
         await tx.roster.saveSource(
-          { ...s, lastRunId: run.id, lastSyncAt: now, lastError: null, failures: 0, updatedAt: now, revision: s.revision + 1 },
+          {
+            ...s,
+            lastRunId: run.id,
+            lastSyncAt: now,
+            lastTriedAt: now,
+            lastError: null,
+            failures: 0,
+            updatedAt: now,
+            revision: s.revision + 1,
+          },
           s.revision,
         );
       return ok({ run, events: await emit(tx, runEvent(c, eventType, run)) });
@@ -953,10 +1024,19 @@ export function handleRosterOperations(bus: OperationBus, d: RosterDeps): Roster
         updatedAt: now,
         lastSyncAt: was?.lastSyncAt ?? null,
         lastRunId: was?.lastRunId ?? null,
-        lastError: was?.lastError ?? null,
+        // the manager who changes it is its manager now: a source left by its manager works again (S1-R2-04)
+        lastError: was?.lastError === 'manager_left' ? null : (was?.lastError ?? null),
         revision: (was?.revision ?? 0) + 1,
         // a manager's change starts the count of failed syncs again (a paused source is resumed here)
         failures: 0,
+        lastTriedAt: was?.lastTriedAt ?? null,
+        // who paused it: this manager when they pause it now, else as it was (S1-R2-04)
+        pausedBy:
+          (input.status ?? was?.status ?? 'active') === 'active'
+            ? null
+            : input.status === 'paused'
+              ? 'manager'
+              : (was?.pausedBy ?? 'manager'),
       };
       if (!(await tx.roster.saveSource(next, was?.revision ?? 0))) return err(stale(was?.revision ?? 0));
       await audited(tx, ctx, now, input.tenantId, op, next.id, [next.kind]);

@@ -2,7 +2,7 @@
    roster planned again after it was applied plans nothing, a sync that removes too much waits, SCIM over the map. */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { suppressedKey, type ExternalIdEntry, type Roster } from '../../../contracts/roster.ts';
+import type { ExternalIdEntry, Roster } from '../../../contracts/roster.ts';
 import { clean, holdReason, plan, recordsOf, rosterOfMap, tooLarge } from './roster-plan.ts';
 import { createGroup, createUser, deleteUser, filterOf, listResponse, patchUser, userResource } from './roster-scim.ts';
 
@@ -110,8 +110,8 @@ describe('plan', () => {
   });
 });
 
-describe('a person the school took out (phase-4 review S1-06)', () => {
-  test('a suppressed entry holds the person, their enrolments and guardian links; nothing else', () => {
+describe('a person the school took out (phase-4 reviews S1-06, S1-R2-06)', () => {
+  test('a person on the suppression list is held, with their enrolments and guardian links; nothing else', () => {
     const r = clean(
       roster({
         people: [
@@ -121,24 +121,9 @@ describe('a person the school took out (phase-4 review S1-06)', () => {
         guardians: [{ guardianExternalId: 'G1', learnerExternalId: 'L1' }],
       }),
     );
-    // as the erasure leaves it: the person's entries gone, the SHA-256 of their id in their place, the rest applied
+    // as the erasure leaves it: the person's entries gone, the rest applied; the list holds L1
     const kept = applied(r).filter(e => e.personId !== 'in-L1' && !e.externalId.includes('L1'));
-    const tomb: ExternalIdEntry = {
-      tenantId: 'tn_x',
-      sourceId: 'rsrc_x',
-      kind: 'person',
-      externalId: suppressedKey('L1'),
-      internalId: '',
-      personId: null,
-      values: {},
-      state: 'suppressed',
-      created: false,
-      label: '',
-      updatedAt: 2,
-    };
-    assert.equal(tomb.externalId.length, 65);
-    assert.ok(tomb.externalId.startsWith('|'), 'a key no external id of a person can have');
-    const p = plan(r, [...kept, tomb]);
+    const p = plan(r, kept, new Set(['L1']));
     assert.deepEqual(
       p.changes.map(c => [c.kind, c.action, c.externalId]),
       [
@@ -149,31 +134,15 @@ describe('a person the school took out (phase-4 review S1-06)', () => {
     );
     assert.equal(p.counts.held, 3);
     assert.equal(p.counts.add, 0);
-    assert.equal(p.counts.remove, 0, 'the suppressed entry is never removed');
-    assert.equal(holdReason(p, [...kept, tomb]), null);
-    // readmitted (the suppressed entry gone): an add like anyone new
-    const again = plan(r, kept);
+    assert.equal(p.counts.remove, 0);
+    assert.equal(holdReason(p, kept), null);
+    // readmitted (off the list): an add like anyone new
     assert.deepEqual(
-      again.changes.map(c => c.action),
+      plan(r, kept).changes.map(c => c.action),
       ['add', 'add', 'add'],
     );
-  });
-
-  test('SCIM: the user list leaves suppressed entries out', () => {
-    const tomb: ExternalIdEntry = {
-      tenantId: 'tn_x',
-      sourceId: 'rsrc_x',
-      kind: 'person',
-      externalId: suppressedKey('z-1'),
-      internalId: '',
-      personId: null,
-      values: {},
-      state: 'suppressed',
-      created: false,
-      label: '',
-      updatedAt: 2,
-    };
-    assert.equal(userResource([tomb], tomb.externalId, 'https://api.example.org/scim/v2'), null);
+    // a person the source still maps is never held: the list speaks only of people the source has no entry for
+    assert.equal(plan(r, applied(r), new Set(['L1'])).counts.held, 0);
   });
 });
 

@@ -52007,7 +52007,10 @@
                                   "tdev.observation",
                                   "wellbeing.escalated",
                                   "wellbeing.contact",
-                                  "wellbeing.role"
+                                  "wellbeing.role",
+                                  "sso.sign_in_held",
+                                  "roster.attention",
+                                  "comm.announcement_missed"
                                 ]
                               },
                               "params": {
@@ -52719,6 +52722,36 @@
                               "maxItems": 2
                             },
                             "wellbeing.role": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "sso.sign_in_held": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "roster.attention": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "comm.announcement_missed": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -56724,6 +56757,36 @@
                           ]
                         },
                         "maxItems": 2
+                      },
+                      "sso.sign_in_held": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "maxItems": 2
+                      },
+                      "roster.attention": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "maxItems": 2
+                      },
+                      "comm.announcement_missed": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "maxItems": 2
                       }
                     },
                     "additionalProperties": false
@@ -56977,6 +57040,36 @@
                               "maxItems": 2
                             },
                             "wellbeing.role": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "sso.sign_in_held": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "roster.attention": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "comm.announcement_missed": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -79513,8 +79606,6 @@
                         "AnnouncementCancelled",
                         "AnnouncementPublished",
                         "AnnouncementScheduled",
-                        "AppealResolved",
-                        "AppealUnderReview",
                         "ApplicationDecided",
                         "ApplicationSubmitted",
                         "AssessmentCreated",
@@ -79524,12 +79615,10 @@
                         "AssignmentEstimateSet",
                         "AssignmentPublished",
                         "AssignmentPublishedOverLimit",
-                        "AssignmentVariantSet",
                         "AssistantAdded",
                         "AttendanceRecorded",
                         "AutoGradeProduced",
                         "BlueprintDefined",
-                        "BlueprintValidated",
                         "BookingCancelled",
                         "BookingConfirmed",
                         "BrandingChanged",
@@ -79544,26 +79633,20 @@
                         "ClientAdded",
                         "ClientNoteAdded",
                         "ContentReleaseScheduled",
-                        "ContentReleased",
-                        "ContentVisibleToStudents",
                         "CorrectionProposed",
                         "CoteacherAdded",
                         "CourseCopied",
                         "CourseDefined",
-                        "CredentialOfferedToWallet",
-                        "CredentialRevoked",
                         "CredentialRuleDefined",
                         "DeliveryConfigured",
                         "DiagnosisMapSet",
                         "DistractorFlagged",
-                        "DistractorTagged",
                         "DomainVerified",
                         "DraftProduced",
                         "EnrolmentActivated",
                         "EnrolmentArchived",
                         "EnrolmentChanged",
                         "EnrolmentDropped",
-                        "EnrolmentEnded",
                         "EnrolmentSuspended",
                         "EnrolmentTransferred",
                         "EnrolmentWithdrawn",
@@ -79572,10 +79655,6 @@
                         "EvaluationFormSaved",
                         "EvaluationOpened",
                         "ExamDiagnosed",
-                        "ExportReady",
-                        "ExtensionGranted",
-                        "FeedbackReleased",
-                        "FlagChanged",
                         "FrameworkImported",
                         "GradeCategoriesDefined",
                         "GradeRulesSet",
@@ -79587,8 +79666,6 @@
                         "GroupDissolved",
                         "GroupFormed",
                         "GroupsFormed",
-                        "GuardianConsentRequested",
-                        "GuardianLinked",
                         "IdentitiesRevealed",
                         "InlineCommentAdded",
                         "IntakeSet",
@@ -79597,14 +79674,10 @@
                         "InvitationRevoked",
                         "ItemAnalysisComputed",
                         "ItemFlagReviewed",
-                        "ItemFlagged",
                         "ItemsAdded",
                         "ItemsShared",
                         "JobCancelled",
-                        "JobCheckpointed",
-                        "JobFinished",
                         "LatePolicySet",
-                        "LearningExportRequested",
                         "LessonPlanArchived",
                         "LessonPlanCreated",
                         "LessonPlanDeleted",
@@ -79633,13 +79706,11 @@
                         "LrsSendingSet",
                         "LrsStatementsRetried",
                         "LtiDeepLinkCreated",
-                        "LtiLaunched",
                         "LtiPlatformRegistered",
                         "MarkersAssigned",
                         "MarksReconciled",
                         "MembershipChanged",
                         "MessagingRulesSet",
-                        "MicroCredentialDefined",
                         "NormalisationApplied",
                         "NormalisationReverted",
                         "OfficeHoursPublished",
@@ -79667,30 +79738,18 @@
                         "PeerReviewSubmitted",
                         "PeerReviewsAssigned",
                         "PlanRoadmapAttached",
-                        "PluginEnabled",
                         "PortfolioCommented",
-                        "PortfolioExportRequested",
                         "PortfolioPieceAdded",
                         "PortfolioPieceChanged",
                         "ProfilePublished",
                         "ProgrammeAdmitted",
                         "ProgrammeDefined",
                         "ProgrammeLearningRefreshed",
-                        "ProgressReportCreated",
-                        "ProgressReportPublished",
-                        "ProgressReportReviewed",
-                        "ProgressReportUpdated",
-                        "QaPackExportRequested",
                         "RefundRecorded",
                         "RegistrationSettingSet",
                         "RegistrationWaitlisted",
-                        "RelationAdded",
-                        "RelationRemoved",
                         "ReportExportRequested",
-                        "ReportPreviewed",
                         "ReportRefreshed",
-                        "ReportSent",
-                        "ReportTextDrafted",
                         "ReservationCancelled",
                         "ResourceAdded",
                         "ResourceReserved",
@@ -79717,19 +79776,16 @@
                         "SlotRescheduled",
                         "SsoConfigured",
                         "SsoTested",
-                        "StatementsDelivered",
                         "StepsScheduled",
                         "StudentGraduated",
                         "SubmissionGraded",
                         "SubmissionReceived",
                         "SubmissionStarted",
-                        "SyllabusPublished",
                         "TenantCreated",
                         "TenantUpdated",
                         "TermClosed",
                         "TermOpened",
                         "TimetableChanged",
-                        "TranscriptIssued",
                         "TutorAvailabilitySet",
                         "VariantsGenerated",
                         "VideoLinkAttached",
@@ -79738,12 +79794,11 @@
                         "WebhookReplayed",
                         "WebhookSubscribed",
                         "WebhookUnsubscribed",
-                        "WorkloadWarningRaised",
                         "XapiExportRequested"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 230
+                    "maxItems": 192
                   },
                   "description": {
                     "type": "string",
@@ -89746,12 +89801,27 @@
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                         },
+                        "lastTriedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
                         "nextSyncAt": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                         },
                         "lastError": {
                           "type": "string"
+                        },
+                        "pausedBy": {
+                          "type": "string",
+                          "enum": [
+                            "manager",
+                            "failures"
+                          ]
+                        },
+                        "failures": {
+                          "type": "integer",
+                          "minimum": 0
                         },
                         "lastRun": {
                           "type": "object",
@@ -92636,12 +92706,27 @@
                                 "type": "string",
                                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                               },
+                              "lastTriedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
                               "nextSyncAt": {
                                 "type": "string",
                                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                               },
                               "lastError": {
                                 "type": "string"
+                              },
+                              "pausedBy": {
+                                "type": "string",
+                                "enum": [
+                                  "manager",
+                                  "failures"
+                                ]
+                              },
+                              "failures": {
+                                "type": "integer",
+                                "minimum": 0
                               },
                               "lastRun": {
                                 "type": "object",
