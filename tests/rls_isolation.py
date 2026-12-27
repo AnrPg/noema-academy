@@ -1207,6 +1207,9 @@ try:
     # U1-PROG (docs/adr/093): the gate over the bus, and eight learners at once for a section's last seat on PostgreSQL
     r = subprocess.run(['node', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'tests/enrol_window.js')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=180)
     ok(r.returncode == 0 and 'postgres: eight learners at once for the last seat' not in r.stdout and 'skipped' not in r.stdout, 'U1-PROG: the last seat of a section goes to exactly one learner on PostgreSQL (tests/enrol_window.js)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
+    # phase-5 review S1-03, S1-23: a lecture hall's first launches into a new course at once, on PostgreSQL (tests/lti_conformance.js)
+    r = subprocess.run(['node', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'tests/lti_conformance.js')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
+    ok(r.returncode == 0 and 'lti_conformance: ' in r.stdout and 'postgres race skipped' not in r.stdout, 'U1-LTI: concurrent first launches make one class and enrol each learner once on PostgreSQL (tests/lti_conformance.js)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))
     # phase-3 review S1-01: more calls that read the catalogue at a time than the pool has connections all finish
     r = subprocess.run(['node', '--test', '--experimental-strip-types', '--no-warnings', os.path.join(ROOT, 'src/composition/pool.test.ts')], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
     ok(r.returncode == 0 and re.search(r'^# fail 0', r.stdout, re.M) and not re.search(r'^# pass 0', r.stdout, re.M), 'S1-01: eight concurrent plan checks and policy reads over a pool of two connections all finish (no catalogue transaction inside a tenancy one)' + ('' if r.returncode == 0 else '\n' + r.stdout[-3000:] + r.stderr[-2000:]))

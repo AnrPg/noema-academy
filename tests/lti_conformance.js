@@ -718,6 +718,26 @@ const ok = (cond, what) => {
     ).v.role === 'learner',
     'S1-02: a learner who is also a mentor learns (the least privileged reading)',
   );
+  {
+    // review 1 S1-23: a launch for a tenant that is full, and for a platform whose owner is gone
+    const t = store.db.t;
+    const tenant = t.tenants.get(tenantId);
+    const members = [...t.members.values()].filter(m => m.tenantId === tenantId && m.status !== 'ended').length;
+    t.tenants.set(tenantId, { ...tenant, maxMembers: members });
+    const full = (await launch(c => c, { sub: 'full-1' })).res;
+    ok(full.status === 403 && rule(full) === 'too_many_members', 'S1-23: a new person into a full tenant: too_many_members');
+    ok(
+      [...t.members.values()].filter(m => m.tenantId === tenantId && m.status !== 'ended').length === members,
+      'S1-23: and nobody is added',
+    );
+    t.tenants.set(tenantId, { ...t.tenants.get(tenantId), maxMembers: tenant.maxMembers });
+    const own = t.members.get(`${tenantId}|o`);
+    t.members.set(`${tenantId}|o`, { ...own, roles: ['admin'] });
+    const gone = (await launch(c => c, { sub: 'gone-1' })).res;
+    ok(gone.status === 403 && rule(gone) === 'registrar_gone', 'S1-23: the owner who registered the platform is no owner: registrar_gone');
+    t.members.set(`${tenantId}|o`, own);
+    ok((await accepted(c => c, { sub: 'gone-1' })).launchId, 'S1-23: the owner back: the launch is taken');
+  }
   ok(
     (await roleOf(c => (delete c.name, delete c.given_name, delete c.family_name, c), 'emailonly-1')).r.ok,
     'Valid Launch with Email Only',

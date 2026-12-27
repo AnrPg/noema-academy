@@ -677,6 +677,31 @@ process.on('exit', () => {
     code(await run('cred.offer_to_wallet', { tenantId, credentialId: microCred?.id }, 'm')) === 'state.not_found',
     'another learner offers nothing of l’s',
   );
+  {
+    // review 1 S1-23: five wrong transaction codes lock the offer — the right code after them is refused too
+    const locked = data(await run('cred.offer_to_wallet', { tenantId, credentialId: microCred?.id }, 'l'));
+    const lockedUrl = decodeURIComponent(locked?.offerUri?.split('credential_offer_uri=')[1] ?? '');
+    const lockedCode = (await http('GET', lockedUrl)).json?.grants?.['urn:ietf:params:oauth:grant-type:pre-authorized_code']?.[
+      'pre-authorized_code'
+    ];
+    const tokenAt = (await http('GET', `${apiBase}/.well-known/oauth-authorization-server/cred/v1/issuers/${tenantId}`)).json
+      ?.token_endpoint;
+    const tryTx = tx =>
+      http('POST', tokenAt, {
+        body: new URLSearchParams({
+          grant_type: 'urn:ietf:params:oauth:grant-type:pre-authorized_code',
+          'pre-authorized_code': lockedCode,
+          tx_code: tx,
+        }).toString(),
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      });
+    const wrong = locked?.txCode === '000000' ? '111111' : '000000';
+    const answers = [];
+    for (let i = 0; i < 5; i++) answers.push((await tryTx(wrong)).json?.error);
+    ok(lockedCode && answers.every(e => e === 'invalid_grant'), 'S1-23: five wrong transaction codes, each invalid_grant');
+    const after = await tryTx(locked?.txCode);
+    ok(after.status === 400 && after.json?.error === 'invalid_grant', 'S1-23: after five wrong codes the right one is refused');
+  }
   biased = true;
   const offer = data(await run('cred.offer_to_wallet', { tenantId, credentialId: microCred?.id }, 'l'));
   ok(!biased && offer?.txCode !== '555555', 'S1-24: a byte of 250 or more is drawn again (each digit uniform)');
