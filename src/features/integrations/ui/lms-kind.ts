@@ -18,4 +18,4 @@ export function kindOfIssuer(issuer: string): LmsKind {
 }
 
 /** the product's own name of a kind (Moodle, Canvas…: a name, never translated); '' for other */
-export const lmsBrand = (kind: LmsKind): string => (kind === 'other' ? '' : kind[0]?.toUpperCase() + kind.slice(1));
+export const lmsBrand = (kind: LmsKind): string => (kind === 'other' ? '' : kind.charAt(0).toUpperCase() + kind.slice(1));
