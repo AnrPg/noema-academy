@@ -224,5 +224,6 @@
   "inst.school.brand.copied": "Αντιγράφηκε: επικόλλησέ το σε ένα μήνυμα προς τον υπεύθυνο πληροφορικής.",
   "inst.school.brand.askTeam": "Ρώτα την ομάδα της Noema Academy",
   "inst.school.rooms.inBuilding": "Κτίριο {building}",
-  "inst.school.rooms.onFloor": "Όροφος {floor}"
+  "inst.school.rooms.onFloor": "Όροφος {floor}",
+  "inst.school.problem.too_many_uploads": "Ανέβηκαν πάρα πολλά λογότυπα σήμερα. Χρησιμοποιήστε ένα από αυτά ή δοκιμάστε ξανά αύριο."
 }

@@ -511,6 +511,10 @@ export function pgSchoolStore(tx: SqlClient): SchoolStore {
             );
       return rows.length === 1;
     },
+    async logoUploaded(tenantId, path, until) {
+      const rows = await tx.query<{ ok: boolean }>('select inst.logo_uploaded($1, $2, $3) as ok', [tenantId, path, until]);
+      return rows[0]?.ok === true;
+    },
     async domainTaken(tenantId, domain) {
       const rows = await tx.query<{ taken: boolean }>('select inst.domain_taken($1, $2) as taken', [tenantId, domain]);
       return rows[0]?.taken === true;

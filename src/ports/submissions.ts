@@ -42,7 +42,7 @@ export interface SubmissionStore {
 
 /** The worker's side: files whose rows are gone (an erasure, the retention sweep) and must leave the file store. */
 export interface FileGarbage {
-  /** Up to `limit` paths to remove. */
-  take(limit: number): Promise<readonly { readonly id: number; readonly path: string }[]>;
+  /** Up to `limit` files to remove, whose time has come (a logo a tenant's branding shows is struck off instead). */
+  take(limit: number): Promise<readonly { readonly id: number; readonly bucket: string; readonly path: string }[]>;
   done(ids: readonly number[]): Promise<void>;
 }

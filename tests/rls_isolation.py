@@ -538,6 +538,23 @@ try:
     psql("delete from inst.submission_parts where id = 'sp_rlspart1'")
     ok(psql("select path from inst.take_file_garbage(10)") == ['tn_b/as_rlswhole/z/sp_rlspart1/p.jpg'], 'a part’s row gone, its file waits for the worker')
     ok(psql("select inst.file_garbage_done((select array_agg(id) from inst.file_garbage))") == ['1'] and psql("select count(*) from inst.file_garbage") == ['0'], 'and is struck off once removed')
+    # phase-4 review S1-R2-10: an uploaded logo waits a day after its link ends, unless shown; a logo replaced goes at once
+    lu = lambda path, who='b', until=9999999999000: psql(f"select inst.logo_uploaded('tn_b', '{path}', {until})", who)
+    ok(lu('tn_b/logo_rls00001.png', 't') == ['f'] and lu('tn_a/logo_rls00001.png') == ['f'] and lu('tn_b/../x.png') == ['f'], 'S1-R2-10: a manager records an upload of their own tenant\u2019s logo, nobody else')
+    ok(all(lu(f'tn_b/logo_rls{i:05d}.png') == ['t'] for i in range(20)) and lu('tn_b/logo_rls99999.png') == ['f'],
+       'S1-R2-10: at most 20 uploads wait at a time')
+    ok(psql("select count(*) from inst.take_file_garbage(100)") == ['0'], 'S1-R2-10: an upload waits until a day after its link ended')
+    psql("delete from inst.file_garbage")
+    had = psql("select count(*) from inst.branding where tenant_id = 'tn_b'") == ['1']
+    if not had: psql("insert into inst.branding (tenant_id, logo, updated_by, updated_at) values ('tn_b', 'vault:branding/tn_b/logo_a.png', 'b', 1)")
+    else: psql("update inst.branding set logo = 'vault:branding/tn_b/logo_a.png' where tenant_id = 'tn_b'"); psql("delete from inst.file_garbage")
+    psql("update inst.branding set logo = 'vault:branding/tn_b/logo_b.png' where tenant_id = 'tn_b'")
+    psql("insert into inst.file_garbage (bucket, path, at) values ('branding', 'tn_b/logo_b.png', 1)")
+    ok(psql("select bucket || ':' || path from inst.take_file_garbage(100)") == ['branding:tn_b/logo_a.png'] and psql("select count(*) from inst.file_garbage where path = 'tn_b/logo_b.png'") == ['0'],
+       'S1-R2-10: the logo replaced waits for the worker; the one shown is struck off the list, never removed')
+    psql("delete from inst.branding where tenant_id = 'tn_b'")
+    ok(psql("select count(*) from inst.file_garbage where path = 'tn_b/logo_b.png'") == ['1'], 'S1-R2-10: a tenant\u2019s branding gone (the tenant removed), its logo waits for the worker')
+    psql("delete from inst.file_garbage")
 
     # feedback: the class's teachers set the rubric, grade handed-in work and comment, in their own name; the learner
     # reads their own; a rubric is fixed once used

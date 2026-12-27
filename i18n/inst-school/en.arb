@@ -899,5 +899,9 @@
   "inst.school.rooms.onFloor": "Floor {floor}",
   "@inst.school.rooms.onFloor": {
     "description": "Where a room is: its floor."
+  },
+  "inst.school.problem.too_many_uploads": "Too many logos were uploaded today. Use one of them, or try again tomorrow.",
+  "@inst.school.problem.too_many_uploads": {
+    "description": "Refusal: too many logo uploads waiting today"
   }
 }
