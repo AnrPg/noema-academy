@@ -109,6 +109,27 @@ const SHOTS = process.env.SHOTS || '';
       await ctx.close();
     }
 
+    // review 2 S2-R2-05 / S1-R2-04: an admin reads the cards but is not led into steps only an owner may save
+    {
+      const t0 = fake.now();
+      await fake.store.transact(P.owner, tx =>
+        tx.tenancy.addMembership({ tenantId: T, personId: P.outsider, roles: ['admin'], status: 'active', createdAt: t0, updatedAt: t0 }),
+      );
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: P.outsider, hash: '#/inst' });
+      ok(await go(page, '#/inst/lms', 'noema-inst-lms-home [data-platform]'), 'an admin: the platforms, a card each');
+      ok(
+        !(await page.$('noema-inst-lms-home a[href*="lms/connect"]')) && !!(await page.$('noema-inst-lms-home .lm-owners')),
+        'an admin: no Connect and no Edit, a line saying only an owner connects one',
+      );
+      ok(/Only an owner connects/.test(await text(page, 'noema-inst-lms-home .lm-owners')), 'the line says why');
+      await fits(page, 'an admin on the platforms', 'lms-home-admin');
+      await go(page, '#/inst/lms/connect', 'noema-inst-area .ia-outlet');
+      await wait(500);
+      ok(!(await page.$('noema-inst-lms-connect .lm-steps')), 'an admin who types the address is not shown the steps');
+      await ctx.close();
+    }
+
     // the teacher: the class list, the gradebook's marks
     {
       const ctx = await sized(w);

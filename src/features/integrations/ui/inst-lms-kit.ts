@@ -228,9 +228,10 @@ export class LmsScreen extends InstViewsScreen {
     return this.t('inst.lms.' + key, params);
   }
 
-  /** an error's words: an LTI rule's (inst.lti.problem.<rule>), else the area's general ones */
+  /** an error's words: an LTI rule's (inst.lti.problem.<rule>), an owner's own step's, else the area's general ones */
   explain = (e: unknown): string => {
-    const o = typeof e === 'object' && e !== null ? (e as { code?: unknown; params?: { rule?: unknown } }) : {};
+    const o = typeof e === 'object' && e !== null ? (e as { code?: unknown; params?: { rule?: unknown; reason?: unknown } }) : {};
+    if (o.code === 'auth.forbidden' && o.params?.reason === 'not_owner') return this.w('ownerOnly');
     const rule = o.code === 'input.constraint' && typeof o.params?.rule === 'string' ? 'inst.lti.problem.' + o.params.rule : '';
     return rule && this.i18n.has(rule) ? this.i18n.t(rule) : errorText(this.i18n, e);
   };

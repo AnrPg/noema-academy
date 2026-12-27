@@ -108,9 +108,9 @@
   "@inst.lms.svc.gone": {
     "description": "State: the person who connected the platform is no longer an admin"
   },
-  "inst.lms.svc.goneDetail": "The person who connected it is no longer an admin here. Save it again to take it over.",
+  "inst.lms.svc.goneDetail": "The person who connected it can’t manage here any more. An owner takes it over by saving it again.",
   "@inst.lms.svc.goneDetail": {
-    "description": "Detail of Stopped"
+    "description": "Detail when the person who connected the platform can no longer manage"
   },
   "inst.lms.svc.works": "Works",
   "@inst.lms.svc.works": {
@@ -899,5 +899,13 @@
   "inst.lms.roster.syncNowTip": "Takes the course’s list from {lms} now: new people join, people who left {lms} leave.",
   "@inst.lms.roster.syncNowTip": {
     "description": "Tooltip of 'Sync now' on the class list."
+  },
+  "inst.lms.ownerOnly": "Only an owner connects or changes a platform, because its launches sign people in.",
+  "@inst.lms.ownerOnly": {
+    "description": "Note for admins on the LMS page, and the refusal when a non-owner saves a platform"
+  },
+  "inst.lms.takeOver": "Take over",
+  "@inst.lms.takeOver": {
+    "description": "Button on a platform card whose connector can no longer manage: an owner saves it again to take it over"
   }
 }

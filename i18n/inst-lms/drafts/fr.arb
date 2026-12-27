@@ -27,7 +27,7 @@
   "inst.lms.svc.grades": "Notes renvoyées",
   "inst.lms.svc.roster": "Listes de classe",
   "inst.lms.svc.gone": "Arrêté",
-  "inst.lms.svc.goneDetail": "La personne qui l’a reliée n’est plus admin ici. Enregistre-la à nouveau pour la reprendre.",
+  "inst.lms.svc.goneDetail": "La personne qui l’a reliée ne gère plus ici. Un propriétaire la reprend en l’enregistrant à nouveau.",
   "inst.lms.svc.works": "Fonctionne",
   "inst.lms.svc.people": "{n, plural, one {# personne connectée cette semaine} many {# personnes connectées cette semaine} other {# personnes connectées cette semaine}}",
   "inst.lms.svc.notYet": "Pas encore utilisé",
@@ -224,5 +224,7 @@
   "inst.lms.roster.sourceTip.here": "Ajoutés dans Noema, pas sur la liste du cours dans {lms}. Ils restent lors de la synchronisation.",
   "inst.lms.roster.sourceTip.left": "Ils venaient de {lms} et ne sont plus dans son cours. Ils quittent la classe à la prochaine synchronisation.",
   "inst.lms.roster.syncNow": "Synchroniser",
-  "inst.lms.roster.syncNowTip": "Reprend maintenant la liste du cours depuis {lms} : les nouveaux entrent, ceux qui ont quitté {lms} sortent."
+  "inst.lms.roster.syncNowTip": "Reprend maintenant la liste du cours depuis {lms} : les nouveaux entrent, ceux qui ont quitté {lms} sortent.",
+  "inst.lms.ownerOnly": "Seul un propriétaire relie ou modifie une plateforme, car ses lancements connectent des personnes.",
+  "inst.lms.takeOver": "Reprendre"
 }

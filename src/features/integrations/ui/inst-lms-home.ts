@@ -1,7 +1,9 @@
 /**
  * #/inst/lms — the learning platforms, a card each (docs/adr/103, the owner's choice A · A card per LMS): its four
  * services as lines — launches, content picking, grades back, class lists — each with how it is doing from what Noema
- * keeps (integ.list_lti_platforms), amber when something needs a look; Connect, and Edit on each card.
+ * keeps (integ.list_lti_platforms), amber when something needs a look; Connect, and Edit (or Take over, when the one who
+ * connected it can no longer) on each card — for an owner only: a platform's launches sign people in, so an admin reads
+ * the cards and is told who connects one (review 2 S1-R2-04).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type { IntegListLtiPlatformsOutput } from '../../../contracts/generated/ops-sdk.ts';
@@ -63,6 +65,7 @@ export class LmsHome extends LmsScreen {
     const lines = this.#lines(p);
     const look = lines.filter(l => l.level === 'warn' || l.level === 'bad').length;
     const c = this.ctx;
+    const owner = c?.can('owner') ?? false;
     return html`<li class="ia-card lm-card" data-platform=${p.platformId}>
       <div class="lm-split">
         <h2>${this.platformName(p.issuer)}</h2>
@@ -94,9 +97,9 @@ export class LmsHome extends LmsScreen {
           >${this.w('deployments', { n: p.deploymentIds.length })}${instTip(k => this.t(k), this.w('deploymentsTip'))}</span
         >
         ${
-          c
+          c && owner
             ? html`<a class="ia-btn" href=${c.href('lms.connect', {}, { platform: p.platformId })}
-                >${icon('edit')}<span>${this.w('edit')}</span></a
+                >${icon('edit')}<span>${this.w(p.registrarActive ? 'edit' : 'takeOver')}</span></a
               >`
             : nothing
         }
@@ -107,23 +110,30 @@ export class LmsHome extends LmsScreen {
   override render(): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
+    const owner = c.can('owner');
     return html`<section class="ia-page ia-lms lm-home">
       <div class="ia-head">
         <h1>${this.w('home.title')}</h1>
-        <a class="ia-btn" href=${c.href('lms.connect')}>${icon('plus')}<span>${this.w('connect.button')}</span></a>
+        ${owner ? html`<a class="ia-btn" href=${c.href('lms.connect')}>${icon('plus')}<span>${this.w('connect.button')}</span></a>` : nothing}
       </div>
+      ${owner ? nothing : html`<p class="lm-note lm-owners" role="note">${icon('lock')}<span>${this.w('ownerOnly')}</span></p>`}
       ${this.#data.render(this.i18n, d =>
         d.platforms.length
           ? html`${d.keysReady ? nothing : html`<p class="lm-note" role="note">${icon('alert')}<span>${this.w('keysUnset')}</span></p>`}
               <ul class="ia-list">
                 ${d.platforms.map(p => this.#card(p))}
               </ul>`
-          : instEmpty(this.w('home.empty'), {
-              label: this.w('connect.button'),
-              run: () => {
-                c.go(c.href('lms.connect'));
-              },
-            }),
+          : instEmpty(
+              this.w('home.empty'),
+              owner
+                ? {
+                    label: this.w('connect.button'),
+                    run: () => {
+                      c.go(c.href('lms.connect'));
+                    },
+                  }
+                : undefined,
+            ),
       )}
     </section>`;
   }
