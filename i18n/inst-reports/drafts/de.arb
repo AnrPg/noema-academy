@@ -24,7 +24,7 @@
   "inst.reports.kind.exams": "Prüfungskalender",
   "inst.reports.kind.workload": "Arbeitslast des Personals",
   "inst.reports.kind.programme_learning": "Lernziele (Tabelle)",
-  "inst.reports.column.classes": "Anzahl {classesWord}",
+  "inst.reports.column.classes": "{classesName} (Anzahl)",
   "inst.reports.column.learners": "Lernende",
   "inst.reports.column.lessons": "Gehaltene Stunden",
   "inst.reports.column.rate": "Anwesenheitsquote",

@@ -24,7 +24,7 @@
   "inst.reports.kind.exams": "Calendrier des examens",
   "inst.reports.kind.workload": "Charge du personnel",
   "inst.reports.kind.programme_learning": "Objectifs (tableau)",
-  "inst.reports.column.classes": "Nombre de {classesWord}",
+  "inst.reports.column.classes": "{classesName} (nombre)",
   "inst.reports.column.learners": "Élèves",
   "inst.reports.column.lessons": "Cours donnés",
   "inst.reports.column.rate": "Taux de présence",

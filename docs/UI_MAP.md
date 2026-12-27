@@ -449,6 +449,27 @@ owner's chosen view; the other views are links in one row (`?view=`).
 
 `tests/inst_exam.js` is this area's gate; `src/composition/inst-exam-seed.ts` its demo.
 
+### Phase 4 review round 1: what the screens keep (added 2026-12-27)
+- **One kit for every area.** `src/ui/screens/inst/kit.ts` holds the screens' shared parts (InstScreen, InstLoad, the
+  views row `instViews`, the ⋮ menu `instMenu`, the tip `instTip`, `instCrumb`) and speaks in the institution's own words
+  (`instWord`: "class" or "group", "learner" or "student"…). An area adds only what is its own.
+- **The section lit is the screen's.** The area tells the frame the section of the open screen (`data-space`,
+  `data-section` on `noema-inst-area`); a section's long name has a short one for the 320 px foot bar ("Work & exams" →
+  "Work"), the full name stays the accessible one.
+- **The crumb names the thing.** A screen of an exam names the exam in the crumbs (`instCrumb`), not "Exam".
+- **School-wide learning** (Grades & reports, `reports/learning`): Coverage (the table of outcomes, default) · Misconceptions
+  that persist (cards: what learners still mistake, in how many groups and terms, a link to the library on it) · Policies
+  that worked (cards: a teaching policy and how far the groups that used it moved); the heat map and the trend stay as
+  "Show as" of the coverage. Groups under 5 learners are left out and no teacher is ranked (docs/adr/096).
+- **Wellbeing cards**: one main action (acknowledge, or contact the family, which opens its form); note, escalate and dismiss
+  in ⋮; the note box opens when asked.
+- **The school's logo**: a URL or an upload (`platform.upload_logo`, the `branding` bucket; docs/adr/076).
+- **Staff reach the school library** from Teaching (Library tab).
+- **The gates check** (`tests/inst_harness.js`): at every width nothing scrolls sideways, no select's words are clipped,
+  no word breaks although it fits, no control is cut, the screen's section is lit (`fits`, `probe`); a keyboard path in each
+  area (Tab reaches the screen, Enter opens ⋮ or a tip, Escape gives the focus back: `keyboardPath`); screenshots once the
+  animations settle and without leftover toasts (`shot`).
+
 ## Code workshop (`#/playground`, docs/INTERACTIVE_CODE.md "The code workshop")
 | Place | What is there |
 |---|---|

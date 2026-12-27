@@ -35650,6 +35650,9 @@
             "logo": {
               "type": "string"
             },
+            "logoUrl": {
+              "type": "string"
+            },
             "accent": {
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{6}$"
@@ -36048,6 +36051,9 @@
             "logo": {
               "type": "string"
             },
+            "logoUrl": {
+              "type": "string"
+            },
             "accent": {
               "type": "string",
               "pattern": "^#[0-9a-fA-F]{6}$"
@@ -36220,6 +36226,9 @@
               "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
             },
             "logo": {
+              "type": "string"
+            },
+            "logoUrl": {
               "type": "string"
             },
             "accent": {

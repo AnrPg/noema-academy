@@ -96,7 +96,7 @@
   "@inst.reports.kind.programme_learning": {
     "description": "Tab: the school’s learning aggregates (coverage of learning outcomes and where learners stand), units only, never a class or a teacher alone."
   },
-  "inst.reports.column.classes": "Number of {classesWord}",
+  "inst.reports.column.classes": "{classesName} (number)",
   "@inst.reports.column.classes": {
     "description": "Column: the number of classes ({classesWord}: the school’s word for classes, inside a sentence; {classesName}: the same as a name, capitalised)."
   },
