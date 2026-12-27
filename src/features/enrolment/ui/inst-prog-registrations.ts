@@ -18,8 +18,11 @@ type Problem = 'over' | 'waiting' | 'none' | 'clash';
 
 export class ProgRegistrations extends ProgScreen {
   #cmd = new InstCommand(this);
-  /** the request whose Decline is open: its reason asked first (review 1 S2-10) */
-  #declining: string | null = null;
+  /**
+   * the request whose Offer or Decline is open: the office says why first, in its own words, for both (review 1 S2-10;
+   * review 2 S2-R2-15: no sentence of the app's own is kept as the reason)
+   */
+  #deciding: { id: string; decision: 'offer' | 'decline' } | null = null;
   #data = new InstLoad(this, async ctx => {
     const tenantId = ctx.tenant.id;
     // the term's sections first: its registrations and its waiting requests only (review 1 S2-02)
@@ -130,8 +133,9 @@ export class ProgRegistrations extends ProgScreen {
   }
 
   /**
-   * an offer gives the free place at once (the reason kept is the office's plain fact); a decline ends the request for
-   * good, so the office says why in its own words first, as for any application (docs/adr/059, review 1 S2-10)
+   * an offer gives the free place at once; a decline ends the request for good. Either way the office says why in its own
+   * words first, as for any application (docs/adr/059, review 1 S2-10, review 2 S2-R2-15): the reason is the school's note,
+   * read by the office only, so it is never a sentence of the app in one person's language
    */
   async #decide(c: InstContext, a: Application, decision: 'offer' | 'decline', reason: string): Promise<void> {
     const input = {
@@ -144,15 +148,24 @@ export class ProgRegistrations extends ProgScreen {
     };
     const r = await this.#cmd.run('decide', input, key => c.ops.enrolDecideApplication(input, { idempotencyKey: key }), this.explain);
     if (r) {
-      this.#declining = null;
+      this.#deciding = null;
       c.toast(this.p(decision === 'offer' ? 'regs.offered' : 'regs.declined'));
       void this.#data.reload();
     }
   }
 
-  #declineForm(c: InstContext, a: Application, who: string): TemplateResult {
+  /** opens the reason asked before an offer or a decline, its field focused */
+  #open(id: string, decision: 'offer' | 'decline'): void {
+    this.#deciding = { id, decision };
+    this.#cmd.clear();
+    this.requestUpdate();
+    void this.updateComplete.then(() => this.querySelector<HTMLElement>(`#pg-why-${id}`)?.focus());
+  }
+
+  #reasonForm(c: InstContext, a: Application, who: string, decision: 'offer' | 'decline'): TemplateResult {
     return html`<form
-      class="ia-card ia-list pg-decline-form"
+      class="ia-card ia-list pg-reason-form"
+      data-decision=${decision}
       @submit=${(e: Event) => {
         e.preventDefault();
         const said = new FormData(e.target as HTMLFormElement).get('reason');
@@ -161,10 +174,14 @@ export class ProgRegistrations extends ProgScreen {
           this.#cmd.fail('decide', this.p('regs.reasonNeeded'));
           return;
         }
-        void this.#decide(c, a, 'decline', reason);
+        void this.#decide(c, a, decision, reason);
       }}
     >
-      <p class="ia-row">${icon('alert')}<span>${this.p('regs.declineLead', { name: who })}</span></p>
+      <p class="ia-row">
+        ${icon(decision === 'offer' ? 'check' : 'alert')}<span
+          >${this.p(decision === 'offer' ? 'regs.offerLead' : 'regs.declineLead', { name: who })}</span
+        >
+      </p>
       <div class="ia-field">
         <span class="ia-row"
           ><label for=${'pg-why-' + a.id}>${this.p('regs.reason')}</label>${instTip(k => this.t(k), this.p('regs.reasonTip'))}</span
@@ -173,14 +190,20 @@ export class ProgRegistrations extends ProgScreen {
       </div>
       ${this.#cmd.failure('decide')}
       <span class="ia-actions">
-        <button type="submit" class="ia-btn pg-decline-go" ?disabled=${!!this.#cmd.busy}>
-          ${icon('close')}<span>${this.p('regs.declineGo')}</span>
-        </button>
+        ${
+          decision === 'offer'
+            ? html`<button type="submit" class="ia-btn pg-offer-go" ?disabled=${!!this.#cmd.busy}>
+                ${icon('check')}<span>${this.p('regs.offerGo')}</span>
+              </button>`
+            : html`<button type="submit" class="ia-btn pg-decline-go" ?disabled=${!!this.#cmd.busy}>
+                ${icon('close')}<span>${this.p('regs.declineGo')}</span>
+              </button>`
+        }
         <button
           type="button"
-          class="ia-btn pg-decline-cancel"
+          class="ia-btn pg-reason-cancel"
           @click=${() => {
-            this.#declining = null;
+            this.#deciding = null;
             this.#cmd.clear();
             this.requestUpdate();
           }}
@@ -215,15 +238,16 @@ export class ProgRegistrations extends ProgScreen {
                   ></span
                 >
                 ${
-                  this.#declining === a.id
-                    ? this.#declineForm(c, a, this.#who(c, a.applicantId))
+                  this.#deciding?.id === a.id
+                    ? this.#reasonForm(c, a, this.#who(c, a.applicantId), this.#deciding.decision)
                     : html`<span class="ia-actions">
                         <button
                           type="button"
                           class="ia-btn pg-offer"
+                          aria-expanded="false"
                           ?disabled=${!!this.#cmd.busy}
                           @click=${() => {
-                            void this.#decide(c, a, 'offer', this.p('regs.reasonOffer'));
+                            this.#open(a.id, 'offer');
                           }}
                         >
                           ${icon('check')}<span>${this.p('regs.offer')}</span>
@@ -234,10 +258,7 @@ export class ProgRegistrations extends ProgScreen {
                           aria-expanded="false"
                           ?disabled=${!!this.#cmd.busy}
                           @click=${() => {
-                            this.#declining = a.id;
-                            this.#cmd.clear();
-                            this.requestUpdate();
-                            void this.updateComplete.then(() => this.querySelector<HTMLElement>(`#pg-why-${a.id}`)?.focus());
+                            this.#open(a.id, 'decline');
                           }}
                         >
                           ${icon('close')}<span>${this.p('regs.decline')}</span>
@@ -265,7 +286,7 @@ export class ProgRegistrations extends ProgScreen {
         }
       </section>`;
     })}
-    ${this.#declining ? this.#cmd.failure('promote') : this.#cmd.failure('promote', 'decide')}`;
+    ${this.#deciding ? this.#cmd.failure('promote') : this.#cmd.failure('promote', 'decide')}`;
   }
 
   override render(): TemplateResult {

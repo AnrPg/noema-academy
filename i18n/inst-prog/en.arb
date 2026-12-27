@@ -780,10 +780,6 @@
   "@inst.prog.regs.declined": {
     "description": "Toast after declining"
   },
-  "inst.prog.regs.reasonOffer": "A place is free in this section.",
-  "@inst.prog.regs.reasonOffer": {
-    "description": "The reason kept with an offer"
-  },
   "inst.prog.regs.promote": "{n, plural, one {Offer the free place} other {Offer the # free places}}",
   "@inst.prog.regs.promote": {
     "description": "Button: offer free places to the first on the waitlist"
@@ -922,11 +918,11 @@
   },
   "inst.prog.regs.reason": "Why",
   "@inst.prog.regs.reason": {
-    "description": "Label of the field where the office says why it declines a registration request"
+    "description": "Label of the field where the office says why it offers a place or declines a registration request"
   },
-  "inst.prog.regs.reasonTip": "The student reads it with the answer, and it stays on the request.",
+  "inst.prog.regs.reasonTip": "Only the office reads it. It stays on the request.",
   "@inst.prog.regs.reasonTip": {
-    "description": "Tooltip of the reason field: who reads the reason"
+    "description": "Tooltip of the reason field: who reads the reason (the office only)"
   },
   "inst.prog.regs.reasonNeeded": "Say why you decline.",
   "@inst.prog.regs.reasonNeeded": {
@@ -942,7 +938,7 @@
   },
   "inst.prog.regs.keep": "Keep waiting",
   "@inst.prog.regs.keep": {
-    "description": "Button: close the Decline form and keep the request waiting"
+    "description": "Button: close the Offer or Decline form and keep the request waiting"
   },
   "inst.prog.register.dropAsk": "Drop {course}?",
   "@inst.prog.register.dropAsk": {
@@ -1071,5 +1067,13 @@
   "inst.prog.window.forTermTip": "The first term that starts once registration opens.",
   "@inst.prog.window.forTermTip": {
     "description": "Tooltip: how the term a window registers for is found"
+  },
+  "inst.prog.regs.offerLead": "Offer {name} the free place? Say why first.",
+  "@inst.prog.regs.offerLead": {
+    "description": "Shown when the office opens Offer on a registration request: {name} the student. The office says why before the place is offered."
+  },
+  "inst.prog.regs.offerGo": "Offer the place",
+  "@inst.prog.regs.offerGo": {
+    "description": "Button: offer the place, with the reason given"
   }
 }

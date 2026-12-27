@@ -195,7 +195,6 @@
   "inst.prog.regs.decline": "Ablehnen",
   "inst.prog.regs.offered": "Platz angeboten.",
   "inst.prog.regs.declined": "Anfrage abgelehnt.",
-  "inst.prog.regs.reasonOffer": "In dieser Gruppe ist ein Platz frei.",
   "inst.prog.regs.promote": "{n, plural, one {Den freien Platz anbieten} other {Die # freien Plätze anbieten}}",
   "inst.prog.regs.promoted": "{n, plural, =0 {Niemand hat gewartet.} one {# Platz angeboten.} other {# Plätze angeboten.}}",
   "inst.prog.case.file": "Eine CASE-1.1-Datei",
@@ -231,7 +230,7 @@
   "inst.prog.term": "Semester",
   "inst.prog.termTitle": "{title} · {term}",
   "inst.prog.regs.reason": "Grund",
-  "inst.prog.regs.reasonTip": "Die Studentin oder der Student liest es mit der Antwort, und es bleibt beim Antrag.",
+  "inst.prog.regs.reasonTip": "Nur das Büro liest das. Es bleibt beim Antrag.",
   "inst.prog.regs.reasonNeeded": "Schreib, warum du ablehnst.",
   "inst.prog.regs.declineLead": "Antrag von {name} ablehnen? Das lässt sich nicht rückgängig machen.",
   "inst.prog.regs.declineGo": "Ablehnen",
@@ -267,5 +266,7 @@
   "inst.prog.window.partly": "Gespeichert: {saved}. Nicht gespeichert: {failed} — {why}",
   "inst.prog.window.notSaved": "Nicht gespeichert: {failed} — {why}",
   "inst.prog.window.forTerm": "für {term}",
-  "inst.prog.window.forTermTip": "Das erste Semester, das nach Beginn der Anmeldung anfängt."
+  "inst.prog.window.forTermTip": "Das erste Semester, das nach Beginn der Anmeldung anfängt.",
+  "inst.prog.regs.offerLead": "{name} den freien Platz anbieten? Schreib zuerst, warum.",
+  "inst.prog.regs.offerGo": "Platz anbieten"
 }

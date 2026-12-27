@@ -259,11 +259,26 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await fits(page, 'registrations, problems', 'prog-regs-problems');
       ok(await view(page, re, 'queue', '[data-request]'), 'the requests queue');
       await fits(page, 'registrations, queue', 'prog-regs-queue');
+      // Offer asks why first too: no sentence of the app is kept as the reason (review 2 S2-R2-15)
+      await page.click(`${re} [data-request] .pg-offer`);
+      ok(
+        await until(page, s => !!document.querySelector(s), `${re} .pg-reason-form[data-decision="offer"] textarea`),
+        'Offer asks why first, in the office’s own words',
+      );
+      await page.click(`${re} .pg-offer-go`);
+      ok(
+        (await fake.client(U.DEMO_UNI.registrar).enrolListApplications({ tenantId: T })).applications.some(
+          a => a.applicantId === dan && a.status === 'waitlisted' && !a.reason,
+        ),
+        'no reason, no offer: nothing sent',
+      );
+      await page.click(`${re} .pg-reason-cancel`);
+      ok(await until(page, s => !document.querySelector(s), `${re} .pg-reason-form`), 'Keep waiting closes it');
       // Decline asks why first, in the office's own words (review 1 S2-10)
       await page.click(`${re} [data-request] .pg-decline`);
-      ok(await until(page, s => !!document.querySelector(s), `${re} .pg-decline-form textarea`), 'Decline asks why first');
+      ok(await until(page, s => !!document.querySelector(s), `${re} .pg-reason-form textarea`), 'Decline asks why first');
       ok(!!(await page.$(`${re} [data-request]`)), 'nothing declined yet');
-      await page.fill(`${re} .pg-decline-form textarea`, 'Linear Algebra is full this term; try the autumn.');
+      await page.fill(`${re} .pg-reason-form textarea`, 'Linear Algebra is full this term; try the autumn.');
       await page.click(`${re} .pg-decline-go`);
       ok(await until(page, s => !document.querySelector(s), `${re} [data-request]`), 'declined: the queue is empty');
       const declined = (await fake.client(U.DEMO_UNI.registrar).enrolListApplications({ tenantId: T })).applications.find(

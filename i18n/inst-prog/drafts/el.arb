@@ -195,7 +195,6 @@
   "inst.prog.regs.decline": "Απόρριψη",
   "inst.prog.regs.offered": "Η θέση προσφέρθηκε.",
   "inst.prog.regs.declined": "Το αίτημα απορρίφθηκε.",
-  "inst.prog.regs.reasonOffer": "Υπάρχει ελεύθερη θέση σε αυτό το τμήμα.",
   "inst.prog.regs.promote": "{n, plural, one {Πρόσφερε την ελεύθερη θέση} other {Πρόσφερε τις # ελεύθερες θέσεις}}",
   "inst.prog.regs.promoted": "{n, plural, =0 {Δεν περίμενε κανείς.} one {Προσφέρθηκε # θέση.} other {Προσφέρθηκαν # θέσεις.}}",
   "inst.prog.case.file": "Ένα αρχείο CASE 1.1",
@@ -231,7 +230,7 @@
   "inst.prog.term": "Εξάμηνο",
   "inst.prog.termTitle": "{title} · {term}",
   "inst.prog.regs.reason": "Γιατί",
-  "inst.prog.regs.reasonTip": "Ο φοιτητής το διαβάζει μαζί με την απάντηση, και μένει στο αίτημα.",
+  "inst.prog.regs.reasonTip": "Το διαβάζει μόνο η γραμματεία. Μένει στο αίτημα.",
   "inst.prog.regs.reasonNeeded": "Γράψε γιατί το απορρίπτεις.",
   "inst.prog.regs.declineLead": "Απόρριψη του αιτήματος: {name}; Δεν αναιρείται.",
   "inst.prog.regs.declineGo": "Απόρριψη",
@@ -267,5 +266,7 @@
   "inst.prog.window.partly": "Αποθηκεύτηκαν: {saved}. Δεν αποθηκεύτηκε: {failed} — {why}",
   "inst.prog.window.notSaved": "Δεν αποθηκεύτηκε: {failed} — {why}",
   "inst.prog.window.forTerm": "για το {term}",
-  "inst.prog.window.forTermTip": "Το πρώτο εξάμηνο που αρχίζει αφού ανοίξουν οι εγγραφές."
+  "inst.prog.window.forTermTip": "Το πρώτο εξάμηνο που αρχίζει αφού ανοίξουν οι εγγραφές.",
+  "inst.prog.regs.offerLead": "Να προσφερθεί η ελεύθερη θέση: {name}; Γράψε πρώτα γιατί.",
+  "inst.prog.regs.offerGo": "Πρόσφερε τη θέση"
 }

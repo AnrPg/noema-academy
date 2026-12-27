@@ -195,7 +195,6 @@
   "inst.prog.regs.decline": "Refuser",
   "inst.prog.regs.offered": "Place proposée.",
   "inst.prog.regs.declined": "Demande refusée.",
-  "inst.prog.regs.reasonOffer": "Une place est libre dans cette section.",
   "inst.prog.regs.promote": "{n, plural, one {Proposer la place libre} many {Proposer les # places libres} other {Proposer les # places libres}}",
   "inst.prog.regs.promoted": "{n, plural, =0 {Personne n’attendait.} one {# place proposée.} many {# places proposées.} other {# places proposées.}}",
   "inst.prog.case.file": "Un fichier CASE 1.1",
@@ -231,7 +230,7 @@
   "inst.prog.term": "Semestre",
   "inst.prog.termTitle": "{title} · {term}",
   "inst.prog.regs.reason": "Pourquoi",
-  "inst.prog.regs.reasonTip": "L’étudiant le lit avec la réponse, et il reste sur la demande.",
+  "inst.prog.regs.reasonTip": "Seul le secrétariat le lit. Ça reste sur la demande.",
   "inst.prog.regs.reasonNeeded": "Dis pourquoi tu refuses.",
   "inst.prog.regs.declineLead": "Refuser la demande de {name} ? C’est définitif.",
   "inst.prog.regs.declineGo": "Refuser",
@@ -267,5 +266,7 @@
   "inst.prog.window.partly": "Enregistré : {saved}. Pas enregistré : {failed} — {why}",
   "inst.prog.window.notSaved": "Pas enregistré : {failed} — {why}",
   "inst.prog.window.forTerm": "pour {term}",
-  "inst.prog.window.forTermTip": "Le premier semestre qui commence une fois les inscriptions ouvertes."
+  "inst.prog.window.forTermTip": "Le premier semestre qui commence une fois les inscriptions ouvertes.",
+  "inst.prog.regs.offerLead": "Proposer la place libre à {name} ? Dis d’abord pourquoi.",
+  "inst.prog.regs.offerGo": "Proposer la place"
 }

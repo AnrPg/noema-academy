@@ -195,7 +195,6 @@
   "inst.prog.regs.decline": "Отклонить",
   "inst.prog.regs.offered": "Место предложено.",
   "inst.prog.regs.declined": "Заявка отклонена.",
-  "inst.prog.regs.reasonOffer": "В этой группе есть свободное место.",
   "inst.prog.regs.promote": "{n, plural, one {Предложить свободное место} few {Предложить # свободных места} many {Предложить # свободных мест} other {Предложить # свободного места}}",
   "inst.prog.regs.promoted": "{n, plural, =0 {Никто не ждал.} one {Предложено # место.} few {Предложено # места.} many {Предложено # мест.} other {Предложено # места.}}",
   "inst.prog.case.file": "Файл CASE 1.1",
@@ -231,7 +230,7 @@
   "inst.prog.term": "Семестр",
   "inst.prog.termTitle": "{title} · {term}",
   "inst.prog.regs.reason": "Причина",
-  "inst.prog.regs.reasonTip": "Студент увидит это вместе с ответом, и причина останется в заявке.",
+  "inst.prog.regs.reasonTip": "Это видит только деканат. Причина останется в заявке.",
   "inst.prog.regs.reasonNeeded": "Напиши, почему отклоняешь.",
   "inst.prog.regs.declineLead": "Отклонить заявку: {name}? Это нельзя отменить.",
   "inst.prog.regs.declineGo": "Отклонить",
@@ -267,5 +266,7 @@
   "inst.prog.window.partly": "Сохранено: {saved}. Не сохранено: {failed} — {why}",
   "inst.prog.window.notSaved": "Не сохранено: {failed} — {why}",
   "inst.prog.window.forTerm": "на семестр «{term}»",
-  "inst.prog.window.forTermTip": "Первый семестр, который начинается после открытия записи."
+  "inst.prog.window.forTermTip": "Первый семестр, который начинается после открытия записи.",
+  "inst.prog.regs.offerLead": "Предложить свободное место: {name}? Сначала напиши почему.",
+  "inst.prog.regs.offerGo": "Предложить место"
 }

@@ -450,10 +450,10 @@ export const PROG_CSS = css`
     font-size: 0.9rem;
   }
   .ia-prog .pg-drop-confirm,
-  .ia-prog .pg-decline-form {
+  .ia-prog .pg-reason-form {
     flex-basis: 100%;
   }
-  .ia-prog .pg-decline-form textarea {
+  .ia-prog .pg-reason-form textarea {
     width: 100%;
     box-sizing: border-box;
     padding: 6px 10px;
