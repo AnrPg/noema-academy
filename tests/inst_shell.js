@@ -237,8 +237,8 @@ const shot = async (page, name) => {
     const all = [words.tab, words.navLabel, words.tenant, ...words.nav];
     const keyLike = all.filter(w => !w || /^inst\./.test(w) || /^[a-z]+(\.[a-zA-Z]+)+$/.test(w));
     if (lang === 'en') Object.assign(english, words);
-    // words the same in English and this language (French "Classes", "Messages") are translated all the same
-    const SAME = { fr: ['Classes', 'Messages'], de: [], el: [], ru: [] };
+    // words the same in English and this language (French "Classes", "Messages", French and German "Organisation") are translated all the same
+    const SAME = { fr: ['Classes', 'Messages', 'Organisation'], de: ['Organisation'], el: [], ru: [] };
     const same =
       lang === 'en'
         ? []
@@ -265,7 +265,10 @@ const shot = async (page, name) => {
           .filter(l => l.getBoundingClientRect().width > 0 && (l.scrollWidth > l.clientWidth + 1 || l.scrollHeight > l.clientHeight + 1))
           .map(l => (l.querySelector('.lb-full') ?? l).textContent.trim()),
       );
-      ok(!cut.length, `${lang}, ${person}, 1280×${height}: no section name cut in the rail${cut.length ? ' — cut: ' + cut.join(', ') : ''}`);
+      ok(
+        !cut.length,
+        `${lang}, ${person}, 1280×${height}: no section name cut in the rail${cut.length ? ' — cut: ' + cut.join(', ') : ''}`,
+      );
       await ctx.close();
     }
 

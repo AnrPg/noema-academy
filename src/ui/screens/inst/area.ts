@@ -1090,8 +1090,11 @@ export class NoemaInstArea extends InstScreen {
     }
     const ctx = this.#context(d, ops, person, tenant, L.tenants);
     const entries = this.#visible(ctx, reg.nav(tenant.roles, tenant.kind), here?.id);
-    const badgeKey = tenant.id + '|' + person;
-    if (badgeKey !== this.#badgeKey && entries.some(e => e.nav?.badge)) {
+    // the badged entries are part of the key: an area piece that arrives later (or an entry shown once its data is in)
+    // brings its own badge, which a key of tenant and person alone never asked for
+    const badged = entries.filter(e => e.nav?.badge).map(e => e.id);
+    const badgeKey = tenant.id + '|' + person + '|' + badged.join(',');
+    if (badgeKey !== this.#badgeKey && badged.length) {
       this.#badgeKey = badgeKey;
       this.#badgeAsk = { ctx, entries };
     }
