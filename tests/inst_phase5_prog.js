@@ -153,7 +153,10 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       ok(await until(page, () => /Registration window saved/.test(document.body.textContent || '')), 'saved: the message says so');
       const eff = async () => (await fake.client(F.DEMO.owner).enrolGetRegistrationSettings({ tenantId: T })).effective;
       ok((await eff()).policy === 'overbook_percent' && (await eff()).overbookPercent === 50, 'the server keeps “take more”, 50 %');
-      ok(/for Spring 2027/.test(await text(page, we)), 'the term the window registers for, named');
+      ok(
+        await until(page, s => /for Spring 2027/.test(document.querySelector(s)?.textContent || ''), we),
+        'the term the window registers for, named',
+      );
       // the days out of order: refused before anything is sent (review 1 S2-15)
       const before = JSON.stringify((await eff()).window);
       await page.fill(`${we} #pg-closes`, '2027-01-01');
@@ -276,6 +279,17 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       ok(await g.railIs(page, 'inst:teaching'), 'the catalogue sits under Teaching');
       ok(!(await page.$('.ns-tabs .ns-tab[data-tab="inst:org"]')), 'no Organisation for the teacher');
       ok(!!(await page.$('noema-inst-area .ia-sub a[data-screen="prog.catalogue"]')), 'a sub-tab of Teaching');
+      await ctx.close();
+    }
+
+    // review 1 S2-20: with the unit tree refused, the catalogue offers no grouping by department it could not name
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: ana, hash: '#/inst' });
+      await ctx.route(/\/org\/get-tree/, r => r.abort());
+      ok(await go(page, '#/inst/prog/catalogue', 'noema-inst-prog-catalogue [data-course]'), 'the catalogue without the unit tree');
+      const options = await page.$$eval('noema-inst-prog-catalogue #pg-group option', l => l.map(o => o.value));
+      ok(!options.includes('dept') && options.includes('kind'), 'no “Group by department”: ' + options.join());
       await ctx.close();
     }
 

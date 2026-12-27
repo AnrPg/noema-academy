@@ -208,7 +208,9 @@ export class ProgCatalogue extends ProgScreen {
               this.group = (e.target as HTMLSelectElement).value as Group;
             }}
           >
-            ${GROUPS.filter(g => g !== 'standing' || cat.progress).map(g => html`<option value=${g} ?selected=${g === this.group}>${this.p('cat.groupBy.' + g)}</option>`)}
+            ${GROUPS.filter(g => (g !== 'standing' || cat.progress) && (g !== 'dept' || !cat.unitsHidden)).map(
+              g => html`<option value=${g} ?selected=${g === this.group}>${this.p('cat.groupBy.' + g)}</option>`,
+            )}
           </select>
         </div>
         <div class="ia-field">
@@ -289,7 +291,8 @@ export class ProgCatalogue extends ProgScreen {
   }
 
   #grouped(cat: Catalogue, rows: Row[], each: (rs: Row[]) => TemplateResult): TemplateResult {
-    if (this.group === 'none') return each(rows);
+    // no department to name (the unit tree was refused, review 1 S2-20): no grouping by department
+    if (this.group === 'none' || (this.group === 'dept' && cat.unitsHidden)) return each(rows);
     const keys = [...new Set(rows.map(r => this.#groupOf(cat, r)))];
     return html`${keys.map(
       k =>

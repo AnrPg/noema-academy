@@ -86,7 +86,7 @@ export async function loadCatalogue(ctx: InstContext): Promise<Catalogue> {
     ctx.ops.enrolListProgrammes({ tenantId }),
     ctx.ops.orgGetTree({ tenantId }).then(
       r => r.units,
-      () => null, // the tree is the managers': departments shown by their code only
+      () => null, // unread (any member may read it, org.get_tree): no department to name, so no grouping by department
     ),
     learner ? ctx.ops.enrolGetProgrammeProgress({ tenantId }) : Promise.resolve(null),
     learner
