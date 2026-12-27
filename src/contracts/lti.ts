@@ -123,6 +123,10 @@ export const LAUNCH_RULES = [
   'too_many_members',
   'role_not_in_class',
   'unavailable',
+  // a refusal before the launch is read (phase-5 review 2 S1-R2-02): too many logins of one platform this minute, a
+  // body larger than a launch can be
+  'busy',
+  'too_large',
 ] as const;
 export type LaunchRule = (typeof LAUNCH_RULES)[number];
 
@@ -172,6 +176,12 @@ export const LTI_LIMITS = Object.freeze({
   maxIdTokenBytes: 64 * 1024,
   /** the body of a form a stranger posts (the login, the launch, the deep-linking return): an id_token and its state */
   maxFormBytes: 80 * 1024,
+  /**
+   * The logins of one platform a minute, per API process (phase-5 review 2 S1-R2-02): counted per registered platform,
+   * never per address (a campus is one address behind its NAT, and a lecture hall clicks the link at once), high enough
+   * for a hall of 1,500 within the minute; a login past it gets the localized launch page `busy` (429).
+   */
+  loginsPerPlatformMinute: 3000,
   maxUrl: 2000,
   maxDeployments: 50,
   maxPlatforms: 20,

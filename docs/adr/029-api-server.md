@@ -215,7 +215,25 @@ well-known prefixes, docs/adr/104, 105) are routed before the HTTP API, so they 
 stranger posts to them is now read by `src/interfaces/public-body.ts` through the same counting reader and the same
 process budget, under a cap of the route: 80 KiB for the LTI login, launch and deep-linking return (an id_token is at most
 64 KiB), 8 KiB for the OID4VCI token request, 64 KiB for the credential request, nothing for the nonce; a body over its
-cap is refused (413) before it is read, a full budget is 503. The routes a stranger could flood (the LTI login, the
-token, the nonce, the credential and an offer by reference) take one call from a per-client limit of 60 a minute
-(`public_endpoints`); the client is the socket's peer that the Node server writes into `x-noema-peer` (an incoming one is
+cap is refused (413) before it is read, a full budget is 503. The wallets' routes a stranger could flood (the token, the
+nonce, the credential and an offer by reference) take one call from a per-client limit of 60 a minute
+(`wallet_endpoints`); the client is the socket's peer that the Node server writes into `x-noema-peer` (an incoming one is
 replaced), or the entry `NOEMA_TRUSTED_PROXY_HOPS` from the right of `X-Forwarded-For` behind trusted proxies.
+
+**Review 2 (S1-R2-02, 2026-12-27).** One limit of 60 a minute per address for the LTI login and the wallets together
+refused a lecture hall: behind the ingress, with `NOEMA_TRUSTED_PROXY_HOPS` unset, every caller was the ingress (one
+count for the whole deployment), and even with it set a campus is one address behind its NAT while 200 students click the
+LMS's link in the same minute. Now:
+- Each guard has its own limiter, so the logins never use up the wallets' count, nor the other way round.
+- The LTI login is never counted per address. It costs one lookup of the platform and one signature and keeps nothing,
+  so it is counted per registered platform instead, after the lookup (`lti_logins`, `LTI_LIMITS.loginsPerPlatformMinute`,
+  3,000 a minute per process, a hall of 1,500 within the minute); an unknown platform is refused as before and counts
+  for none. The launch and the deep-linking return are not counted (a launch needs a state the login signed).
+- An LTI refusal (the platform's limit, a body too large, a full budget) is the launch page in the person's language
+  (`inst.lti.launch.busy`, `too_large`, `unavailable`; 429, 413, 503 with `Retry-After`), what an LMS's frame can show,
+  never a JSON problem.
+- Behind the cluster's ingress (ingress-nginx, which sets `X-Forwarded-For` to the client's address)
+  `NOEMA_TRUSTED_PROXY_HOPS` is `1`, set in the deployment (docs/API_SERVER.md); in production the API logs
+  `trusted_proxy_hops_unset` at start when it is 0.
+- The limiters are in memory, per process: with N replicas the real limit is N times as high. That is accepted: they
+  bound the work one caller makes a process do, not a tenant's quota.

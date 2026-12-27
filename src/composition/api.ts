@@ -24,8 +24,8 @@ import { scimEndpoint, SCIM_PREFIX } from '../features/integrations/application/
 import { calendarFeedEndpoint, handleCalendarOperations, type CalendarDeps } from '../features/integrations/application/calendar.ts';
 import { CALENDAR_FEED_PREFIX, CALENDAR_LIMITS } from '../contracts/calendar.ts';
 import { handleLtiOperations, type LtiDeps } from '../features/integrations/application/lti/lti.ts';
-import { ltiEndpoints, ltiRoute } from '../features/integrations/application/lti/endpoints.ts';
-import { LTI_PREFIX } from '../contracts/lti.ts';
+import { ltiEndpoints, ltiRefusal, ltiRoute } from '../features/integrations/application/lti/endpoints.ts';
+import { LTI_LIMITS, LTI_PREFIX } from '../contracts/lti.ts';
 import { ephemeralLtiKeys, lazyLtiToolKeys, parseLtiKeys } from '../adapters/lti/keys.ts';
 import { ltiAdvantage } from '../adapters/lti/advantage.ts';
 import type { LtiToolKeys } from '../ports/lti.ts';
@@ -161,8 +161,8 @@ import type { Principal } from '../features/platform/application/operation-bus.t
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 /** The server's settings, from the environment (docs/API_SERVER.md). */
-/** calls a minute one client may make to the public LTI login and the wallets' OID4VCI exchange (S1-01) */
-export const PUBLIC_CALLS_PER_MINUTE = 60;
+/** calls a minute one client may make to the wallets' OID4VCI exchange (S1-01; the LTI login counts per platform, S1-R2-02) */
+export const WALLET_CALLS_PER_MINUTE = 60;
 
 export interface ApiEnv {
   /** proxies in front of the API whose X-Forwarded-For entries name the client (0: the socket's peer; at most 5) */
@@ -578,6 +578,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   let calendarKeyUnset = false;
   /** the LTI tool's endpoints (U1-LTI): null when the caller wired its own bus */
   let lti: ((req: Request) => Promise<Response>) | null = null;
+  let ltiWords: Catalogs | null = null;
+  const ltiRandom = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
   let credEndpoints: ((req: Request) => Promise<Response>) | null = null;
   /** no NOEMA_LTI_KEYS: production takes no launch; development signs with a key of this process */
   let ltiKeysUnset = false;
@@ -720,12 +722,15 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       cipher: recordCipher,
     };
     handleLtiOperations(own, ltiDeps);
+    ltiWords =
+      parts.ltiWords ??
+      reviewedWordsFrom(env.NOEMA_LTI_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-lti'));
     lti = ltiEndpoints({
       ...ltiDeps,
-      random: n => crypto.getRandomValues(new Uint8Array(n)),
-      words:
-        parts.ltiWords ??
-        reviewedWordsFrom(env.NOEMA_LTI_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-lti')),
+      random: ltiRandom,
+      words: ltiWords,
+      // the logins of one platform a minute, per process, never per address (phase-5 review 2 S1-R2-02)
+      loginLimiter: memoryRateLimiter({ name: 'lti_logins', limit: LTI_LIMITS.loginsPerPlatformMinute, windowSec: 60 }, now),
     });
     // a class at work: groups, video links, live lessons, attendance (S1-CLS)
     handleLessonOperations(own, {
@@ -1050,13 +1055,28 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   // one budget of bytes in flight for the process, shared by HTTP and MCP (docs/adr/029 "Body limits")
   const bodyBudget = bodyBudgetOf(env);
   const http = createHttpApi(deps, { allowedOrigins, ready, bodyLimits, bodyBudget });
-  // the public LTI and credential endpoints a stranger posts to: small caps under the same budget, a per-client limit
+  // the public LTI and credential endpoints a stranger posts to: small caps under the same budget
   // (phase-5 review S1-01, docs/adr/029 "Public endpoints")
-  const publicLimiter = memoryRateLimiter({ name: 'public_endpoints', limit: PUBLIC_CALLS_PER_MINUTE, windowSec: 60 }, now);
+  // each guard its own limiter: the wallets' exchange per client address; the LTI paths none here (the login counts per
+  // platform inside, and a refusal is the localized launch page the LMS's frame shows; phase-5 review 2 S1-R2-02)
+  const walletLimiter = memoryRateLimiter({ name: 'wallet_endpoints', limit: WALLET_CALLS_PER_MINUTE, windowSec: 60 }, now);
   const trustedHops = Math.max(0, Math.min(5, Number.parseInt(env.NOEMA_TRUSTED_PROXY_HOPS ?? '0', 10) || 0));
-  const ltiGuarded = lti ? guardPublic(lti, { route: ltiRoute, budget: bodyBudget, limiter: publicLimiter, trustedHops }) : null;
+  if (trustedHops === 0 && productionEnv(env)) tracer.log('warn', 'noema.api.public', { 'error.type': 'trusted_proxy_hops_unset' });
+  const ltiPage = ltiWords ? ltiRefusal(ltiWords, ltiRandom) : null;
+  const ltiGuarded = lti
+    ? guardPublic(lti, {
+        route: ltiRoute,
+        budget: bodyBudget,
+        limiter: null,
+        trustedHops,
+        refuse: (req, status, code, headers) =>
+          ltiPage
+            ? ltiPage(req, code === 'input.too_large' ? 'too_large' : code === 'rate.busy' ? 'unavailable' : 'busy', status, null, headers)
+            : new Response(null, { status, headers }),
+      })
+    : null;
   const credGuarded = credEndpoints
-    ? guardPublic(credEndpoints, { route: credRoute, budget: bodyBudget, limiter: publicLimiter, trustedHops })
+    ? guardPublic(credEndpoints, { route: credRoute, budget: bodyBudget, limiter: walletLimiter, trustedHops })
     : null;
   const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS, bodyLimits, bodyBudget });
   return {

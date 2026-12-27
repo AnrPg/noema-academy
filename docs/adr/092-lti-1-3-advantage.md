@@ -52,7 +52,9 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   `client_id` optional (then the issuer's only active platform); a named `lti_deployment_id` must be one of the tenant's;
   `target_link_uri` must be our launch URL. The browser goes on (302) to the platform's authorisation endpoint with
   `scope=openid`, `response_type=id_token`, `response_mode=form_post`, `prompt=none`, `client_id`, `redirect_uri`,
-  `login_hint`, `lti_message_hint`, `state` and a fresh `nonce`.
+  `login_hint`, `lti_message_hint`, `state` and a fresh `nonce`. The logins are counted per registered platform, never
+  per address (3,000 a minute per process; past it the launch page `busy`, 429), so a lecture hall behind one campus
+  address gets in (phase-5 review 2 S1-R2-02, docs/adr/029 "Public endpoints").
 - **Stateless state, bound to the browser.** Nothing is stored at login: the state is a JWT signed by the tool's key
   (the platform, its issuer and client id, the nonce, the SHA-256 of a cookie value, 10 minutes). The cookie
   `noema_lti_<id>` (HttpOnly, Secure, SameSite=None, Path=/lti/v1/launch, 10 minutes) carries the value: a launch posted

@@ -140,6 +140,14 @@
   "@inst.lti.launch.unavailable": {
     "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
   },
+  "inst.lti.launch.busy": "Many people are opening Noema Academy from this learning platform right now. Wait a minute, then open the link again.",
+  "@inst.lti.launch.busy": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
+  "inst.lti.launch.too_large": "The learning platform sent more than a launch can carry.",
+  "@inst.lti.launch.too_large": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
   "inst.lti.problem.erasing": "This place is being erased: nothing can change now.",
   "@inst.lti.problem.erasing": {
     "description": "A reason an LTI operation was refused (src/contracts/lti.ts LTI_RULES, error params.rule): a message of the app."

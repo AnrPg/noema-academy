@@ -244,7 +244,7 @@ const ok = (cond, what) => {
   handleSsoOperations(bus, { ...deps, random, dns, auth, secrets, metadata: metadataReader(fetch), scimUrl: API + '/scim/v2' });
   handleAssignmentOperations(bus, deps);
   handleLtiOperations(bus, ltiDeps);
-  lti = ltiEndpoints({ ...ltiDeps, random, words });
+  lti = ltiEndpoints({ ...ltiDeps, random, words, loginLimiter: null });
 
   const who = (id, kind = 'learner') => ({ principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` });
   const commands = new Set(
@@ -442,6 +442,43 @@ const ok = (cond, what) => {
     rule((await login({ target_link_uri: 'https://evil.example.test/launch' })).res) === 'target_link_uri',
     'the launch must come back to the tool',
   );
+
+  // review 2 S1-R2-02: the logins of one platform are counted per platform, never per address (a campus behind one NAT, a
+  // hall that clicks at once); past the platform's limit the LMS's frame shows the launch page in the person's language
+  {
+    const { memoryRateLimiter } = await src('adapters/memory/rate-limiter.ts');
+    const limited = ltiEndpoints({
+      ...ltiDeps,
+      random,
+      words,
+      loginLimiter: memoryRateLimiter({ name: 'lti_logins', limit: 3, windowSec: 60 }, clock),
+    });
+    const hall = n =>
+      limited(
+        new Request(`${API}${LTI_PATHS.login}?${loginParams({})}`, {
+          headers: { 'x-noema-peer': '198.51.100.7', 'x-forwarded-for': `10.9.0.${n}`, 'accept-language': 'el-GR,el;q=0.9' },
+        }),
+      );
+    const answers = [];
+    for (let i = 0; i < 4; i++) answers.push(await hall(i));
+    ok(
+      answers.slice(0, 3).every(r => r.status === 302),
+      'S1-R2-02: logins of one platform from one address go through up to the platform’s limit',
+    );
+    const over = answers[3];
+    const html = await over.text();
+    ok(
+      over.status === 429 &&
+        rule(over) === 'busy' &&
+        Number(over.headers.get('retry-after')) >= 1 &&
+        /^text\/html/.test(over.headers.get('content-type') ?? '') &&
+        html.includes('lang="el"') &&
+        html.includes(words.el['inst.lti.launch.busy']),
+      'S1-R2-02: past it, a launch page in the person’s language (429, busy), never a JSON problem',
+    );
+    const unknown = await limited(new Request(`${API}${LTI_PATHS.login}?${loginParams({ iss: 'https://evil.example.test' })}`));
+    ok(rule(unknown) === 'no_platform', 'S1-R2-02: an unknown platform is refused as before, and uses no platform’s count');
+  }
 
   /* 3 · the launch: the certification's bad payloads ───────────────────────────────────────────────────────────── */
   const C = LTI.claim;

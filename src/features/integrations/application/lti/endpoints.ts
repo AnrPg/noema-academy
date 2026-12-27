@@ -31,6 +31,7 @@ import {
 import { message, type Catalogs } from '../../../communication/application/deliver.ts';
 import type { LtiAdvantage, LtiToolKeys } from '../../../../ports/lti.ts';
 import type { AuthAdmin } from '../../../../ports/sso.ts';
+import type { RateLimiter } from '../../../../ports/rate-limit.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
 import { authRedirect, httpsUrl, launchFacts, loginRequest, readState, stateClaims } from '../../domain/lti/launch.ts';
 import { RETURN_CLAIM } from '../../domain/lti/messages.ts';
@@ -88,6 +89,8 @@ export interface LtiEndpointDeps {
   readonly appUrl: string;
   /** the launch pages' words (i18n/inst-lti) */
   readonly words: Catalogs;
+  /** the logins of one platform a minute (LTI_LIMITS.loginsPerPlatformMinute), keyed by the platform's id; null: none */
+  readonly loginLimiter: RateLimiter | null;
 }
 
 const b64url = (b: Uint8Array): string => Buffer.from(b).toString('base64url');
@@ -132,29 +135,29 @@ function page(status: number, title: string, body: string, nonce: string, formAc
 }
 
 /**
- * The body cap and rate limit of an LTI path (phase-5 review S1-01): the forms a browser posts carry at most an id_token
- * and its state; the login, which anyone may start, takes one from the per-client limit.
+ * The body cap of an LTI path (phase-5 review S1-01): the forms a browser posts carry at most an id_token and its state.
+ * No LTI path takes from a per-address limit (phase-5 review 2 S1-R2-02: a campus is one address behind its NAT, and a
+ * lecture hall clicks the link at once); the login counts per platform instead (`loginLimiter`).
  */
 export function ltiRoute(path: string, method: string): { maxBodyBytes: number; limited: boolean } | null {
-  if (path === LTI_PATHS.login) return { maxBodyBytes: L.maxFormBytes, limited: true };
-  if (path === LTI_PATHS.launch || path === LTI_PATHS.deepLinkReturn) return { maxBodyBytes: L.maxFormBytes, limited: false };
+  if (path === LTI_PATHS.login || path === LTI_PATHS.launch || path === LTI_PATHS.deepLinkReturn)
+    return { maxBodyBytes: L.maxFormBytes, limited: false };
   return method === 'GET' || method === 'HEAD' ? null : { maxBodyBytes: 0, limited: false };
 }
 
-/** The tool's LTI endpoints; null for any other path. */
-export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Response> {
-  const tool = toolConfig(d.apiBase, d.keys !== null);
-  const word = (lang: string, key: string, params: Record<string, string> = {}): string => message(d.words, lang, key, params);
-
-  const refused = (
-    req: Request,
-    rule: LaunchRule,
-    status = 400,
-    locale: string | null = null,
-    extra: Record<string, string> = {},
-  ): Response => {
-    const lang = pageLocale(d.words, [locale, req.headers.get('accept-language')]);
-    const nonce = b64url(d.random(16));
+/**
+ * The page of a refused launch, in the person's language (the launch's locale, else the browser's): what the LMS's frame
+ * shows instead of the tool, with the rule in `x-noema-lti-rule`. Also the answer of src/interfaces/public-body.ts when a
+ * body is too large or the process is busy (phase-5 review 2 S1-R2-02: never a JSON problem inside the LMS).
+ */
+export function ltiRefusal(
+  words: Catalogs,
+  random: (n: number) => Uint8Array,
+): (req: Request, rule: LaunchRule, status?: number, locale?: string | null, extra?: Record<string, string>) => Response {
+  const word = (lang: string, key: string): string => message(words, lang, key, {});
+  return (req, rule, status = 400, locale = null, extra = {}) => {
+    const lang = pageLocale(words, [locale, req.headers.get('accept-language')]);
+    const nonce = b64url(random(16));
     const title = word(lang, 'inst.lti.page.refused_title');
     const reason = word(lang, `inst.lti.launch.${rule}`);
     const res = page(
@@ -169,6 +172,14 @@ export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Resp
     for (const [k, v] of Object.entries(extra)) res.headers.append(k, v);
     return res;
   };
+}
+
+/** The tool's LTI endpoints; null for any other path. */
+export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Response> {
+  const tool = toolConfig(d.apiBase, d.keys !== null);
+  const word = (lang: string, key: string, params: Record<string, string> = {}): string => message(d.words, lang, key, params);
+
+  const refused = ltiRefusal(d.words, d.random);
 
   const formOf = async (req: Request): Promise<URLSearchParams | null> => {
     const type = (req.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
@@ -193,6 +204,9 @@ export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Resp
     if (!d.keys) return refused(req, 'unavailable', 503);
     const found = await d.transact(NOBODY, tx => tx.lti.findPlatform(r.issuer, r.clientId));
     if (!found) return refused(req, 'no_platform', 404);
+    // per platform, never per address (phase-5 review 2 S1-R2-02)
+    const turn = d.loginLimiter ? await d.loginLimiter.take(found.platform.id) : null;
+    if (turn && !turn.allowed) return refused(req, 'busy', 429, null, { 'retry-after': String(Math.max(1, turn.resetSec)) });
     if (r.deploymentId !== null && !found.deploymentIds.includes(r.deploymentId)) return refused(req, 'deployment');
     // the launch must come back to us (a platform may add a query; the address itself is ours)
     const target = httpsUrl(r.targetLinkUri);
