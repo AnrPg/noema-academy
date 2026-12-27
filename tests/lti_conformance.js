@@ -720,6 +720,19 @@ const ok = (cond, what) => {
       .role === 'teacher',
     'a teaching assistant teaches',
   );
+  {
+    // review 2 S1-R2-09: the platform made the teaching assistant a learner; their next (signed) launch says so, and they
+    // stop teaching the class: the teacher enrolment ends (with its line of history), a learner one begins
+    const ta = await roleOf(c => ({ ...c, [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Learner'] }), 'ta-1');
+    const mine = (await store.transact('o', tx => tx.classroom.members(classId))).filter(e => e.personId === ta.p);
+    ok(
+      ta.r.ok &&
+        ta.v.role === 'learner' &&
+        !mine.some(e => e.role === 'teacher' && e.until === null) &&
+        mine.some(e => e.role === 'learner' && e.until === null),
+      'S1-R2-09: an instructor made a learner on the platform: their launch ends the teacher enrolment, a learner one begins',
+    );
+  }
   ok(
     (await roleOf(c => ({ ...c, [C.roles]: ['http://example.test/roles#Wizard'] }), 'unknown-1')).v.role === 'learner',
     'Valid Learner Launch with Unknown Role',
@@ -1234,6 +1247,26 @@ const ok = (cond, what) => {
       'the platform’s health: courses, class lists, columns, grades',
     );
     ok(code(await run('integ.list_lti_platforms', { tenantId }, taniaId)) === 'auth.forbidden', 'a teacher reads no platform list');
+    // review 2 S1-R2-09: an instructor the platform lists as a learner now stops teaching the class at the next sync
+    const shortId = (await store.transact('o', tx => tx.lti.user(platform.platformId, 'short-1')))?.personId;
+    const listed = role => [
+      ...lms.members.filter(m => m.user_id !== 'short-1'),
+      { user_id: 'short-1', status: 'Active', roles: [`http://purl.imsglobal.org/vocab/lis/v2/membership#${role}`] },
+    ];
+    lms.members = listed('Instructor');
+    await run('integ.lti_apply_members', { tenantId, classId }, taniaId);
+    const teaching = async () =>
+      (await store.transact('o', tx => tx.classroom.members(classId))).filter(e => e.personId === shortId && e.until === null).map(e => e.role);
+    ok(shortId && (await teaching()).join() === 'teacher', 'S1-R2-09: listed as an instructor: a teacher of the class');
+    lms.members = listed('Learner');
+    const demote = data(await run('integ.lti_apply_members', { tenantId, classId, dryRun: true }, taniaId));
+    ok(
+      demote.left.some(x => x.personId === shortId && x.role === 'teacher') &&
+        demote.joined.some(x => x.personId === shortId && x.role === 'learner'),
+      'S1-R2-09: listed as a learner: the plan ends the teacher enrolment and enrols a learner',
+    );
+    await run('integ.lti_apply_members', { tenantId, classId, expectedPlan: demote.planDigest }, taniaId);
+    ok((await teaching()).join() === 'learner', 'S1-R2-09: applied: they learn in the class, and teach it no more');
   }
 
   /* 8 · the switch ───────────────────────────────────────────────────────────────────────────────────────────────── */

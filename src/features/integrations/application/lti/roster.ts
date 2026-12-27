@@ -6,8 +6,10 @@
  *  · joins: a member the platform lists as Active, linked to a person here (they launched once), not enrolled in the class
  *    with the role the platform's roles map to — enrolled (the membership of the tenant made or widened);
  *  · leaves: a person linked to the platform, enrolled in the class, whom the platform lists as Inactive or Deleted, or no
- *    more (a complete list only) — their enrolment ends with its line of history (the reason roster_sync, sealed with the
- *    records' key; no key: refused, no_key). People added here, not linked to the platform, are never touched;
+ *    more (a complete list only), or lists with no class role (a mentor) or with another role (a teacher made a learner:
+ *    their teacher enrolment ends; review 2 S1-R2-09) — their enrolment ends with its line of history (the reason
+ *    roster_sync, sealed with the records' key; no key: refused, no_key). People added here, not linked to the platform,
+ *    are never touched;
  *  · waiting: Active members who have not launched yet (nobody here to enrol: they join at their first launch).
  *
  * A dry run gives the plan and changes nothing. Each sync is kept in the course's log (newest first, at most
@@ -18,13 +20,12 @@ import type { NoemaError } from '../../../../kernel/errors.ts';
 import { sha256Hex } from '../../../../kernel/bytes.ts';
 import { err, ok, type Result } from '../../../../kernel/result.ts';
 import type { CloudEvent } from '../../../../contracts/events/cloudevents.ts';
-import { recordContext, ROSTER_END_REASON } from '../../../../contracts/enrolment.ts';
 import { LTI_LIMITS as L, roleOfLti, type RosterSyncEntry, type RosterTrigger } from '../../../../contracts/lti.ts';
 import type { FieldCipher } from '../../../../ports/field-cipher.ts';
 import type { LtiAdvantage, LtiRosterDue } from '../../../../ports/lti.ts';
 import type { TenancyUnitOfWork } from '../../../../ports/tenancy.ts';
 import { featureOn } from '../../../org/application/features.ts';
-import { ensureMember, ltiRule, registrarHolds, safeId } from './shared.ts';
+import { endForPlatform, ensureMember, ltiRule, registrarHolds, safeId } from './shared.ts';
 
 export interface RosterSyncDeps {
   readonly transact: TenancyUnitOfWork;
@@ -111,6 +112,9 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
     let waiting = 0;
     const keep = new Set<string>();
     const noRole = new Set<string>();
+    // listed Active with a role: an enrolment of another role is no longer the platform's (review 2 S1-R2-09: a teaching
+    // assistant made a learner in the LMS stops teaching here)
+    const listedWithRole = new Set<string>();
     for (const m of members) {
       if (m.status !== 'Active') continue;
       const personId = personOf.get(m.userId);
@@ -124,6 +128,7 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
         noRole.add(personId);
         continue;
       }
+      listedWithRole.add(personId);
       keep.add(`${personId}|${role}`);
       if (running.some(e => e.personId === personId && e.role === role)) same++;
       else joined.push({ personId, role });
@@ -141,7 +146,7 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
         linkedPeople.has(e.personId) &&
         (e.role === 'teacher' || e.role === 'learner') &&
         !keep.has(`${e.personId}|${e.role}`) &&
-        (goneSubs.has(e.personId) || noRole.has(e.personId)),
+        (goneSubs.has(e.personId) || noRole.has(e.personId) || listedWithRole.has(e.personId)),
     );
     const left = leaving.map(e => ({ personId: e.personId, role: e.role as 'teacher' | 'learner' }));
     const plan: RosterPlan = { joined, left, same, waiting, complete, digest: planDigest(joined, left) };
@@ -169,14 +174,8 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
         updatedAt: now,
       });
     }
-    for (const e of leaving) {
-      const changeId = safeId('ec_', d.newId());
-      const reasonSealed = await (d.cipher as FieldCipher).seal(
-        JSON.stringify(ROSTER_END_REASON),
-        recordContext(tenantId, changeId, 'reason'),
-      );
-      await tx.roster.endEnrolment(tenantId, e.id, now, { changeId, reasonSealed, changedBy: run.registeredBy });
-    }
+    for (const e of leaving)
+      await endForPlatform(tx, d.cipher as FieldCipher, d.newId, { tenantId, enrolmentId: e.id, by: run.registeredBy, now });
     await tx.lti.logRoster(context.platformId, context.contextId, entry(now, run.trigger, plan, null), now);
     const ev: CloudEvent = {
       specversion: '1.0',

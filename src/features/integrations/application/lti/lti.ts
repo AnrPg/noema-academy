@@ -45,7 +45,7 @@ import { featureOn, switchedOff } from '../../../org/application/features.ts';
 import { mayRunAssignments } from '../../../assignments/domain/assignment.ts';
 import { deepLinkResponse, type DeepLinkItem } from '../../domain/lti/messages.ts';
 import { tell } from '../../../communication/application/notify.ts';
-import { ensureMember, ltiRule, REGISTRARS, registrarHolds, safeId } from './shared.ts';
+import { endForPlatform, ensureMember, ltiRule, REGISTRARS, registrarHolds, safeId } from './shared.ts';
 import { syncLtiRoster } from './roster.ts';
 
 /** what a platform shared about the person (its name and e-mail claims), as the launch's answer gives it to the welcome */
@@ -340,6 +340,19 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
         const lastSync = had?.rosterLog[0]?.at ?? 0;
         syncRoster = !!had?.rosterSync && f.nrps !== null && lastSync < now - L.rosterAtLaunchMs;
         const enrolled = mine.some(e => e.until === null && e.role === f.role);
+        // a learner's launch ends a teacher enrolment of theirs in the class: the platform made them a learner, and their
+        // signed launch says so (review 2 S1-R2-09: a teaching assistant made a learner stops reading and grading the class)
+        if (f.role === 'learner') {
+          const teaching = mine.filter(e => e.until === null && e.role === 'teacher');
+          if (teaching.length && !d.cipher) return err(ltiRule('no_key'));
+          for (const e of teaching)
+            await endForPlatform(tx, d.cipher as FieldCipher, d.newId, {
+              tenantId: l.tenantId,
+              enrolmentId: e.id,
+              by: platform.registeredBy,
+              now,
+            });
+        }
         if (!enrolled)
           await tx.roster.enrol({
             id: safeId('en_', d.newId()),

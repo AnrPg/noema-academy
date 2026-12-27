@@ -102,6 +102,12 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   role before leaves; `integ.lti_members` shows their role as `none`). A guardian follows a child only through the
   tenant's own guardian relation (`guardian_of`), never as the class's staff. When the roles conflict the least
   privileged reading wins: Learner over Instructor (Learner + Mentor learns). **Nobody becomes a manager through LTI.**
+- **A role lowered on the platform is lowered here** (phase-5 review 2 S1-R2-09). The class-list sync ends an
+  enrolment of a person the platform lists as Active with another role (a teaching assistant made a learner leaves as a
+  teacher and joins as a learner; the plan shows both, and its digest covers them), and a learner's launch ends that
+  person's running teacher enrolment in the class (their signed launch is the platform's word); both with the line of
+  history `roster_sync` sealed with the records' key (no key: `no_key`). The tenant membership's roles are not
+  narrowed (they are the tenant's, not the course's); what a teacher reads and grades follows the class enrolment.
 - **Signed in.** The browser goes on (303) to `<NOEMA_SITE_URL>/#/lti?tenant=…&launch=…&access_token=…&refresh_token=…&
   expires_at=…&token_type=bearer`, a Supabase session of that person made by the admin API (as children's cards are,
   ADR 079). The tokens travel in the fragment, never sent to a server; the app (UI-5) stores them and calls
