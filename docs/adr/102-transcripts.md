@@ -65,8 +65,10 @@
 
 - A transcript is revocable as a credential is (ADR 105). When it is issued it takes a place in the institution's status
   lists, the same lists as the credentials (`inst.cred_take_place`: the first list under three quarters full or a new
-  one, the index at random, the institution locked to the end of the transaction so no two issues take one place,
-  counted over credentials and transcripts whoever asks); the place is signed in its snapshot.
+  one, the index at random, that one place locked to the end of the transaction so no two issues take it while others
+  go on (ADR 105, review 2 S1-R2-12), counted over credentials and transcripts whoever asks); the place is signed in its
+  snapshot. A database that ran the first form of 064, with no place on its transcripts, gets one for each, oldest
+  first, before the places are required (review 2 S1-R2-01, ADR 014 §Migrations).
 - cred.revoke_transcript (a manager, as for issuing; human oversight `approve` for agents): for good, with a reason
   (issued in error, misconduct, replaced, withdrawn, other), a note and, when it is replaced, the later transcript of the
   same learner and programme in force that replaces it (`supersede_unknown` otherwise). Only the revocation's columns
