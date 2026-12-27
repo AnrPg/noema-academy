@@ -168,6 +168,16 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await page.fill(`${we} #pg-closes`, '2027-02-11');
       await page.dispatchEvent(`${we} #pg-closes`, 'change');
       ok(await view(page, we, 'sentences', '.pg-sentence #pg-s-opens'), 'rules as sentences, the fields inside');
+      // the percent sign as English writes it, no space (review 2 S2-R2-19)
+      ok(
+        (await page.$eval(`${we} .pg-pct`, e =>
+          [...e.childNodes]
+            .map(n => (n.nodeName === 'INPUT' ? '[n]' : n.nodeType === 3 ? n.textContent : ''))
+            .join('')
+            .trim(),
+        )) === '[n]%',
+        'en: “50%”, the sign right after the field',
+      );
       // an exception for a section, added and taken away there (review 1 S2-15)
       await page.click(`${we} .pg-ex-add`);
       await page.waitForSelector(`${we} #pg-ex-for`, { timeout: 5000 });
@@ -186,6 +196,24 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
         await until(page, s => !document.querySelector(s), `${we} [data-exception="${uni.sections.PHY390}"]`),
         'Use the general rule: the exception goes',
       );
+      // a share over the places, as English writes a percentage (review 2 S2-R2-19)
+      await page.click(`${we} .pg-ex-add`);
+      await page.waitForSelector(`${we} #pg-ex-for`, { timeout: 5000 });
+      await page.selectOption(`${we} #pg-ex-for`, uni.sections.PHY390);
+      await page.selectOption(`${we} #pg-ex-key`, 'enrolment.overbook_percent');
+      await page.fill(`${we} #pg-ex-pct`, '20');
+      await page.dispatchEvent(`${we} #pg-ex-pct`, 'change');
+      await page.click(`${we} .pg-ex-save`);
+      ok(
+        await until(page, () =>
+          /PHY390 · A \(Spring 2027\): a full section takes at most 20% more\./.test(
+            document.querySelector('noema-inst-prog-window')?.textContent || '',
+          ),
+        ),
+        'an exception of 20%: “takes at most 20% more”',
+      );
+      await page.click(`${we} [data-exception="${uni.sections.PHY390}"] .pg-ex-clear`);
+      await until(page, s => !document.querySelector(s), `${we} [data-exception="${uni.sections.PHY390}"]`);
 
       // CASE 1.1: a first version kept, the next one read and compared
       await fake.client(F.DEMO.owner).planImportCaseFramework({ tenantId: T, package: U.caseDemoPackage('2026') });
@@ -433,6 +461,7 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       ok(await go(page, '#/inst/prog/window', 'noema-inst-prog-window #pg-opens'), `${lang}: the window`);
       await noKeys(page, `${lang}: the window`);
       if (lang === 'de') {
+        await page.selectOption('noema-inst-prog-window #pg-policy', 'overbook_percent');
         await page.click('noema-inst-prog-window .ia-views [data-view="sentences"]');
         await page.waitForSelector('noema-inst-prog-window #pg-s-drop', { timeout: 8000 });
         const tail = await page.$eval('noema-inst-prog-window #pg-s-drop', e => {
@@ -441,6 +470,14 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
           return t.replace(/\s+/g, ' ');
         });
         ok(/abmelden\./.test(tail), 'de: the verb after the date field (“… bis zum [date] von einem Kurs abmelden.”)');
+        // German writes a space before the sign (review 2 S2-R2-19)
+        const pct = await page.$eval('noema-inst-prog-window .pg-pct', e =>
+          [...e.childNodes]
+            .map(n => (n.nodeName === 'INPUT' ? '[n]' : n.nodeType === 3 ? n.textContent : ''))
+            .join('')
+            .trim(),
+        );
+        ok(/^\[n\]\s%$/.test(pct), `de: “50 %”, a space before the sign (${pct})`);
         await noKeys(page, `${lang}: the window as sentences`);
         await page.click('noema-inst-prog-window .ia-views [data-view="form"]');
       }

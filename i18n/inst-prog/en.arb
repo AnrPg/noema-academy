@@ -592,9 +592,9 @@
   "@inst.prog.window.ex.policy": {
     "description": "An exception as one sentence: {where} a programme or a section, {policy} a clause of inst.prog.window.policyIn.*"
   },
-  "inst.prog.window.ex.percent": "{where}: a full section takes at most {n} % more.",
+  "inst.prog.window.ex.percent": "{where}: a full section takes at most {pct} more.",
   "@inst.prog.window.ex.percent": {
-    "description": "An exception as one sentence: {where} a programme or a section, {n} a percent"
+    "description": "An exception in words: a section that takes more than its places; {where} is the section, {pct} the share already written as a percentage in the person's language (e.g. 50%)"
   },
   "inst.prog.window.locked": "Locked",
   "@inst.prog.window.locked": {
@@ -972,9 +972,9 @@
   "@inst.prog.window.s.window": {
     "description": "Rules as sentences: one sentence with two date fields in place of {opens} and {closes} (order the words as the language needs)"
   },
-  "inst.prog.window.s.overbook": "It takes at most {n} % more than its places.",
+  "inst.prog.window.s.overbook": "It takes at most {n} more than its places.",
   "@inst.prog.window.s.overbook": {
-    "description": "Rules as sentences, when a full section takes more: {n} is a number field (a percent)"
+    "description": "Sentence view of the window: the overbooking limit; {n} is the percentage field with its percent sign"
   },
   "inst.prog.window.ex.clear": "Use the general rule",
   "@inst.prog.window.ex.clear": {
