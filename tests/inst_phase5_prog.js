@@ -124,8 +124,7 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await fresh(page);
       ok(await go(page, '#/inst/prog', 'noema-inst-prog-programmes [data-programme="BSC-PHY"]'), 'the programmes: the BSc in Physics');
       ok(
-        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) ===
-          'Academic',
+        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Academic',
         'Organisation › Academic holds it',
       );
       await fits(page, 'the programmes', 'prog-programmes');
