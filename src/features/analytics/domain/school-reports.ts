@@ -5,14 +5,17 @@
  *    below it and each class, in the tree's order (units and classes by name) — never ordered by a number.
  *  · Each kind (a tab) says its columns and how a row is worked out from the facts of the classes under it; a unit's row
  *    pools its classes' facts (a learner in two classes counts once among its learners).
- *  · Numbers about learners stand on at least MIN_GROUP of them (./k-anon.ts): smaller cells are suppressed, with a
- *    second one beside a lone suppressed child; distributions merge their small bins.
+ *  · Numbers about learners stand on at least MIN_GROUP of them (./k-anon.ts): smaller cells are suppressed, with
+ *    complements at every level so that none can be worked out by differencing; distributions merge their small bins.
+ *  · Teachers are never ranked by their learners' results (the owner's rule, review S2-05): in the kinds about what
+ *    learners achieve (`RESULT_KINDS`: results, attendance) a row whose classes are all one teacher's — a class, or a
+ *    unit of one teacher's classes — is not shown (`one_teacher`), as LX-INST's programme reports do.
  *  · The staff's workload is a fact sheet per person (hours taught and to teach, classes, marking waiting, office hours
  *    and their bookings), listed by person: no column about learners' results, no rank, no order by a number.
  */
 import type { AttendanceStatus } from '../../../contracts/lessons.ts';
 import type { Bin, LearnerReportKind, ReportColumn, ReportRow, ReportTable, RowLevel } from '../../../contracts/school-reports.ts';
-import { MIN_GROUP, binned, meanOf, mergeBins, shareOf, suppressed } from './k-anon.ts';
+import { MIN_GROUP, binned, meanOf, mergeBins, shareOf, suppression } from './k-anon.ts';
 
 export interface TreeUnit {
   readonly id: string;
@@ -264,12 +267,27 @@ export function treeRows(
   return rows;
 }
 
-/** A report table of a kind about learners, its numbers past the minimum group. */
+/** The kinds whose numbers say what learners achieve: never shown for one teacher's classes alone (S2-05). */
+export const RESULT_KINDS: readonly LearnerReportKind[] = ['results', 'attendance'];
+
+/** Whether some person teaches every one of these classes (none: false). */
+export function oneTeacher(classIds: readonly string[], teachers: ReadonlyMap<string, ReadonlySet<string>>): boolean {
+  if (!classIds.length) return false;
+  let common: string[] = [...(teachers.get(classIds[0] as string) ?? [])];
+  for (const c of classIds.slice(1)) common = common.filter(t => teachers.get(c)?.has(t));
+  return common.length > 0;
+}
+
+/**
+ * A report table of a kind about learners, its numbers past the minimum group; `teachers` (each class's teachers) hides
+ * the rows of the result kinds that are one teacher's.
+ */
 export function learnerReport<K extends LearnerReportKind>(
   kind: K,
   scope: Scope,
   span: Span,
   facts: ReadonlyMap<string, FactsOf[K]>,
+  teachers: ReadonlyMap<string, ReadonlySet<string>>,
   min = MIN_GROUP,
 ): ReportTable {
   const spec = SPECS[kind] as KindSpec<K>;
@@ -280,13 +298,20 @@ export function learnerReport<K extends LearnerReportKind>(
   const keyOf = (r: { level: RowLevel; id: string | null }) => `${r.level}:${r.id ?? ''}`;
   const parentKey = (r: { level: RowLevel; parentId: string | null }, i: number) =>
     i === 0 ? null : r.parentId === scope.unitId ? keyOf(raw[0] as { level: RowLevel; id: string | null }) : `unit:${r.parentId ?? ''}`;
-  const hide = suppressed(
-    raw.map((r, i) => ({ key: keyOf(r), parentKey: parentKey(r, i), learners: r.worked.learners })),
+  const results = RESULT_KINDS.includes(kind);
+  const hide = suppression(
+    raw.map((r, i) => ({
+      key: keyOf(r),
+      parentKey: parentKey(r, i),
+      learners: r.worked.learners,
+      oneTeacher: results && oneTeacher(r.classIds, teachers),
+    })),
     min,
   );
   const aboutLearners = spec.columns.filter(c => c.learners).map(c => c.key);
   const rows: ReportRow[] = raw.map(r => {
-    const off = hide.has(keyOf(r));
+    const why = hide.get(keyOf(r));
+    const off = why !== undefined;
     const cells = { ...r.worked.cells };
     if (off) for (const k of aboutLearners) cells[k] = null;
     const dist = r.worked.distribution;
@@ -298,6 +323,7 @@ export function learnerReport<K extends LearnerReportKind>(
       learners: r.worked.learners,
       cells,
       suppressed: off ? aboutLearners : [],
+      ...(why !== undefined ? { hidden: why } : {}),
       ...(dist !== undefined && !off && r.worked.learners > 0 ? { distribution: mergeBins(dist, min) } : {}),
     };
   });
