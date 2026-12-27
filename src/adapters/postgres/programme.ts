@@ -3,7 +3,7 @@
  * pgProgrammeLearningStore reads the run, coverage and cells in the tenancy transaction (row-level security names the person) and
  * asks for a refresh through inst.programme_request_refresh; pgProgrammeWork is the worker's, through the functions
  * refused to a person, and saves a run with its event in one transaction. Statements are parameterised; rows travel as JSON.
- * The misconception rows (phase-4 review S3-04) live in cloud/sql/institutions/065_programme_misconceptions.sql.
+ * The misconception rows (phase-4 review S3-04) live in cloud/sql/institutions/068_programme_misconceptions.sql.
  */
 import type {
   CoverageRow,
@@ -198,7 +198,7 @@ export function pgProgrammeWork(sql: SqlClient): ProgrammeWork {
           'select * from inst.programme_answers($1, $2, $3, $4)',
           [tenantId, from, to, maxAnswers],
         ),
-        // each diagnosis with its misconception codes, in one read (067_phase4_r2_features.sql, review S2-R2-08)
+        // each diagnosis with its misconception codes, in one read (070_phase4_r2_features.sql, review S2-R2-08)
         sql.query<{
           class_id: string;
           learner_id: string;

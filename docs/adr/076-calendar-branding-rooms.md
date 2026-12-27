@@ -95,7 +95,7 @@
 
 - `platform.upload_logo` (owner or admin) signs a resumable upload of a PNG, JPEG or WebP picture of at most 512 KB
   straight to the file store, as `assign.upload_part` does for a submission's parts, into the private bucket `branding`
-  (migration `066_branding_logos.sql`). The logo is then the ref `vault:branding/<tenant>/<id>.<ext>`; `platform.set_branding`
+  (migration `069_branding_logos.sql`). The logo is then the ref `vault:branding/<tenant>/<id>.<ext>`; `platform.set_branding`
   accepts it only when the picture arrived and the path is the tenant's own, and `platform.get_branding` gives `logoUrl`, a
   link signed for a day (an https logo is its own link). The event `LogoUploadStarted` carries the ref only. The screen has
   "Upload a picture" beside the address field.

@@ -157,7 +157,7 @@ changes.
 
 - `view: 'misconceptions'`: the worker reads the misconception codes of the window's approved exam diagnoses (LX-EXAM: the
   codes staff tagged the chosen distractors with) through `inst.programme_misconception_codes` (migration
-  `065_programme_misconceptions.sql`, a separate function so that 059 stays re-runnable) and saves, per unit and code, the
+  `068_programme_misconceptions.sql`, a separate function so that 059 stays re-runnable) and saves, per unit and code, the
   unit's classes where it was seen of those with a diagnosis, the learners who showed it and those whose latest diagnosis
   still shows it (at most 50 codes a unit), in the table `inst.programme_misconceptions` under row-level security (read as
   the other programme tables, written only by the worker). Every code goes through the same suppression as a cell: under 5
@@ -176,7 +176,7 @@ changes.
   last week before the policy came into force (the opening state, 0, for the first stretch), so the change shown is the
   change while it was in force.
 - **Codes and diagnoses in one read (S2-R2-08).** The worker reads each approved diagnosis with its misconception codes
-  from one function, `inst.programme_coded_diagnoses` (migration `067_phase4_r2_features.sql`), in place of
+  from one function, `inst.programme_coded_diagnoses` (migration `070_phase4_r2_features.sql`), in place of
   `inst.programme_diagnoses` and `inst.programme_misconception_codes`, so the codes always belong to the row they are read
   with.
 - **Few learners who still show a code are not counted out (S2-R2-09).** "Still shows it" is shown only when it is 0 or at

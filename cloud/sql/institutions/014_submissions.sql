@@ -197,7 +197,7 @@ drop trigger if exists submission_reopen on inst.submission_versions;
 create trigger submission_reopen after insert on inst.submission_versions for each row execute function inst.submission_reopen();
 
 -- the worker: files to remove, and done. A file waits until its time (`at`: an uploaded logo, until a day after its
--- upload's link ended); a logo a tenant's branding shows (042, 066) is struck off the list instead of removed (phase-4
+-- upload's link ended); a logo a tenant's branding shows (042, 069) is struck off the list instead of removed (phase-4
 -- review S1-R2-10)
 create or replace function inst.take_file_garbage(p_limit integer)
 returns table (id bigint, bucket text, path text)

@@ -2,12 +2,12 @@
 --  · human oversight (004, docs/adr/024 and 082, review S2-R2-05): an agent's message waits for a person who reads it — the
 --    item keeps what its approver reads of the call (whom it goes to, and its text) while it is pending, and the person the
 --    agent acted for may decide it too;
---  · the programme worker's diagnoses (059, 065, docs/adr/096, review S2-R2-08): the misconception codes come with each
+--  · the programme worker's diagnoses (059, 068, docs/adr/096, review S2-R2-08): the misconception codes come with each
 --    diagnosis in one read, keyed by its exam, never paired by position across two reads;
 --  · a learner's own due time (013, 050, docs/adr/086, review S2-R2-11): a wall time the clock passes twice is its first
 --    passing whatever the zone's shift (30 minutes too), and the learners' load reads the tenant's zone once.
--- Runs after 066 and before 090_policies.sql (whose generated policy reads oversight_items.decider). Idempotent: safe to
--- run again. Needs 002 to 066.
+-- Runs after 069 and before 090_policies.sql (whose generated policy reads oversight_items.decider). Idempotent: safe to
+-- run again. Needs 002 to 069.
 
 -- ── oversight: what the approver reads, and who decides ──────────────────────────────────────────────────────────────
 -- decider: who decides an item besides the tenant's managers ('requester': the person the agent acted for, for an
@@ -46,7 +46,7 @@ create trigger oversight_item_update before update on inst.oversight_items for e
 -- ── the programme worker's diagnoses, with their misconception codes ─────────────────────────────────────────────────
 -- the diagnoses a person approved, of a learner's class, finalised in [p_from, p_to): the newest p_limit + 1, each with its
 -- exam and the misconception codes its outcomes show (each once). One read, so a diagnosis approved meanwhile cannot shift
--- the codes onto another (review S2-R2-08); it replaces 059's programme_diagnoses and 065's programme_misconception_codes
+-- the codes onto another (review S2-R2-08); it replaces 059's programme_diagnoses and 068's programme_misconception_codes
 drop function if exists inst.programme_diagnoses(text, bigint, bigint, integer);
 drop function if exists inst.programme_misconception_codes(text, bigint, bigint, integer);
 create or replace function inst.programme_coded_diagnoses(p_tenant text, p_from bigint, p_to bigint, p_limit integer)

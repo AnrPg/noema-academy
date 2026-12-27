@@ -73,6 +73,6 @@ data in education.
 
 - An approval shows what it approves (review S2-R2-05): an operation may name the input fields an approver must read
   (`approverReads`); its item keeps a copy of them, readable by those who may decide it and cleared once it is decided or
-  its requester is erased (migration `067_phase4_r2_features.sql`, columns `copy` and `decider`). For such an item the
+  its requester is erased (migration `070_phase4_r2_features.sql`, columns `copy` and `decider`). For such an item the
   requester, the person the agent acted for, decides it too (`decider = 'requester'`); for every other item only a
   manager does, as before.

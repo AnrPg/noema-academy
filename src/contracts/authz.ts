@@ -1230,7 +1230,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     select: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learning.overview' } }] },
     insert: { any: [] },
   },
-  // the misconceptions that persist (phase-4 review S3-04, 065_programme_misconceptions.sql): read as the cells are
+  // the misconceptions that persist (phase-4 review S3-04, 068_programme_misconceptions.sql): read as the cells are
   {
     table: 'programme_misconceptions',
     select: { any: [manager('tenant_id'), { unitMay: { tenant: 'tenant_id', unit: 'unit_id', action: 'learning.overview' } }] },

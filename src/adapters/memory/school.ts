@@ -409,7 +409,7 @@ export function schoolFor(db: { t: SchoolTables }, f: RowFacts): SchoolStore {
         [...db.t.branding.values()].some(x => x.tenantId !== b.tenantId && x.domain === b.domain && x.domainStatus === 'verified')
       )
         throw new NoemaError('input.constraint', 'it exists already', { params: { rule: 'unique' } });
-      // a logo the branding stops showing waits for the worker (066's inst.branding_logo_gone, S1-R2-10)
+      // a logo the branding stops showing waits for the worker (069's inst.branding_logo_gone, S1-R2-10)
       if (was?.logo?.startsWith(LOGO_VAULT) && was.logo !== b.logo)
         db.t.garbage.push({ id: ++db.t.garbageSeq, bucket: LOGO_BUCKET, path: was.logo.slice(LOGO_VAULT.length), at: Date.now() });
       db.t.branding.set(b.tenantId, Object.freeze({ ...b }));

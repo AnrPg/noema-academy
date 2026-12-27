@@ -971,7 +971,7 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
     enqueue(item) {
       if (db.t.oversight.has(item.id)) return Promise.reject(new Error(`oversight item ${item.id} exists`));
       if (!rowAllowed(p.insert, row(item), f)) return refused('this oversight item');
-      // as 067's checks: what an approver reads is an approve item's, and only such an item is its requester's to decide
+      // as 070's checks: what an approver reads is an approve item's, and only such an item is its requester's to decide
       if ((item.copy || item.decider) && (item.kind !== 'approve' || !item.copy || item.decider !== 'requester'))
         return refused('this oversight item');
       // a review item of an AI draft names a draft its requester made (inst.oversight_item_insert of 038, S1R2-02)
@@ -1028,7 +1028,7 @@ function oversightFor(db: { t: Tables }, person: string): OversightStore {
     decide(tenantId, id, status, at) {
       const i = db.t.oversight.get(id);
       if (!i || i.tenantId !== tenantId || !p.update || !rowAllowed(p.update, row(i), f)) return Promise.resolve(false);
-      // what the approver read goes once it is decided (067's trigger, review S2-R2-05)
+      // what the approver read goes once it is decided (070's trigger, review S2-R2-05)
       const next: OversightItem = { ...i, status, decidedBy: person, decidedAt: at, ...(i.copy ? { copy: null } : {}) };
       if (!rowAllowed(p.updateCheck ?? p.update, row(next), f)) return Promise.resolve(false);
       db.t.oversight.set(id, next);
@@ -1320,7 +1320,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           if (i.tenantId !== t) continue;
           let next = i;
           if (i.requestedBy === who) {
-            // what an approver would have read of their agent's call goes with them (067's trigger)
+            // what an approver would have read of their agent's call goes with them (070's trigger)
             next = { ...next, requestedBy: anon, ...(i.copy ? { copy: null } : {}) };
             a++;
           }
