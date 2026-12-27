@@ -78,6 +78,8 @@ create table if not exists inst.evaluations (
   check ((status = 'closed') = (closed_at is not null))
 );
 create index if not exists evaluations_class on inst.evaluations (tenant_id, class_id, opens_at);
+-- a database that ran this file before phase-4 review S1-07 gets the count of who answered
+alter table inst.evaluations add column if not exists answered integer not null default 0 check (answered >= 0);
 
 -- who answered: a person and an evaluation, nothing else (no time, no key of an answer)
 create table if not exists inst.evaluation_ledger (

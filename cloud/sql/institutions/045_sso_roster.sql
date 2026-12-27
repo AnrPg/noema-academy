@@ -131,6 +131,12 @@ create table if not exists inst.roster_sources (
   paused_by      text check (paused_by is null or paused_by in ('manager', 'failures')),
   unique (tenant_id, id)
 );
+-- a database that ran this file before phase-4 reviews S1-03, S1-R2-04 and S1-R2-09 gets their columns and checks
+alter table inst.roster_sources add column if not exists failures integer not null default 0 check (failures >= 0);
+alter table inst.roster_sources add column if not exists last_tried_at bigint;
+alter table inst.roster_sources add column if not exists paused_by text check (paused_by is null or paused_by in ('manager', 'failures'));
+alter table inst.roster_sources drop constraint if exists roster_sources_secret_sealed_check;
+alter table inst.roster_sources add constraint roster_sources_secret_sealed_check check (secret_sealed is null or secret_sealed ~ '^v[12]\.');
 
 create table if not exists inst.roster_runs (
   id          text primary key check (id ~ '^rrun_[A-Za-z0-9_-]{6,64}$'),
@@ -171,6 +177,9 @@ create table if not exists inst.roster_changes (
   primary key (run_id, seq),
   foreign key (tenant_id, run_id) references inst.roster_runs (tenant_id, id) on delete cascade
 );
+-- a database that ran this file before phase-4 review S1-06 gets the action 'held'
+alter table inst.roster_changes drop constraint if exists roster_changes_action_check;
+alter table inst.roster_changes add constraint roster_changes_action_check check (action in ('add', 'update', 'remove', 'restore', 'held'));
 create index if not exists roster_changes_person on inst.roster_changes (tenant_id, person_id) where person_id is not null;
 
 create table if not exists inst.external_ids (
@@ -515,6 +524,8 @@ $$;
 -- starts again), and the page pauses for everyone only after 30 wrong tries from at least 5 different clients: one client,
 -- however patient, never locks a card or pauses a class. A lock or a pause tells the class's teachers
 -- (sso.sign_in_held). child_credentials.failures counts the card's locks in a row.
+-- the function before the client's hash (phase-4 review S1-19) goes: a call is never answered by the old rules
+drop function if exists inst.child_sign_in(text, text, smallint[], text, bigint);
 create or replace function inst.child_sign_in(p_code text, p_card text, p_pictures smallint[], p_qr text, p_client text,
                                               p_now bigint)
   returns jsonb

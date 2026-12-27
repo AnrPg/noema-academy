@@ -1484,7 +1484,6 @@ try:
     # itself when its commit cannot be had.
     SQLDIR = 'cloud/sql/institutions'
     ok(sorted(dict.fromkeys(('001_platform.sql',) + FILES)) == sorted(f for f in os.listdir(os.path.join(ROOT, SQLDIR)) if f.endswith('.sql')), 'every file of cloud/sql/institutions is in the fresh build')
-    ok(sorted(set(('001_platform.sql',) + FILES)) == sorted(f for f in os.listdir(os.path.join(ROOT, SQLDIR)) if f.endswith('.sql')), 'every file of cloud/sql/institutions is in the fresh build')
     def git(*a):
         r = subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True, timeout=120)
         return r.stdout.strip() if r.returncode == 0 else None

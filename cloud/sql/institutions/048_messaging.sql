@@ -35,6 +35,9 @@ create table if not exists inst.announcements (
   check ((status = 'published') = (published_at is not null))
 );
 create index if not exists announcements_due on inst.announcements (send_at) where status = 'scheduled';
+-- a database that ran this file before phase-4 review S1-13 gets the tries' columns (the files run on every deploy)
+alter table inst.announcements add column if not exists attempts smallint not null default 0 check (attempts >= 0);
+alter table inst.announcements add column if not exists retry_at bigint;
 create index if not exists announcements_tenant on inst.announcements (tenant_id, send_at desc);
 -- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
 create index if not exists announcements_settled on inst.announcements (updated_at) where status in ('published', 'cancelled', 'failed');
