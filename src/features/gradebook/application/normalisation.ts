@@ -176,9 +176,18 @@ export function handleNormalisationOperations(bus: OperationBus, d: Normalisatio
       const linked = (await d.itemResponses.entries(tx, t, params.examId as string)) ?? new Set<string>();
       const foreign = marks.filter(m => !linked.has(m.entryId)).map(m => m.entryId);
       if (foreign.length)
-        return k.refuse(tx, ctx, t, op, null, 'irt_exam_scope', 'These grades are not that exam’s results: IRT adjusts only the exam’s own grades.', {
-          entries: foreign.slice(0, 50),
-        });
+        return k.refuse(
+          tx,
+          ctx,
+          t,
+          op,
+          null,
+          'irt_exam_scope',
+          'These grades are not that exam’s results: IRT adjusts only the exam’s own grades.',
+          {
+            entries: foreign.slice(0, 50),
+          },
+        );
       if (responses.length > GL.maxResponses) return k.refuse(tx, ctx, t, op, null, 'params', 'Too many responses for one run.');
       if (!responses.length) return k.refuse(tx, ctx, t, op, null, 'irt_no_responses', 'The exam has no item responses yet.');
       const model = params.model as IrtModel;

@@ -274,7 +274,15 @@ export function enrolmentContract(name: string, make: TenancyFactory): void {
         order.push(`first counts ${String(await tx.enrolment.intakeTaken(TN, 'in_000001', T0 + 30))}`);
         const w = (await tx.enrolment.application(TN, 'ap_000002')) as Application;
         await tx.enrolment.saveApplication(
-          { ...w, status: 'offered', invitationId: 'iv_offer02', offerCode: 'PFFERDEF', offerExpiresAt: T0 + 3_600_000, updatedBy: 's', revision: w.revision + 1 },
+          {
+            ...w,
+            status: 'offered',
+            invitationId: 'iv_offer02',
+            offerCode: 'PFFERDEF',
+            offerExpiresAt: T0 + 3_600_000,
+            updatedBy: 's',
+            revision: w.revision + 1,
+          },
           w.revision,
         );
         await hold;

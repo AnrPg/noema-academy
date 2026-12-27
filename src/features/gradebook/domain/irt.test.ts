@@ -63,7 +63,7 @@ test('Rasch (JML) recovers known item difficulties and orders learners by their 
   for (const it of res.items) assert.ok(Math.abs((it.infit as number) - 1) < 0.15, `${it.item} fits (${it.infit})`);
 });
 
-test('Rasch: Wright\'s (L−1)/L correction takes out JML\'s stretch of the item difficulties on a short exam (S2-13)', () => {
+test("Rasch: Wright's (L−1)/L correction takes out JML's stretch of the item difficulties on a short exam (S2-13)", () => {
   // 10 items from −2 to 2, many learners: the sampling error is small, so what remains is JML's bias
   const b = Array.from({ length: 10 }, (_, i) => -2 + (4 * i) / 9);
   const { rs } = raschData(5, 4000, b);
@@ -82,7 +82,10 @@ test('Rasch: Wright\'s (L−1)/L correction takes out JML\'s stretch of the item
   // raw JML stretches the scale by about L/(L−1) = 1.11; corrected, the slope of estimate on truth is about 1
   assert.ok(slope(raw) > 1.06, `raw JML is stretched (slope ${slope(raw)})`);
   assert.ok(Math.abs(slope(fixed) - 1) < 0.04, `corrected: slope ${slope(fixed)}`);
-  assert.ok(Math.abs(spread(fixed) - 4) < Math.abs(spread(raw) - 4), `the spread nearer the truth (${spread(fixed)} against ${spread(raw)})`);
+  assert.ok(
+    Math.abs(spread(fixed) - 4) < Math.abs(spread(raw) - 4),
+    `the spread nearer the truth (${spread(fixed)} against ${spread(raw)})`,
+  );
   // the learners are measured again against the corrected items: equal scores still give equal θ, θ rising with the score
   const score = new Map<string, number>();
   for (const r of rs) score.set(r.learnerId, (score.get(r.learnerId) ?? 0) + r.score);

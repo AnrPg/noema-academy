@@ -187,7 +187,9 @@ export function schoolContract(name: string, make: TenancyFactory): void {
         return moved;
       });
       await new Promise(r => setTimeout(r, 30));
-      const second = run('o', tx => tx.school.saveUnit({ ...lang, parentId: 'ou_maths01', revision: lang.revision + 1 }, lang.revision)).then(
+      const second = run('o', tx =>
+        tx.school.saveUnit({ ...lang, parentId: 'ou_maths01', revision: lang.revision + 1 }, lang.revision),
+      ).then(
         moved => ({ moved }),
         (e: unknown) => ({ refused: e }),
       );

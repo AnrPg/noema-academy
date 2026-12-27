@@ -1445,7 +1445,15 @@ export function handleExamOperations(bus: OperationBus, d: ExamDeps): void {
         return refuse(tx, ctx, e.tenantId, op, e.id, 'one_view', 'Name a variant or a learner.');
       const blind = await blindMarker(tx, e, ctx.principal.id);
       if (blind && input.learnerId !== undefined)
-        return refuse(tx, ctx, e.tenantId, op, e.id, 'blind_marking', 'You mark this exam blind: a learner’s paper is shown once the names are revealed.');
+        return refuse(
+          tx,
+          ctx,
+          e.tenantId,
+          op,
+          e.id,
+          'blind_marking',
+          'You mark this exam blind: a learner’s paper is shown once the names are revealed.',
+        );
       const variantId = input.variantId ?? (await tx.exams.sitting(e.tenantId, e.id, input.learnerId as string))?.variantId ?? null;
       const v = variantId !== null ? await tx.exams.variant(e.tenantId, variantId) : null;
       if (v?.examId !== e.id)

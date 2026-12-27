@@ -127,14 +127,11 @@ test('complementary suppression reaches every level: no hidden row follows from 
     { key: 'D2', parentKey: 'C2', learners: 5 },
   ];
   const hide = suppression(rows);
-  assert.deepEqual(
-    [...hide].sort(),
-    [
-      ['C1', 'few_learners'],
-      ['C2', 'differencing'],
-      ['D1', 'differencing'],
-    ],
-  );
+  assert.deepEqual([...hide].sort(), [
+    ['C1', 'few_learners'],
+    ['C2', 'differencing'],
+    ['D1', 'differencing'],
+  ]);
   assert.deepEqual(recoverable(rows, new Set(['C1', 'C2'])), ['C1', 'C2'], 'the old one-level answer gave both away');
   assert.deepEqual(recoverable(rows, new Set(hide.keys())), []);
   // a single child equals its parent: both go
@@ -162,7 +159,11 @@ test('complementary suppression reaches every level: no hidden row follows from 
     };
     const sized = tree.map(r => ({ ...r, learners: sizeOf(r.key) }));
     const hidden = suppression(sized);
-    assert.deepEqual(recoverable(sized, new Set(hidden.keys())), [], `tree ${String(t)}: ${JSON.stringify(sized)} hid ${JSON.stringify([...hidden])}`);
+    assert.deepEqual(
+      recoverable(sized, new Set(hidden.keys())),
+      [],
+      `tree ${String(t)}: ${JSON.stringify(sized)} hid ${JSON.stringify([...hidden])}`,
+    );
     for (const r of sized) if (r.learners < 5) assert.equal(hidden.get(r.key), 'few_learners');
   }
 });

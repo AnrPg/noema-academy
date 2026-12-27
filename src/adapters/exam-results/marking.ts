@@ -96,8 +96,11 @@ export const markedResponses: ItemResponseSource = {
     // choice item scores 0 on the same 0/1 scale as the answered ones
     const kinds = new Map<string, ItemKind>();
     const refs = new Map<string, { itemId: string; version: number }>();
-    for (const s of scripts) for (const i of s.items) refs.set(`${i.itemId}@${String(i.version)}`, { itemId: i.itemId, version: i.version });
-    if (refs.size) for (const v of await tx.exams.itemVersions(tenantId, [...refs.values()])) kinds.set(`${v.itemId}@${String(v.version)}`, v.content.kind);
+    for (const s of scripts)
+      for (const i of s.items) refs.set(`${i.itemId}@${String(i.version)}`, { itemId: i.itemId, version: i.version });
+    if (refs.size)
+      for (const v of await tx.exams.itemVersions(tenantId, [...refs.values()]))
+        kinds.set(`${v.itemId}@${String(v.version)}`, v.content.kind);
     for (const s of scripts)
       for (const i of s.items) {
         const key = `${i.itemId}@${String(i.version)}`;

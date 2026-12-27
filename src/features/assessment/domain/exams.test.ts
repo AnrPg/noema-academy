@@ -232,21 +232,49 @@ test('variants: cells that share families are filled whenever the bank can fill 
   // deterministic per seed, and the seeds do not all find the same filling
   const one = (l: string) => drawVariant(variantSeed('s', { learnerId: l }), SHARED_BP, SHARED_BANK, DEFAULT_DELIVERY);
   assert.deepEqual(one('x'), one('x'));
-  assert.ok(new Set(learners.map(l => JSON.stringify(one(l)?.map(i => i.itemId).sort()))).size > 1);
+  assert.ok(
+    new Set(
+      learners.map(l =>
+        JSON.stringify(
+          one(l)
+            ?.map(i => i.itemId)
+            .sort(),
+        ),
+      ),
+    ).size > 1,
+  );
   // a bank that truly cannot: three cells of 2 over four families — the check and the draw agree, naming what is unfilled
-  const three: Blueprint = { ...SHARED_BP, levels: ['understand', 'apply', 'create'], cells: [...SHARED_BP.cells, { outcomeId: SHARED_LO, level: 'create', count: 1 }] };
+  const three: Blueprint = {
+    ...SHARED_BP,
+    levels: ['understand', 'apply', 'create'],
+    cells: [...SHARED_BP.cells, { outcomeId: SHARED_LO, level: 'create', count: 1 }],
+  };
   const bank3 = [...SHARED_BANK, sharedItem('xi_c_f1', 'f1', 'create')];
   const check = checkBlueprint(three, bank3, 1);
   assert.equal(check.complete, false, 'four families for five places');
-  assert.equal(check.cells.reduce((s, c) => s + c.unfilled, 0), 1);
-  assert.ok(check.cells.every(c => c.families >= c.count), 'each cell alone has enough families: only the matching sees it');
+  assert.equal(
+    check.cells.reduce((s, c) => s + c.unfilled, 0),
+    1,
+  );
+  assert.ok(
+    check.cells.every(c => c.families >= c.count),
+    'each cell alone has enough families: only the matching sees it',
+  );
   assert.equal(drawVariant('x', three, bank3, DEFAULT_DELIVERY), null);
-  assert.deepEqual(matchCells(three, bank3, rngOf('a')).unfilled.reduce((s, n) => s + n, 0), 1);
+  assert.deepEqual(
+    matchCells(three, bank3, rngOf('a')).unfilled.reduce((s, n) => s + n, 0),
+    1,
+  );
 });
 
-test('variants: the draw prefers the bank\'s usual total points, and comparability refuses unequal totals (S2-09)', () => {
+test("variants: the draw prefers the bank's usual total points, and comparability refuses unequal totals (S2-09)", () => {
   // cell A: two families worth 2 and one worth 5 — every variant takes two of the 2-point ones
-  const bank = [sharedItem('xi_p1', 'p1', 'apply', 2), sharedItem('xi_p2', 'p2', 'apply', 2), sharedItem('xi_p3', 'p3', 'apply', 5), sharedItem('xi_p4', 'p4', 'apply', 2)];
+  const bank = [
+    sharedItem('xi_p1', 'p1', 'apply', 2),
+    sharedItem('xi_p2', 'p2', 'apply', 2),
+    sharedItem('xi_p3', 'p3', 'apply', 5),
+    sharedItem('xi_p4', 'p4', 'apply', 2),
+  ];
   const bp: Blueprint = { ...SHARED_BP, cells: [{ outcomeId: SHARED_LO, level: 'apply', count: 2 }] };
   assert.equal(bankPoints(bp, bank), 4);
   const vs = Array.from({ length: 40 }, (_, k) => {
