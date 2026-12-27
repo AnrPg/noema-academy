@@ -27,13 +27,14 @@ class HolderScreen extends CredScreen {
     this.querySelector<HTMLElement>(`[data-offer="${c.id}"] .cr-wallet-open`)?.focus();
   }
 
-  async pdf(ops: NoemaOpsClient, c: Credential): Promise<void> {
-    const r = await this.cmd.run(
-      'pdf',
-      c.id,
-      () => ops.credVerifyCertificate({ tenantId: c.tenantId, credentialId: c.id, pdf: true }),
-      this.explain,
-    );
+  /**
+   * the credential's PDF: the holder's own through the path that needs no membership (mine: kept after leaving, review
+   * 2 S2-R2-01), a guardian's of their learner's through the institution
+   */
+  async pdf(ops: NoemaOpsClient, c: Credential, me: string): Promise<void> {
+    const input =
+      c.personId === me ? { mine: true, credentialId: c.id, pdf: true } : { tenantId: c.tenantId, credentialId: c.id, pdf: true };
+    const r = await this.cmd.run('pdf', c.id, () => ops.credVerifyCertificate(input), this.explain);
     const pdf = r?.credential?.pdf;
     if (pdf) saveFile(this.ownerDocument, pdf, `${c.id}.pdf`);
   }
@@ -46,7 +47,7 @@ class HolderScreen extends CredScreen {
   }
 
   /** the actions of one credential, in one row, and its offer under it once asked */
-  actions(ops: NoemaOpsClient, c: Credential, toast: (t: string) => void, main: boolean): TemplateResult {
+  actions(ops: NoemaOpsClient, c: Credential, toast: (t: string) => void, main: boolean, me: string): TemplateResult {
     const offer = this.offers.get(c.id);
     const valid = c.status === 'valid';
     return html`<span class="ia-actions">
@@ -71,7 +72,7 @@ class HolderScreen extends CredScreen {
                 type="button"
                 class="ia-btn cr-mine-pdf"
                 aria-label=${this.w('mine.pdfOf', { what: c.achievement.name })}
-                @click=${() => void this.pdf(ops, c)}
+                @click=${() => void this.pdf(ops, c, me)}
               >
                 ${icon('doc')}<span>${this.w('mine.pdf')}</span>
               </button>`
@@ -120,6 +121,7 @@ export class CredMine extends HolderScreen {
               ctx.toast(t);
             },
             true,
+            ctx.person,
           )}
           ${this.cmd.failure()}
           <p class="ia-muted ia-row">${icon('lock')}<a class="cr-all" href="#/credentials">${this.w('mine.all')}</a></p>`;
@@ -200,7 +202,7 @@ export class CredWallet extends HolderScreen {
             <ul class="ia-list cr-wallet-list">
               ${(l.items ?? [])
                 .filter(c => (c.institution ?? '') === i)
-                .map(c => html`<li>${this.credCard(c, nothing)} ${this.actions(ops, c, this.#toast, false)}</li>`)}
+                .map(c => html`<li>${this.credCard(c, nothing)} ${this.actions(ops, c, this.#toast, false, c.personId)}</li>`)}
             </ul>`,
       )}
       ${this.cmd.failure()}`;
