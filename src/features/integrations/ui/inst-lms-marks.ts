@@ -1,26 +1,34 @@
 /**
  * The marks of grades sent back to a learning platform, in the gradebook (docs/adr/103, the owner's choice C · Marks in
- * the gradebook): beside each learner, how their grades went (sent, waiting, refused); under the table, each column the
- * platform keeps with its counts and Send again for the refused ones (integ.lti_post_score). From integ.lti_class_status.
+ * the gradebook: "each cell shows sent, waiting or failed; tap a failed one"): a column per piece of work the platform
+ * keeps a grade column for, each learner's cell with the grade sent and its mark; a refused one opens to the platform's
+ * answer and Send again for that learner (integ.lti_post_score). Under the table, each column with its counts and Send
+ * again for all its refused grades. From integ.lti_class_status.
  */
 import { css, html, nothing, type TemplateResult } from 'lit';
 import type { IntegLtiClassStatusOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, InstCommand, instTip, type InstScreen } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, errorText, InstCommand, instTip, type InstScreen } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { kindOfIssuer } from './inst-lms-kit.ts';
 
 type Status = IntegLtiClassStatusOutput;
 type Score = NonNullable<Status['scores']>[number];
+type Item = NonNullable<Status['lineItems']>[number];
 type Mark = 'sent' | 'waiting' | 'failed';
 
 const markOf = (s: Score): Mark => (s.status === 'sent' ? 'sent' : s.status === 'failed' ? 'failed' : 'waiting');
-const RANK: Record<Mark, number> = { failed: 2, waiting: 1, sent: 0 };
 
-/** a class's status with the platform, or null when it has none (not linked, or not this person's to read) */
+/** the answers that mean "no marks here", not a failure: not this person's to read, or no such link */
+const NO_MARKS = new Set(['auth.forbidden', 'state.not_found']);
+
+/**
+ * a class's status with the platform, or null when it has none (not linked, or not this person's to read); any other
+ * failure is thrown, so the gradebook says it could not read the marks (review 1 S2-20)
+ */
 export async function ltiStatus(ctx: InstContext, classId: string): Promise<Status | null> {
   const s = await ctx.ops.integLtiClassStatus({ tenantId: ctx.tenant.id, classId }).catch((e: unknown) => {
-    if (typeof e === 'object' && e !== null && 'code' in e) return null; // refused: the gradebook shows no marks
+    if (typeof e === 'object' && e !== null && NO_MARKS.has(String((e as { code?: unknown }).code))) return null;
     throw e;
   });
   return s?.linked && s.grades !== false ? s : null;
@@ -58,6 +66,29 @@ const MARKS_CSS = css`
     width: 18px;
     height: 18px;
   }
+  .lm-colhead svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+  .lm-failed summary {
+    cursor: pointer;
+    list-style: none;
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+  .lm-failed summary::-webkit-details-marker {
+    display: none;
+  }
+  .lm-failed[open] {
+    display: grid;
+    gap: 6px;
+  }
+  .lm-answer {
+    margin: 0;
+    font-size: 0.9rem;
+  }
   .lm-marks h2 {
     margin: 0;
     font-size: 1rem;
@@ -83,15 +114,86 @@ export class LtiMarks {
     return this.#host.words.t('inst.lms.kind.' + kindOfIssuer(s.issuer ?? ''));
   }
 
-  /** a learner's mark beside their final grade: the worst of their grades sent back, nothing when none was */
-  learner(s: Status | null, learnerId: string): TemplateResult | typeof nothing {
-    const mine = (s?.scores ?? []).filter(x => x.learnerId === learnerId).map(markOf);
-    if (!s || !mine.length) return nothing;
-    const worst = mine.reduce((a, b) => (RANK[b] > RANK[a] ? b : a));
-    const n = mine.filter(m => m === worst).length;
-    return html`<span class="ia-pill lm-mark lm-mark-${worst}" data-mark=${worst} title=${this.#t('tip.' + worst, { lms: this.#lms(s) })}
-      >${icon(worst === 'sent' ? 'check' : worst === 'failed' ? 'alert' : 'send')}<span>${this.#t(worst, { n })}</span></span
+  /** the columns the platform keeps (one per piece of work sent back), for the gradebook's header */
+  columns(s: Status | null): readonly Item[] {
+    return s?.lineItems ?? [];
+  }
+
+  /** a column's header: the work's name and where its grades go */
+  head(s: Status, li: Item): TemplateResult {
+    return html`<th scope="col" data-lti=${li.assignmentId}>
+      <span class="ia-row lm-colhead">${icon('send')}<span>${this.#t('column', { work: li.label, lms: this.#lms(s) })}</span></span>
+    </th>`;
+  }
+
+  /**
+   * a learner's cell of a column the platform keeps: the grade sent and its mark (review 1 S2-05); a refused one opens
+   * to the platform's answer and Send again for this learner only
+   */
+  cell(ctx: InstContext, s: Status, li: Item, learnerId: string, classId: string, done: () => void): TemplateResult {
+    const label = this.#t('column', { work: li.label, lms: this.#lms(s) });
+    const x = (s.scores ?? []).find(v => v.assignmentId === li.assignmentId && v.learnerId === learnerId);
+    if (!x) return html`<td data-label=${label} data-lti=${li.assignmentId}><span class="ia-muted">—</span></td>`;
+    const m = markOf(x);
+    const grade = this.#host.words.format.number(Math.round((x.score / 10_000) * li.scoreMaximum * 10) / 10);
+    const pill = html`<span class="ia-pill lm-mark lm-mark-${m}" data-mark=${m}
+      >${icon(m === 'sent' ? 'check' : m === 'failed' ? 'alert' : 'send')}<span>${this.#t('cell.' + m)}</span></span
     >`;
+    const what = 'resend:' + li.assignmentId + ':' + learnerId;
+    return html`<td data-label=${label} data-lti=${li.assignmentId}>
+      <span class="ia-row"
+        ><span>${this.#t('score', { grade, max: li.scoreMaximum })}</span>${
+          m === 'failed'
+            ? html`<details class="lm-failed">
+                <summary title=${this.#t('tip.failed', { lms: this.#lms(s) })}>${pill}</summary>
+                <p class="lm-answer">${this.#answer(s, x)}</p>
+                <button
+                  type="button"
+                  class="ia-btn lm-resend-one"
+                  ?disabled=${!!this.#cmd.busy}
+                  @click=${() => {
+                    const input = { tenantId: ctx.tenant.id, classId, assignmentId: li.assignmentId, learnerIds: [learnerId] };
+                    void this.#cmd
+                      .run(
+                        what,
+                        input,
+                        key => ctx.ops.integLtiPostScore(input, { idempotencyKey: key }),
+                        e => errorText(this.#host.words, e),
+                      )
+                      .then(r => {
+                        if (!r) return;
+                        ctx.toast(this.#t('queued', { n: r.queued }));
+                        done();
+                      });
+                  }}
+                >
+                  ${icon('regenerate')}<span>${this.#t('resend')}</span>
+                </button>
+                ${this.#cmd.failure(what)}
+              </details>`
+            : html`<span title=${this.#t('tip.' + m, { lms: this.#lms(s) })}>${pill}</span>`
+        }</span
+      >
+    </td>`;
+  }
+
+  /** the platform's answer to a refused grade, in words: its HTTP status and what it said */
+  #answer(s: Status, x: Score): string {
+    const lms = this.#lms(s);
+    const said = x.error ? (this.#host.words.has('inst.lms.marks.error.' + x.error) ? this.#t('error.' + x.error) : x.error) : '';
+    return x.httpStatus
+      ? this.#t('answer', { lms, status: x.httpStatus, said: said || this.#t('error.none') })
+      : this.#t('answerNone', { lms, said: said || this.#t('error.none') });
+  }
+
+  /** the marks could not be read (an outage, not "not linked"): said, with Try again */
+  unread(retry: () => void): TemplateResult {
+    return html`<p class="ia-row lm-unread" role="status">
+      ${icon('alert')}<span>${this.#t('unread')}</span>
+      <button type="button" class="ia-btn" @click=${retry}>
+        ${icon('regenerate')}<span>${this.#host.words.t('inst.state.retry')}</span>
+      </button>
+    </p>`;
   }
 
   /** under the table: each column kept on the platform, its counts and Send again for the refused grades */

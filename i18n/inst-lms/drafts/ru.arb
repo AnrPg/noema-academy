@@ -202,9 +202,19 @@
   "inst.lms.marks.failed": "{n, plural, one {# отклонена} few {# отклонены} many {# отклонено} other {# отклонено}}",
   "inst.lms.marks.tip.sent": "Оценки уже в журнале {lms}.",
   "inst.lms.marks.tip.waiting": "Noema скоро отправит их в {lms}.",
-  "inst.lms.marks.tip.failed": "{lms} их отклонила: отправь их снова ниже.",
+  "inst.lms.marks.tip.failed": "{lms} не принял оценку: нажми, чтобы увидеть причину и отправить снова.",
   "inst.lms.marks.none": "Оценок ещё не отправлено",
   "inst.lms.marks.resend": "Отправить снова",
   "inst.lms.marks.queued": "{n, plural, one {# оценка будет отправлена снова} few {# оценки будут отправлены снова} many {# оценок будут отправлены снова} other {# оценки будут отправлены снова}}",
-  "inst.lms.marks.noColumns": "Пока ни одна работа не отправляет оценки в {lms}. Преподаватель отмечает «Отправлять оценку», когда добавляет работу из {lms}."
+  "inst.lms.marks.noColumns": "Пока ни одна работа не отправляет оценки в {lms}. Преподаватель отмечает «Отправлять оценку», когда добавляет работу из {lms}.",
+  "inst.lms.marks.column": "{work} → {lms}",
+  "inst.lms.marks.score": "{grade} / {max}",
+  "inst.lms.marks.cell.sent": "Отправлено",
+  "inst.lms.marks.cell.waiting": "Ждёт",
+  "inst.lms.marks.cell.failed": "Отклонено",
+  "inst.lms.marks.answer": "Ответ {lms}: {status} — {said}",
+  "inst.lms.marks.answerNone": "Не удалось связаться с {lms}: {said}",
+  "inst.lms.marks.error.refused": "оценка отклонена",
+  "inst.lms.marks.error.none": "без объяснения",
+  "inst.lms.marks.unread": "Не удалось прочитать оценки, отправленные на платформу обучения."
 }

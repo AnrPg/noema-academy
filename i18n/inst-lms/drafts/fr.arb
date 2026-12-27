@@ -202,9 +202,19 @@
   "inst.lms.marks.failed": "{n, plural, one {# refusée} many {# refusées} other {# refusées}}",
   "inst.lms.marks.tip.sent": "Les notes sont dans le carnet de {lms}.",
   "inst.lms.marks.tip.waiting": "Noema les enverra bientôt à {lms}.",
-  "inst.lms.marks.tip.failed": "{lms} les a refusées : renvoie-les plus bas.",
+  "inst.lms.marks.tip.failed": "{lms} l’a refusée : touche pour voir pourquoi et la renvoyer.",
   "inst.lms.marks.none": "Aucune note envoyée",
   "inst.lms.marks.resend": "Renvoyer",
   "inst.lms.marks.queued": "{n, plural, one {# note sera renvoyée} many {# notes seront renvoyées} other {# notes seront renvoyées}}",
-  "inst.lms.marks.noColumns": "Aucun travail n’envoie encore de notes à {lms}. Un enseignant coche « Envoyer la note » en ajoutant du travail depuis {lms}."
+  "inst.lms.marks.noColumns": "Aucun travail n’envoie encore de notes à {lms}. Un enseignant coche « Envoyer la note » en ajoutant du travail depuis {lms}.",
+  "inst.lms.marks.column": "{work} → {lms}",
+  "inst.lms.marks.score": "{grade} / {max}",
+  "inst.lms.marks.cell.sent": "Envoyé",
+  "inst.lms.marks.cell.waiting": "En attente",
+  "inst.lms.marks.cell.failed": "Refusé",
+  "inst.lms.marks.answer": "{lms} a répondu {status} : {said}",
+  "inst.lms.marks.answerNone": "{lms} n’a pas pu être joint : {said}",
+  "inst.lms.marks.error.refused": "la note a été refusée",
+  "inst.lms.marks.error.none": "sans raison donnée",
+  "inst.lms.marks.unread": "Impossible de lire les notes envoyées à la plateforme d’apprentissage."
 }

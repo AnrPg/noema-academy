@@ -157,17 +157,42 @@ const SHOTS = process.env.SHOTS || '';
 
       ok(
         await go(page, `#/inst/grades/class/${demo.classId}`, '.lm-marks .lm-resend'),
-        'the gradebook: grades back to Moodle, Send again for the refused one',
+        'the gradebook: grades back to Moodle, Send again for the refused ones of a column',
       );
+      // each cell its own mark, in the column of the work the platform keeps (review 1 S2-05)
       ok(
-        !!(await page.$('[data-learner] [data-mark="sent"]')) &&
-          !!(await page.$('[data-learner] [data-mark="failed"]')) &&
-          !!(await page.$('[data-learner] [data-mark="waiting"]')),
-        'marks beside the learners: sent, waiting, refused',
+        !!(await page.$('[data-learner] td[data-lti] [data-mark="sent"]')) &&
+          !!(await page.$('[data-learner] td[data-lti] [data-mark="failed"]')) &&
+          !!(await page.$('[data-learner] td[data-lti] [data-mark="waiting"]')),
+        'marks in the cells of the work’s column: sent, waiting, refused',
       );
+      ok(/Fractions → Moodle/.test(await text(page, 'thead')), 'the column named: the work → Moodle');
+      ok(!(await page.$('td:not([data-lti]) [data-mark]')), 'no mark beside the final grade');
       await fits(page, 'the gradebook with its marks', 'lms-gradebook-marks');
-      await page.click('.lm-marks .lm-resend');
-      ok(await until(page, () => !document.querySelector('.lm-marks .lm-resend')), 'Send again: the refused grade waits again');
+      const failedRow = await page.$eval(
+        '[data-learner] td[data-lti] [data-mark="failed"]',
+        e => e.closest('[data-learner]').dataset.learner,
+      );
+      await page.click(`[data-learner="${failedRow}"] .lm-failed summary`);
+      ok(
+        await until(
+          page,
+          s => /Moodle answered 422/.test(document.querySelector(s)?.textContent || ''),
+          `[data-learner="${failedRow}"] .lm-answer`,
+        ),
+        'a refused one opens to the platform’s answer',
+      );
+      await fits(page, 'a refused grade opened', 'lms-gradebook-refused');
+      await page.click(`[data-learner="${failedRow}"] .lm-resend-one`);
+      ok(
+        await until(page, s => !!document.querySelector(s), `[data-learner="${failedRow}"] td[data-lti] [data-mark="waiting"]`),
+        'Send again for that learner: their grade waits again',
+      );
+      const st = await fake.client(P.teacher).integLtiClassStatus({ tenantId: T, classId: demo.classId });
+      ok(
+        st.scores.filter(x => x.status === 'failed').every(x => x.learnerId !== failedRow),
+        'the server: that learner’s grade queued',
+      );
       await ctx.close();
     }
 

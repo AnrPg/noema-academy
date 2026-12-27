@@ -2,7 +2,8 @@
  * #/inst/grades/class/:classId — a class's gradebook for its teachers and the managers (docs/adr/045): grade.get_gradebook
  * as a table (per-learner cards on a narrow screen), each category's mean and the final grade in the class's scale as the
  * server works them out; the way to record a grade, set up categories and the scale, lock a period, see outcomes. A class
- * linked to a learning platform shows the marks of the grades sent back to it (docs/adr/103, LtiMarks).
+ * linked to a learning platform has a column per piece of work it sends grades to, each cell with its mark (docs/adr/103,
+ * LtiMarks), after the final grade.
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
@@ -70,6 +71,7 @@ export class GradesBook extends GradesScreen {
                         <th scope="col">${this.g('book.learner')}</th>
                         ${cats.map(k => html`<th scope="col">${k.name}</th>`)}
                         <th scope="col">${this.g('book.final')}</th>
+                        ${lti ? this.#marks.columns(lti).map(li => this.#marks.head(lti, li)) : nothing}
                       </tr>
                     </thead>
                     <tbody>
@@ -87,8 +89,17 @@ export class GradesBook extends GradesScreen {
                             })}
                             <td data-label=${this.g('book.final')}>
                               <b>${l.finalLabel ?? '—'}</b>
-                              ${this.passPill(l.passes)} ${this.#marks.learner(lti, l.learnerId)}
+                              ${this.passPill(l.passes)}
                             </td>
+                            ${
+                              lti
+                                ? this.#marks.columns(lti).map(li =>
+                                    this.#marks.cell(c, lti, li, l.learnerId, classId, () => {
+                                      void this.#lti.reload();
+                                    }),
+                                  )
+                                : nothing
+                            }
                           </tr>`,
                       )}
                     </tbody>
@@ -96,9 +107,15 @@ export class GradesBook extends GradesScreen {
                 </div>`
               : html`<p class="ia-muted">${this.g('book.noLearners')}</p>`
           }
-          ${this.#marks.section(c, lti, classId, () => {
-            void this.#lti.reload();
-          })}`;
+          ${
+            this.#lti.state.kind === 'error'
+              ? this.#marks.unread(() => {
+                  void this.#lti.reload();
+                })
+              : this.#marks.section(c, lti, classId, () => {
+                  void this.#lti.reload();
+                })
+          }`;
       })}
     </section>`;
   }

@@ -202,9 +202,19 @@
   "inst.lms.marks.failed": "{n, plural, one {# απορρίφθηκε} other {# απορρίφθηκαν}}",
   "inst.lms.marks.tip.sent": "Οι βαθμοί είναι στο βαθμολόγιο του {lms}.",
   "inst.lms.marks.tip.waiting": "Το Noema θα τους στείλει σύντομα στο {lms}.",
-  "inst.lms.marks.tip.failed": "Το {lms} τους απέρριψε: στείλ’ τους ξανά παρακάτω.",
+  "inst.lms.marks.tip.failed": "Το {lms} το απέρριψε: πάτησε για να δεις γιατί και να το ξαναστείλεις.",
   "inst.lms.marks.none": "Δεν στάλθηκε ακόμη βαθμός",
   "inst.lms.marks.resend": "Στείλε ξανά",
   "inst.lms.marks.queued": "{n, plural, one {# βαθμός θα σταλεί ξανά} other {# βαθμοί θα σταλούν ξανά}}",
-  "inst.lms.marks.noColumns": "Καμία εργασία δεν στέλνει ακόμη βαθμούς στο {lms}. Ο εκπαιδευτικός επιλέγει «Στείλε τον βαθμό» όταν προσθέτει εργασία από το {lms}."
+  "inst.lms.marks.noColumns": "Καμία εργασία δεν στέλνει ακόμη βαθμούς στο {lms}. Ο εκπαιδευτικός επιλέγει «Στείλε τον βαθμό» όταν προσθέτει εργασία από το {lms}.",
+  "inst.lms.marks.column": "{work} → {lms}",
+  "inst.lms.marks.score": "{grade} / {max}",
+  "inst.lms.marks.cell.sent": "Στάλθηκε",
+  "inst.lms.marks.cell.waiting": "Σε αναμονή",
+  "inst.lms.marks.cell.failed": "Απορρίφθηκε",
+  "inst.lms.marks.answer": "Το {lms} απάντησε {status}: {said}",
+  "inst.lms.marks.answerNone": "Δεν υπήρξε σύνδεση με το {lms}: {said}",
+  "inst.lms.marks.error.refused": "απέρριψε τον βαθμό",
+  "inst.lms.marks.error.none": "χωρίς αιτιολογία",
+  "inst.lms.marks.unread": "Δεν διαβάστηκαν οι βαθμοί που στάλθηκαν στην πλατφόρμα μάθησης."
 }

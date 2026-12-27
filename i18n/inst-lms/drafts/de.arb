@@ -202,9 +202,19 @@
   "inst.lms.marks.failed": "{n, plural, one {# abgelehnt} other {# abgelehnt}}",
   "inst.lms.marks.tip.sent": "Die Noten sind im Notenbuch von {lms}.",
   "inst.lms.marks.tip.waiting": "Noema sendet sie bald an {lms}.",
-  "inst.lms.marks.tip.failed": "{lms} hat sie abgelehnt: Sende sie unten erneut.",
+  "inst.lms.marks.tip.failed": "{lms} hat sie abgelehnt: Tippe, um den Grund zu sehen und sie erneut zu senden.",
   "inst.lms.marks.none": "Noch keine Note gesendet",
   "inst.lms.marks.resend": "Erneut senden",
   "inst.lms.marks.queued": "{n, plural, one {# Note wird erneut gesendet} other {# Noten werden erneut gesendet}}",
-  "inst.lms.marks.noColumns": "Noch keine Aufgabe sendet Noten an {lms}. Eine Lehrkraft wählt „Note senden“, wenn sie Aufgaben aus {lms} hinzufügt."
+  "inst.lms.marks.noColumns": "Noch keine Aufgabe sendet Noten an {lms}. Eine Lehrkraft wählt „Note senden“, wenn sie Aufgaben aus {lms} hinzufügt.",
+  "inst.lms.marks.column": "{work} → {lms}",
+  "inst.lms.marks.score": "{grade} / {max}",
+  "inst.lms.marks.cell.sent": "Gesendet",
+  "inst.lms.marks.cell.waiting": "Wartet",
+  "inst.lms.marks.cell.failed": "Abgelehnt",
+  "inst.lms.marks.answer": "{lms} antwortete {status}: {said}",
+  "inst.lms.marks.answerNone": "{lms} war nicht erreichbar: {said}",
+  "inst.lms.marks.error.refused": "die Note wurde abgelehnt",
+  "inst.lms.marks.error.none": "ohne Begründung",
+  "inst.lms.marks.unread": "Die an die Lernplattform gesendeten Noten konnten nicht gelesen werden."
 }
