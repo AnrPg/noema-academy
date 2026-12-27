@@ -185,7 +185,7 @@ create or replace function inst.learner_load(p_tenant text, p_learners text[], p
                            and (a.learners is null or q.person = any (a.learners))
     left join inst.assignment_variants v on v.assignment_id = a.id and v.learner_id = q.person
     left join inst.assignment_extensions x on x.assignment_id = a.id and x.learner_id = q.person
-    cross join lateral (select coalesce(x.due_at, a.due_at + coalesce(v.extra_days, 0)::bigint * 86400000) as due) d
+    cross join lateral (select coalesce(x.due_at, inst.local_days(a.due_at, coalesce(v.extra_days, 0), inst.tenant_zone(p_tenant))) as due) d
    where cardinality(p_learners) <= 2000
      and not coalesce(v.excused, false) and d.due >= p_from and d.due < p_to
      and exists (select 1 from inst.enrolments e

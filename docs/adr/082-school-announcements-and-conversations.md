@@ -113,6 +113,16 @@
   sent, cancelled or failed (from its last change, with its recipients) go after the retention category `messages`
   (default 730 days, 180 to 3650); a scheduled announcement stays.
 
+### Review round 1 (S2-07)
+
+- **An agent writes to nobody without a person's approval.** `comm.send_message`, `comm.announce` and
+  `comm.schedule_announcement` carry `risk: { humanOversight: 'approve' }`: the server's existing oversight guard
+  (docs/adr/024) holds an agent's or a service's call in the oversight queue until a person approves that very call
+  (operation and input), and the next identical call then runs once. MCP stays closed for them; the guard also covers an
+  agent that reaches them over HTTP with its OAuth token. A person calling them is the human in the loop and is not
+  queued. This keeps the owner's rule that nothing an AI writes reaches a learner, a family or anyone else without a
+  person's approval; cancelling a scheduled announcement needs no approval (it sends nothing).
+
 ## Consequences
 
 - Office hours and the public profile (S1-OFF) build on these conversations; the screens of UI-4 show the rule on top.

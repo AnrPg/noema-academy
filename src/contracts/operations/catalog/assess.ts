@@ -184,8 +184,9 @@ const gap = obj(
     families: int({ minimum: 0 }),
     needed: int({ minimum: 0 }),
     short: int({ minimum: 0 }),
+    unfilled: int({ minimum: 0, description: 'places no variant can fill: the families it could use are needed by other cells' }),
   },
-  ['outcomeId', 'level', 'count', 'available', 'families', 'needed', 'short'],
+  ['outcomeId', 'level', 'count', 'available', 'families', 'needed', 'short', 'unfilled'],
 );
 const variantItem = obj(
   {
@@ -225,12 +226,13 @@ const report = obj(
     variants: arr(variantSummary),
     bankDifficulty: int(),
     spread: int({ minimum: 0 }),
+    pointsSpread: num({ minimum: 0, description: 'how far apart the variants’ total points are (0: all carry the same marks)' }),
     tolerance: int({ minimum: 0 }),
     cellsMatch: bool(),
     comparable: bool(),
     distinct: int({ minimum: 0 }),
   },
-  ['examId', 'generation', 'variants', 'spread', 'tolerance', 'cellsMatch', 'comparable', 'distinct'],
+  ['examId', 'generation', 'variants', 'spread', 'pointsSpread', 'tolerance', 'cellsMatch', 'comparable', 'distinct'],
 );
 const applied = obj(
   {
@@ -675,7 +677,7 @@ export const ASSESS_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'assess.generate_variants',
     context: 'C8',
     summary:
-      'Draw the exam’s variants from its blueprint and the bank: one per learner (or seat), each from the exam’s seed and the learner, so the same seed always gives the same variant; every variant fills every cell with items of different families, and the draw keeps each variant’s mean difficulty nearest the bank’s. Refused (not_comparable) when the variants would differ by more than the tolerance; bank_short names the cells the bank cannot fill. Each learner gets a sitting; the oral check’s learners are chosen by the seed. The exam’s staff; before the exam starts.',
+      'Draw the exam’s variants from its blueprint and the bank: one per learner (or seat), each from the exam’s seed and the learner, so the same seed always gives the same variant; every variant fills every cell with items of different families, and the draw keeps each variant’s mean difficulty nearest the bank’s. Refused (not_comparable) when the variants would differ by more than the tolerance; bank_short names the cells the bank cannot fill. Each learner gets a sitting; the oral check’s learners are chosen by the seed. The exam’s staff; before the exam starts. Each draw is a matching of cells to families, so the variants are drawn whenever the bank can fill the blueprint; every variant also carries the same total points, or the generation is refused (points_unequal).',
     audiences: [...STAFF],
     input: obj({ tenantId: TENANT_ID, examId: EXAM_ID, revision: int({ minimum: 1 }) }, ['tenantId', 'examId', 'revision']),
     output: obj({ report, sittings: int({ minimum: 0 }), oralChecks: int({ minimum: 0 }) }, ['report', 'sittings', 'oralChecks']),
@@ -694,7 +696,7 @@ export const ASSESS_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'assess.preview_variant',
     context: 'C8',
     summary:
-      'One variant as it is printed: its items in order with their stems (a parametric item’s values filled in), options in the variant’s order, the answer key, points, outcome, level and difficulty. The exam’s staff only.',
+      'One variant as it is printed: its items in order with their stems (a parametric item’s values filled in), options in the variant’s order, the answer key, points, outcome, level and difficulty. The exam’s staff only. While a blind marking of the exam is open, its markers read no link between a learner and a variant: no paper by learner (blind_marking), no learners of a variant.',
     audiences: ['admin', 'teacher', 'agent'],
     input: obj({ tenantId: TENANT_ID, examId: EXAM_ID, variantId: VARIANT_ID, learnerId: PERSON }, ['tenantId', 'examId']),
     output: obj({ examId: EXAM_ID, variant: variantSummary, items: arr(variantItem) }, ['examId', 'variant', 'items']),

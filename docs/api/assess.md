@@ -1323,6 +1323,11 @@ Output:
           "short": {
             "type": "integer",
             "minimum": 0
+          },
+          "unfilled": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "places no variant can fill: the families it could use are needed by other cells"
           }
         },
         "required": [
@@ -1332,7 +1337,8 @@ Output:
           "available",
           "families",
           "needed",
-          "short"
+          "short",
+          "unfilled"
         ],
         "additionalProperties": false
       }
@@ -3411,7 +3417,7 @@ Example (teacher): Lock the marks
 
 ## `assess.generate_variants`
 
-Draw the exam’s variants from its blueprint and the bank: one per learner (or seat), each from the exam’s seed and the learner, so the same seed always gives the same variant; every variant fills every cell with items of different families, and the draw keeps each variant’s mean difficulty nearest the bank’s. Refused (not_comparable) when the variants would differ by more than the tolerance; bank_short names the cells the bank cannot fill. Each learner gets a sitting; the oral check’s learners are chosen by the seed. The exam’s staff; before the exam starts.
+Draw the exam’s variants from its blueprint and the bank: one per learner (or seat), each from the exam’s seed and the learner, so the same seed always gives the same variant; every variant fills every cell with items of different families, and the draw keeps each variant’s mean difficulty nearest the bank’s. Refused (not_comparable) when the variants would differ by more than the tolerance; bank_short names the cells the bank cannot fill. Each learner gets a sitting; the oral check’s learners are chosen by the seed. The exam’s staff; before the exam starts. Each draw is a matching of cells to families, so the variants are drawn whenever the bank can fill the blueprint; every variant also carries the same total points, or the generation is refused (points_unequal).
 
 | | |
 |---|---|
@@ -3528,6 +3534,11 @@ Output:
           "type": "integer",
           "minimum": 0
         },
+        "pointsSpread": {
+          "type": "number",
+          "minimum": 0,
+          "description": "how far apart the variants’ total points are (0: all carry the same marks)"
+        },
         "tolerance": {
           "type": "integer",
           "minimum": 0
@@ -3548,6 +3559,7 @@ Output:
         "generation",
         "variants",
         "spread",
+        "pointsSpread",
         "tolerance",
         "cellsMatch",
         "comparable",
@@ -6809,6 +6821,11 @@ Output:
       "type": "integer",
       "minimum": 0
     },
+    "pointsSpread": {
+      "type": "number",
+      "minimum": 0,
+      "description": "how far apart the variants’ total points are (0: all carry the same marks)"
+    },
     "tolerance": {
       "type": "integer",
       "minimum": 0
@@ -6829,6 +6846,7 @@ Output:
     "generation",
     "variants",
     "spread",
+    "pointsSpread",
     "tolerance",
     "cellsMatch",
     "comparable",
@@ -8070,7 +8088,7 @@ Example (teacher): Fluent, with a note
 
 ## `assess.preview_variant`
 
-One variant as it is printed: its items in order with their stems (a parametric item’s values filled in), options in the variant’s order, the answer key, points, outcome, level and difficulty. The exam’s staff only.
+One variant as it is printed: its items in order with their stems (a parametric item’s values filled in), options in the variant’s order, the answer key, points, outcome, level and difficulty. The exam’s staff only. While a blind marking of the exam is open, its markers read no link between a learner and a variant: no paper by learner (blind_marking), no learners of a variant.
 
 | | |
 |---|---|

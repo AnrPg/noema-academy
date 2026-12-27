@@ -45,7 +45,7 @@ create or replace function inst.pending_work(p_tenant text, p_classes text[], p_
   select a.tenant_id, a.class_id, a.id, a.title, r.lid,
          case when s.version > 1 then case when s.due_at is null then null else greatest(s.due_at, x.due_at) end
               when x.due_at is not null then x.due_at
-              else a.due_at + coalesce(v.extra_days, 0)::bigint * 86400000 end,
+              else inst.local_days(a.due_at, coalesce(v.extra_days, 0), inst.tenant_zone(a.tenant_id)) end,
          a.late_policy, s.id, s.group_id, coalesce(s.status, 'none'), coalesce(s.version, 0)::smallint, s.submitted_at,
          coalesce(s.late, false), g.version::smallint, coalesce(v.excused, false)
     from roster r

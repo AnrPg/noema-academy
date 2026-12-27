@@ -214,6 +214,8 @@
   "inst.grades.problem.irt_no_convergence": "Die Schätzung hat sich nicht stabilisiert: Versuch das andere Modell oder mehr Daten.",
   "inst.grades.problem.irt_dichotomous": "Das 2PL-Modell nimmt nur Richtig-falsch-Aufgaben: Für Teilpunkte nimm Rasch.",
   "inst.grades.problem.run_reverted": "Diese Anpassung wurde schon rückgängig gemacht.",
+  "inst.grades.problem.irt_exam_scope": "Diese Noten sind nicht die Ergebnisse dieser Prüfung: IRT passt nur die Noten an, die aus den Ergebnissen der Prüfung selbst stammen.",
+  "inst.grades.problem.reason_missing": "Gib an, warum diese Anpassung rückgängig gemacht wird.",
   "inst.grades.problem.piece_ref": "Eine Arbeit verweist auf eine dir gestellte Aufgabe, ein Prüfungsstück auf eine Prüfung, die du abgelegt hast.",
   "inst.grades.problem.piece_hidden": "Kommentare gibt es nur zu Stücken, die der Schule gezeigt werden.",
   "inst.grades.problem.url": "Links beginnen mit https:// und enthalten kein Passwort.",

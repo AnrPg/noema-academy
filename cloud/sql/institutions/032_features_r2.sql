@@ -20,7 +20,7 @@ create or replace function inst.pending_work(p_tenant text, p_classes text[], p_
        and (p_since is null or x.due_at >= p_since
             or exists (select 1 from inst.assignment_extensions e where e.assignment_id = x.id and e.due_at >= p_since)
             or exists (select 1 from inst.assignment_variants v
-                        where v.assignment_id = x.id and x.due_at + v.extra_days::bigint * 86400000 >= p_since)
+                        where v.assignment_id = x.id and inst.local_days(x.due_at, v.extra_days, inst.tenant_zone(x.tenant_id)) >= p_since)
             or exists (select 1 from inst.submissions s
                         where s.assignment_id = x.id
                           and ((s.status = 'submitted'
@@ -39,7 +39,7 @@ create or replace function inst.pending_work(p_tenant text, p_classes text[], p_
     select a.tenant_id, a.class_id, a.id as assignment_id, a.title, r.lid as learner_id,
            case when s.version > 1 then case when s.due_at is null then null else greatest(s.due_at, x.due_at) end
                 when x.due_at is not null then x.due_at
-                else a.due_at + coalesce(v.extra_days, 0)::bigint * 86400000 end as due_at,
+                else inst.local_days(a.due_at, coalesce(v.extra_days, 0), inst.tenant_zone(a.tenant_id)) end as due_at,
            a.late_policy, s.id as submission_id, s.group_id, coalesce(s.status, 'none') as status,
            coalesce(s.version, 0)::smallint as version, s.submitted_at, coalesce(s.late, false) as late,
            g.version::smallint as graded_version, coalesce(v.excused, false) as excused, a.due_at as a_due

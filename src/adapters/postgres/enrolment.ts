@@ -409,6 +409,9 @@ export function pgEnrolmentStore(tx: SqlClient): EnrolmentStore {
       return rows.map(intakeOf);
     },
     async intakeTaken(tenantId, intakeId, now) {
+      // the intake's lock, held to the end of the transaction (S2-06): whoever counts the places to offer one counts
+      // after the last offer made of them has committed, so two offers never share an intake's last place
+      await tx.query("select pg_advisory_xact_lock(hashtextextended('inst.intake:' || $1 || ':' || $2, 0))", [tenantId, intakeId]);
       const rows = await tx.query<{ n: number | string }>('select inst.intake_taken($1, $2, $3) as n', [tenantId, intakeId, now]);
       return Number(rows[0]?.n ?? 0);
     },

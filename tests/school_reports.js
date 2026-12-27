@@ -234,7 +234,16 @@ const ok = (cond, what) => {
     shownRows.length + small.length <= rows.length && rows.filter(r => r.suppressed.length).length >= 2,
     'and one more cell beside the lone small one, so that it cannot be worked out by difference',
   );
+  // review S2-05: 7A is t's class alone, so its attendance is not shown (teachers are never compared); review S2-04: the
+  // school, its root and year 7 (three levels above the classes) stay shown, each with both classes hidden beneath it
+  ok(a7?.hidden === 'one_teacher' && learnerCols.every(k => a7.cells[k] === null), '7A is one teacher’s: its attendance is not shown (one_teacher)');
+  ok(rows.find(r => r.id === c7b)?.hidden === 'few_learners' && rows.filter(r => r.level !== 'class').every(r => !r.hidden), 'year 7 and the levels above stand on two teachers and nine learners: shown');
   const res = data(await call('report.get_institution_report', { ...scope, kind: 'results', unitId: year7.id }, 'o'));
+  const resRow = id => res?.report.rows.find(r => r.id === id);
+  ok(
+    resRow(c7a)?.hidden === 'one_teacher' && resRow(year7.id)?.hidden === 'differencing' && resRow(year7.id).cells.mean === null,
+    'results: 7A is t’s alone, and year 7, whose only grades are 7A’s, would give them away by difference: both hidden',
+  );
   const resTop = res?.report.rows[0];
   ok(res?.report.unitId === year7.id && resTop?.level === 'unit', 'results of year 7: the unit at the top');
   ok(

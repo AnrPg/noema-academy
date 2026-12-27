@@ -47,6 +47,9 @@ const ok = (cond, what) => {
   const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
   const { handleCalendarOperations, calendarFeedEndpoint } = await src('features/integrations/application/calendar.ts');
   const { icsProblems } = await src('features/integrations/domain/calendar/ics.ts');
+  // review S2-16: an independent strict RFC 5545 checker, written from the RFC and not from the writer
+  const { rfc5545Problems } = require('./lib_rfc5545.js');
+  const bothProblems = body => [...icsProblems(body), ...rfc5545Problems(body).map(p => `independent: ${p}`)];
   const { CALENDAR_RULES, CALENDAR_KINDS, FEED_STATES, CALENDAR_TOKEN_PATTERN } = await src('contracts/calendar.ts');
   const { PERIOD_KINDS } = await src('contracts/school.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
@@ -233,8 +236,18 @@ const ok = (cond, what) => {
   const lr = await fetchFeed(lFeed.url);
   ok(lr.status === 200 && lr.headers.get('content-type') === 'text/calendar; charset=utf-8', `200 text/calendar: ${lr.status}`);
   ok(lr.headers.get('cache-control') === 'private, no-cache' && lr.headers.get('referrer-policy') === 'no-referrer' && /noindex/.test(lr.headers.get('x-robots-tag') ?? ''), 'never kept by a shared cache, sent to a referrer or indexed');
-  const problems = icsProblems(lr.body);
-  ok(problems.length === 0, 'RFC 5545: the feed passes the validator: ' + problems.slice(0, 5).join('; '));
+  const problems = bothProblems(lr.body);
+  ok(problems.length === 0, 'RFC 5545: the feed passes the validator and the independent checker: ' + problems.slice(0, 5).join('; '));
+  const bad = [
+    [lr.body.replace('\r\nEND:VCALENDAR', '\nEND:VCALENDAR'), 'not CRLF'],
+    [lr.body.replace(/DTSTAMP:[^\r]*\r\n/, ''), 'DTSTAMP missing'],
+    [lr.body.replace('SUMMARY:', 'SUMMARY:a,b '), 'an unescaped ","'],
+    [lr.body.replace('VERSION:2.0', 'VERSION:3.0'), 'VERSION 3.0'],
+    [lr.body.replace(/DTSTART:(\d{8})T/, 'DTSTART:$1X'), 'not a DATE-TIME'],
+    [lr.body.replace('SUMMARY:', 'SUMMARY:' + 'é'.repeat(60)), 'more than 75'],
+    [lr.body.replace('END:VEVENT', 'END:VTODO'), 'does not close'],
+  ];
+  ok(bad.every(([b, what]) => rfc5545Problems(b).some(p => p.includes(what))), 'the independent checker catches what breaks the RFC: ' + bad.filter(([b, what]) => !rfc5545Problems(b).some(p => p.includes(what))).map(x => x[1]).join(', '));
   ok(lr.body.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n') && lr.body.endsWith('END:VCALENDAR\r\n') && !/[^\r]\n/.test(lr.body), 'CRLF lines, VCALENDAR around it');
   ok(lr.body.split('\r\n').every(l => Buffer.byteLength(l, 'utf8') <= 75), 'no line longer than 75 octets (folded)');
   ok(lr.body.includes('X-WR-CALNAME:Lyceum\\; Athens · Noema Academy'), 'the calendar is named after the school (escaped)');
@@ -286,7 +299,7 @@ const ok = (cond, what) => {
   const feedOfPerson = async p => {
     const f = data(await run('integ.connect_calendar', { tenantId }, p, p === 'l' || p === 'm' || p === 'k' ? 'learner' : 'teacher'));
     const r = await fetchFeed(f.url);
-    return { url: f.url, body: r.body, events: eventsOf(r.body), problems: icsProblems(r.body) };
+    return { url: f.url, body: r.body, events: eventsOf(r.body), problems: bothProblems(r.body) };
   };
   const m = await feedOfPerson('m');
   ok(m.problems.length === 0 && summaries(m.events).includes('Greek A') && summaries(m.events).some(s => s.startsWith('Due: Greek letters')), "m: Greek A's lessons and work");
@@ -339,7 +352,7 @@ const ok = (cond, what) => {
   /* 7 · the person's language */
   await run('comm.set_preferences', { locale: 'el' }, 'l');
   const el = await fetchFeed(lUrl);
-  ok(icsProblems(el.body).length === 0 && summaries(eventsOf(el.body)).some(x => x.startsWith('Προθεσμία: Essay')) && el.body.includes('X-WR-CALNAME:Lyceum\\; Athens · Noema Academy'), 'in Greek, the learner’s language (the school’s names stay its own)');
+  ok(bothProblems(el.body).length === 0 && summaries(eventsOf(el.body)).some(x => x.startsWith('Προθεσμία: Essay')) && el.body.includes('X-WR-CALNAME:Lyceum\\; Athens · Noema Academy'), 'in Greek, the learner’s language (the school’s names stay its own)');
   await run('comm.set_preferences', { locale: 'en' }, 'l');
   const enKeys = Object.keys(words.en);
   for (const loc of ['en', 'el', 'ru', 'de', 'fr']) {

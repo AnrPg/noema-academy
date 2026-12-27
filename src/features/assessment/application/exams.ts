@@ -205,11 +205,12 @@ const bankItemView = (b: BankItem): Record<string, unknown> => ({
   updatedAt: iso(b.item.updatedAt),
 });
 
-const sittingView = (s: Sitting, numbers: ReadonlyMap<string, number>): Record<string, unknown> => ({
+/** A sitting as shown; with `numbers` null its variant is left out (a blind marker's view, S2-08). */
+const sittingView = (s: Sitting, numbers: ReadonlyMap<string, number> | null): Record<string, unknown> => ({
   learnerId: s.learnerId,
   ...(s.classId !== null ? { classId: s.classId } : {}),
-  ...(s.variantId !== null ? { variantId: s.variantId } : {}),
-  ...(s.variantId !== null && numbers.has(s.variantId) ? { variantNumber: numbers.get(s.variantId) } : {}),
+  ...(s.variantId !== null && numbers !== null ? { variantId: s.variantId } : {}),
+  ...(s.variantId !== null && numbers?.has(s.variantId) ? { variantNumber: numbers.get(s.variantId) } : {}),
   minutes: s.minutes,
   ...(s.roomId !== null ? { roomId: s.roomId } : {}),
   accommodated: s.accommodated,
@@ -756,7 +757,8 @@ export function handleExamOperations(bus: OperationBus, d: ExamDeps): void {
       const sittings = await tx.exams.sittings(e.tenantId, e.id);
       if (!staff) return ok({ data: { exam: examView(e), staff, sittings: sittings.map(s => sittingView(s, new Map())) } });
       const [plan, variants] = await Promise.all([planOf(tx, e), tx.exams.variants(e.tenantId, e.id)]);
-      const numbers = new Map(variants.map(v => [v.id, v.number]));
+      // a marker of a blind marking still open does not learn whose paper is which variant (S2-08)
+      const numbers = (await blindMarker(tx, e, ctx.principal.id)) ? null : new Map(variants.map(v => [v.id, v.number]));
       return ok({
         data: {
           exam: examView(e),
@@ -1236,6 +1238,17 @@ export function handleExamOperations(bus: OperationBus, d: ExamDeps): void {
       }),
   );
 
+  /**
+   * Whether the caller marks the exam blind and the identities are not revealed yet (review S2-08). Per-learner variants
+   * make each paper close to unique, so a marker who could read whose variant is which could match the codes of the
+   * marking queue to learners: while the marking is open and blind, the exam's markers read no link between a learner
+   * and a variant — no preview by learner, no learners of a variant, no variant of a sitting.
+   */
+  const blindMarker = async (tx: TenancyTx, e: Exam, person: string): Promise<boolean> => {
+    const m = await tx.marking.setup(e.tenantId, e.id);
+    return !!m && m.blind && m.revealedAt === null && m.status === 'marking' && m.markers.includes(person);
+  };
+
   /** The comparability report of an exam's variants (with the bank's difficulty when the bank is given). */
   const reportOf = (
     e: Exam,
@@ -1253,6 +1266,7 @@ export function handleExamOperations(bus: OperationBus, d: ExamDeps): void {
       variants: variants.map(v => variantSummary(v, plan.blueprint, learners.get(v.id) ?? [])),
       ...(bank && plan.blueprint ? { bankDifficulty: bankDifficulty(plan.blueprint, bank) } : {}),
       spread: c.spread,
+      pointsSpread: c.pointsSpread,
       tolerance: c.tolerance,
       cellsMatch: c.cellsMatch,
       comparable: c.comparable,
@@ -1285,10 +1299,11 @@ export function handleExamOperations(bus: OperationBus, d: ExamDeps): void {
         });
       const bank = await tx.exams.bank(e.tenantId, { units: await bankUnits(tx, e.tenantId, b.unitId ?? e.unitId) });
       const gaps = checkBlueprint(b, bank, count);
-      const short = gaps.cells.filter(c => c.families < c.count);
+      // the cells a matching of cells to families cannot fill (S2-01): the same search as each variant's draw
+      const short = gaps.cells.filter(c => c.unfilled > 0).map(c => ({ outcomeId: c.outcomeId, level: c.level, short: c.unfilled }));
       if (short.length)
         return refuse(tx, ctx, e.tenantId, op, e.id, 'bank_short', 'The bank cannot fill every cell of the blueprint.', {
-          cells: short.map(c => ({ outcomeId: c.outcomeId, level: c.level, short: c.count - c.families })),
+          cells: short,
         });
       const now = d.now();
       const generation = plan.generation + 1;
@@ -1301,7 +1316,9 @@ export function handleExamOperations(bus: OperationBus, d: ExamDeps): void {
         const seed = variantSeed(plan.seed, w);
         const items = drawVariant(seed, b, bank, plan.delivery);
         if (!items)
-          return refuse(tx, ctx, e.tenantId, op, e.id, 'bank_short', 'The bank cannot fill every cell of the blueprint.', { cells: [] });
+          return refuse(tx, ctx, e.tenantId, op, e.id, 'bank_short', 'The bank cannot fill every cell of the blueprint.', {
+            cells: short,
+          });
         const t = totalsOf(items);
         variants.push({
           id: safeId('xv_', d.newId()),
@@ -1320,6 +1337,11 @@ export function handleExamOperations(bus: OperationBus, d: ExamDeps): void {
         });
       }
       const c = comparability(variants, b, plan.delivery.tolerance);
+      // raw scores compare only when every variant carries the same total marks (S2-09)
+      if (c.pointsSpread > 0)
+        return refuse(tx, ctx, e.tenantId, op, e.id, 'points_unequal', 'The variants would carry different total points.', {
+          points: c.pointsSpread,
+        });
       if (!c.comparable)
         return refuse(
           tx,
@@ -1421,12 +1443,23 @@ export function handleExamOperations(bus: OperationBus, d: ExamDeps): void {
       const e = found.value.exam;
       if ((input.variantId === undefined) === (input.learnerId === undefined))
         return refuse(tx, ctx, e.tenantId, op, e.id, 'one_view', 'Name a variant or a learner.');
+      const blind = await blindMarker(tx, e, ctx.principal.id);
+      if (blind && input.learnerId !== undefined)
+        return refuse(
+          tx,
+          ctx,
+          e.tenantId,
+          op,
+          e.id,
+          'blind_marking',
+          'You mark this exam blind: a learner’s paper is shown once the names are revealed.',
+        );
       const variantId = input.variantId ?? (await tx.exams.sitting(e.tenantId, e.id, input.learnerId as string))?.variantId ?? null;
       const v = variantId !== null ? await tx.exams.variant(e.tenantId, variantId) : null;
       if (v?.examId !== e.id)
         return refuse(tx, ctx, e.tenantId, op, variantId, 'variant_unknown', 'There is no such variant of this exam.');
       const plan = await planOf(tx, e);
-      const learners = (await tx.exams.sittings(e.tenantId, e.id)).filter(s => s.variantId === v.id).map(s => s.learnerId);
+      const learners = blind ? [] : (await tx.exams.sittings(e.tenantId, e.id)).filter(s => s.variantId === v.id).map(s => s.learnerId);
       return ok({ data: { examId: e.id, variant: variantSummary(v, plan.blueprint, learners), items: await printed(tx, v) } });
     }),
   );
@@ -1491,7 +1524,8 @@ export function handleExamOperations(bus: OperationBus, d: ExamDeps): void {
       const bank = plan.blueprint
         ? await tx.exams.bank(e.tenantId, { units: await bankUnits(tx, e.tenantId, plan.blueprint.unitId ?? e.unitId) })
         : null;
-      return ok({ data: reportOf(e, plan, variants, sittings, bank) });
+      const blind = await blindMarker(tx, e, ctx.principal.id);
+      return ok({ data: reportOf(e, plan, variants, blind ? [] : sittings, bank) });
     }),
   );
 

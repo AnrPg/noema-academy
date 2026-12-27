@@ -5,7 +5,7 @@
  * work's ids. Its tables are the memory tenancy's (src/adapters/memory/tenancy.ts).
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import { DAY_MS, type Assignment, type AssignmentVariant, type Extension } from '../../contracts/assignments.ts';
+import { laterOnCalendar, type Assignment, type AssignmentVariant, type Extension } from '../../contracts/assignments.ts';
 import type { Enrolment } from '../../contracts/enrolment.ts';
 import type { Grade } from '../../contracts/feedback.ts';
 import type { PeerReview } from '../../contracts/peer.ts';
@@ -13,8 +13,9 @@ import type { WardClass, WorkFact } from '../../contracts/pending.ts';
 import type { ClassSpace } from '../../contracts/classroom.ts';
 import type { Submission } from '../../contracts/submissions.ts';
 import type { PendingScope, PendingWorkStore } from '../../ports/pending.ts';
+import { tenantZone, type OrgTables } from './org.ts';
 
-export interface PendingTables {
+export interface PendingTables extends Pick<OrgTables, 'tenants' | 'orgSettings'> {
   assignments: Map<string, Assignment>;
   variants: AssignmentVariant[];
   extensions: Extension[];
@@ -94,7 +95,9 @@ function workOf(t: PendingTables, sees: Sees, scope: PendingScope): WorkFact[] {
     since === null ||
     a.dueAt >= since ||
     t.extensions.some(x => x.assignmentId === a.id && x.dueAt >= since && sees.extension(x)) ||
-    t.variants.some(v => v.assignmentId === a.id && a.dueAt + v.extraDays * DAY_MS >= since && sees.variant(v)) ||
+    t.variants.some(
+      v => v.assignmentId === a.id && laterOnCalendar(a.dueAt, v.extraDays, tenantZone(t, a.tenantId)) >= since && sees.variant(v),
+    ) ||
     submissions.some(
       s =>
         s.assignmentId === a.id &&
@@ -137,7 +140,7 @@ function workOf(t: PendingTables, sees: Sees, scope: PendingScope): WorkFact[] {
               : Math.max(s.dueAt, x?.dueAt ?? s.dueAt)
             : x
               ? x.dueAt
-              : a.dueAt + (v?.extraDays ?? 0) * DAY_MS,
+              : laterOnCalendar(a.dueAt, v?.extraDays ?? 0, tenantZone(t, a.tenantId)),
         latePolicy: a.latePolicy,
         submissionId: s?.id ?? null,
         groupId: s?.groupId ?? null,

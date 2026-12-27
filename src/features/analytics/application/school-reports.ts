@@ -39,6 +39,7 @@ import { stateOf } from '../../assessment/domain/marks.ts';
 import { featureOn, switchedOff } from '../../org/application/features.ts';
 import {
   learnerReport,
+  RESULT_KINDS,
   programmeReport,
   weeklyMinutes,
   workloadReport,
@@ -213,7 +214,12 @@ export interface ReportSource {
 
 const learnerSource = (kind: LearnerReportKind): ReportSource => ({
   action: 'learner.view',
-  compute: async (tx, tenantId, r) => learnerReport(kind, r.scope, r.span, await classFacts(tx, tenantId, kind, r)),
+  compute: async (tx, tenantId, r) => {
+    // each class's teachers: a row of one teacher's classes shows no learners' results (S2-05)
+    const teachers = new Map<string, ReadonlySet<string>>();
+    if (RESULT_KINDS.includes(kind)) for (const c of r.scope.classes) teachers.set(c.id, new Set(await teachersOf(tx, tenantId, c.id)));
+    return learnerReport(kind, r.scope, r.span, await classFacts(tx, tenantId, kind, r), teachers);
+  },
 });
 
 export const REPORT_SOURCES: Readonly<Record<ReportKind, ReportSource>> = {

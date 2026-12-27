@@ -72,6 +72,14 @@
   "@inst.exam.problem.not_comparable": {
     "description": "Refusal: the variants would differ in difficulty by more than the tolerance (params.spread, tolerance)"
   },
+  "inst.exam.problem.points_unequal": "The variants would carry different total marks: use items worth the same points in each cell.",
+  "@inst.exam.problem.points_unequal": {
+    "description": "Refusal (review S2-09): the variants that fill the blueprint would carry different total points (params.points: how far apart)"
+  },
+  "inst.exam.problem.blind_marking": "You mark this exam blind: a learner’s paper is shown once the names are revealed.",
+  "@inst.exam.problem.blind_marking": {
+    "description": "Refusal (review S2-08): a marker of a blind marking still open asked for a learner’s paper"
+  },
   "inst.exam.problem.delivery_invalid": "These delivery settings don’t fit together: check the field marked.",
   "@inst.exam.problem.delivery_invalid": {
     "description": "Refusal: the delivery settings do not fit together (params.path); results are always released by a person"

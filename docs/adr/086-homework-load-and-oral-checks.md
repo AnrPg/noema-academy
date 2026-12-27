@@ -113,6 +113,22 @@
 - Words: i18n/inst-assign (`inst.assign.load.*`, `inst.assign.oral.*`) in the five languages, the tenant's own word for a
   class and a unit as `{classWord}` and `{unitWord}`.
 
+### Review round 1 (S2-21)
+
+- **The load's week is the tenant's.** A week starts on the first day of the tenant's week (`weekStart` of its settings,
+  ADR 049: Monday or Sunday), as office hours do, not always on Monday: `weekOf(day, weekStart)` and the tenant's calendar
+  (`LoadCalendar`: its time zone and its first day) in `loadByLearner`, `conflicts` and the views; `weeks[].week` is the
+  week's first day.
+- **Extra days are calendar days.** A variant's extra days move the due time to the same wall-clock time that many days
+  later in the tenant's time zone, not by whole 24-hour spans, so a daylight-saving change between never moves the work
+  by an hour or onto another day's load. One rule everywhere a learner's own due time is worked out:
+  `laterOnCalendar` (src/contracts/assignments.ts) in the domain (`effectiveDue`) and the memory adapters, and
+  `inst.local_days` with `inst.tenant_zone` (013_assignments.sql) in the database (`inst.learner_load`,
+  `inst.pending_work`, `inst.submission_latest_due`, the due bound of a learner's assignments). A wall time the clock
+  passes twice is its first passing; one it skips is read with the offset before the jump, as everywhere else.
+- `inst.tenant_zone` reads the tenant's saved time zone, else its country's default, from the same list as
+  `defaultOrgSettings` (src/contracts/org.ts); the gate tests/homework_load.js checks the two lists agree.
+
 ## Consequences
 
 - A school sees and limits the total load on a learner, whoever sets the work; a teacher is warned and decides, and the

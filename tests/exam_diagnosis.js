@@ -580,6 +580,8 @@ const ok = (cond, what) => {
   ok(code(up) === 'ok' && data(up).appeal.status === 'upheld', 'the teacher upholds it: a regrade (AppealResolved)');
   const st = data(await run('assess.get_diagnosis', { tenantId, examId: EX, view: 'learner', learnerId: 'l' }, 't'));
   ok(st.report?.stale === true, 'the teacher sees the diagnosis is stale');
+  // review S2-11: l and their guardian no longer read the round-1 report, whose numbers the regrade changed
+  ok(code(await run('assess.get_diagnosis', { tenantId, examId: EX }, 'l')) === 'state.not_found', 'l reads no report from before the regrade');
   ok(
     why(await run('assess.approve_diagnosis', { tenantId, examId: EX, learners: [{ learnerId: 'a' }] }, 't')) === 'finalisation_moved',
     'an old diagnosis is not approved (finalisation_moved)',

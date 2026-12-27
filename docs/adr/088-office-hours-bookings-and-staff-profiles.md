@@ -92,6 +92,13 @@
 - **Retention** (phase-4 review S1-08). A booking goes, from its end, after the retention category `office_bookings`
   (default 365 days, 30 to 1825).
 
+### Review round 1 (S2-17)
+
+- **Office hours respect the timetable.** A slot was busy only during the staff member's private lessons (T1-TUT). Now the
+  class meetings D1-SYL's timetable gives them (`ScheduleStore.meetings` by teacher, which every member of the tenant reads)
+  are busy too, in `comm.find_slots` (the slot shows `full`) and in `comm.book_slot` and `comm.reschedule_slot` (refused
+  `full`), so no family books an office hour while the teacher teaches.
+
 ## Consequences
 
 - The screens of UI-4 show the week grid, the booking with the rule in force and the profile's preview per audience.

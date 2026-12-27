@@ -164,7 +164,7 @@ export class GradesNormalise extends GradesScreen {
     if (!c) return;
     const reason = ((e.target as HTMLFormElement).elements.namedItem('reason') as HTMLInputElement | null)?.value.trim() ?? '';
     await this.command(async () => {
-      await c.ops.gradeRevertNormalisation({ tenantId: c.tenant.id, runId: run.id, ...(reason ? { reason } : {}) });
+      await c.ops.gradeRevertNormalisation({ tenantId: c.tenant.id, runId: run.id, reason });
       c.toast(this.g('norm.reverted'));
       this.#reverting = '';
       await this.#data.reload();
@@ -355,7 +355,7 @@ export class GradesNormalise extends GradesScreen {
             ? html`<form class="p4-form" @submit=${(e: Event) => void this.#revert(e, r)}>
                 <div class="p4-field">
                   <label for=${'gr-rr-' + r.id}>${this.g('norm.reason')}</label
-                  ><input id=${'gr-rr-' + r.id} name="reason" maxlength="1000" />
+                  ><input id=${'gr-rr-' + r.id} name="reason" maxlength="1000" required />
                 </div>
                 ${this.errorView()}
                 <div class="ia-actions">

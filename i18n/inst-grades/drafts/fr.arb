@@ -214,6 +214,8 @@
   "inst.grades.problem.irt_no_convergence": "L’estimation ne s’est pas stabilisée : essaie l’autre modèle ou plus de données.",
   "inst.grades.problem.irt_dichotomous": "Le modèle 2PL ne prend que des questions juste/faux : pour les points partiels, utilise Rasch.",
   "inst.grades.problem.run_reverted": "Cet ajustement a déjà été annulé.",
+  "inst.grades.problem.irt_exam_scope": "Ces notes ne sont pas les résultats de cet examen : l’IRT n’ajuste que les notes issues des résultats de l’examen lui-même.",
+  "inst.grades.problem.reason_missing": "Indique pourquoi cet ajustement est annulé.",
   "inst.grades.problem.piece_ref": "Un travail renvoie à un devoir qui t’a été donné, une pièce d’examen à un examen que tu as passé.",
   "inst.grades.problem.piece_hidden": "Les commentaires portent sur les pièces montrées à l’établissement.",
   "inst.grades.problem.url": "Les liens commencent par https:// et ne contiennent pas de mot de passe.",

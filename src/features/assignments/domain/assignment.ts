@@ -6,6 +6,7 @@
 import { holds, MANAGERS, type Membership, type Tenant } from '../../../contracts/tenancy.ts';
 import {
   DAY_MS,
+  laterOnCalendar,
   DEFAULT_LATE_POLICY,
   type Assignment,
   type AssignmentSource,
@@ -108,10 +109,11 @@ export function draftProblem(a: Assignment, now: number): 'title' | 'due_in_past
 /** Is the assignment addressed to this learner (the whole class, or them by name)? */
 export const addressedTo = (a: Assignment, learnerId: string): boolean => a.learners === null || a.learners.includes(learnerId);
 
-/** The learner's own due time: an extension's, else the assignment's plus the variant's extra days. */
-export function effectiveDue(a: Assignment, v: AssignmentVariant | null, x: Extension | null): number {
+/** The learner's own due time: an extension's, else the assignment's moved on by the variant's extra days on the
+ *  tenant's calendar (`timeZone`: the same time of day, also across a daylight-saving change; S2-21). */
+export function effectiveDue(a: Assignment, v: AssignmentVariant | null, x: Extension | null, timeZone: string): number {
   if (x) return x.dueAt;
-  return a.dueAt + (v?.extraDays ?? 0) * DAY_MS;
+  return laterOnCalendar(a.dueAt, v?.extraDays ?? 0, timeZone);
 }
 
 /** The learner's own items: the variant's, else the assignment's. */

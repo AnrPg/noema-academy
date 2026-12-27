@@ -89,7 +89,7 @@ const run = (id: string, by: string): NormalisationRun => ({
   scope: { classIds: ['cl_tclass1'], category: 'tests', assignmentId: null, from: T0, to: T0 + 86_400_000 },
   method: 'z',
   params: {},
-  summary: { n: 1, mean: 5000, sd: 0, adjustedMean: 5000, adjustedSd: 0, warnings: [] },
+  summary: { n: 1, mean: 5000, sd: 0, adjustedN: 1, adjustedMean: 5000, adjustedSd: 0, clipped: 0, warnings: [] },
   status: 'active',
   appliedBy: by,
   appliedAt: T0 + 9000,

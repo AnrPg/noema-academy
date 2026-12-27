@@ -95,6 +95,15 @@ authorisation stands: one system (ADR 015), extended, never a second one beside 
 - **Erasure and export:** a person's unit roles are deleted with their erasure (006 `erase_step`), the names they left as
   giver or creator anonymised; their unit roles are a part of their export (`unit_roles`).
 
+### Review round 1 (S2-10)
+
+- **One change of a tree at a time.** The cycle check reads the closure table, so "move A under B" and "move B under A"
+  in two transactions could each pass before the other committed and leave A and B each other's parent. The tree's
+  trigger (`inst.org_unit_check`, 042) now takes a transaction-scoped advisory lock on the tenant's tree
+  (`inst.org_tree:<tenant>`) before it checks an insert under a parent or a move, so the second change waits and then
+  reads the first's paths; the memory adapter runs one unit of work at a time already. The contract test runs the two
+  moves at once and finds the tree still a tree.
+
 ## Consequences
 
 - One authorisation: the matrix of tests/authz_matrix.js gains the six actions and the unit cases (in the unit, below it,

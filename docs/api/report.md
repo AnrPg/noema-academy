@@ -2008,7 +2008,7 @@ Example (admin): The school in all
 
 ## `report.get_institution_report`
 
-A tab of the school’s reports — attendance, results (final grades and their distribution), homework load or exam calendar coverage — for a unit’s subtree (absent: the whole school, a manager’s) and a term: a row for the top, each unit and each class, in the tree’s order. A number about fewer than five learners is suppressed (null, named in suppressed; a second one beside a lone one), small bins of a distribution merged. The kept snapshot when there is one (fresh: work it out again, keeping nothing). A manager, or a role allowing learner.view in the unit or above.
+A tab of the school’s reports — attendance, results (final grades and their distribution), homework load or exam calendar coverage — for a unit’s subtree (absent: the whole school, a manager’s) and a term: a row for the top, each unit and each class, in the tree’s order. A number about fewer than five learners is suppressed (null, named in suppressed; a second one beside a lone one), small bins of a distribution merged. Complements are suppressed at every level of the tree, so no hidden cell can be worked out by differencing; in results and attendance a row of one teacher’s classes alone (a class, as a rule) shows no learners’ numbers, so no teacher is compared by their learners’ results (hidden: few_learners, one_teacher, differencing). The kept snapshot when there is one (fresh: work it out again, keeping nothing). A manager, or a role allowing learner.view in the unit or above.
 
 | | |
 |---|---|
@@ -2181,6 +2181,13 @@ Output:
                   "type": "string",
                   "maxLength": 40
                 }
+              },
+              "hidden": {
+                "enum": [
+                  "few_learners",
+                  "one_teacher",
+                  "differencing"
+                ]
               },
               "distribution": {
                 "type": "array",
@@ -3927,6 +3934,13 @@ Output:
                   "maxLength": 40
                 }
               },
+              "hidden": {
+                "enum": [
+                  "few_learners",
+                  "one_teacher",
+                  "differencing"
+                ]
+              },
               "distribution": {
                 "type": "array",
                 "items": {
@@ -4986,6 +5000,13 @@ Output:
                   "type": "string",
                   "maxLength": 40
                 }
+              },
+              "hidden": {
+                "enum": [
+                  "few_learners",
+                  "one_teacher",
+                  "differencing"
+                ]
               },
               "distribution": {
                 "type": "array",

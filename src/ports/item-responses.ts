@@ -14,4 +14,9 @@ import type { TenancyTx } from './tenancy.ts';
 export interface ItemResponseSource {
   /** The exam's responses the person may read; null: no such exam for them. */
   responses(tx: TenancyTx, tenantId: string, examId: string): Promise<readonly ItemResponse[] | null>;
+  /**
+   * The gradebook entries the exam's results wrote (every round: the release's and each upheld appeal's), so that IRT
+   * adjusts only that exam's grades (review S2-02); null: no such exam for them.
+   */
+  entries(tx: TenancyTx, tenantId: string, examId: string): Promise<ReadonlySet<string> | null>;
 }

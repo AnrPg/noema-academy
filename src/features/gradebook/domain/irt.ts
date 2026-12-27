@@ -8,7 +8,10 @@
  *    persons, the thresholds centred on 0). Categories nobody reached are collapsed (the item is rescored over the
  *    categories it has); an item whose answers all fall in one category carries no information and is left out; learners
  *    with the lowest or highest score on their items are left out of the calibration and measured afterwards at 0.3
- *    points from the extreme (the usual adjustment). Item fit: infit and outfit mean squares.
+ *    points from the extreme (the usual adjustment). Item fit: infit and outfit mean squares. JML is not consistent for
+ *    a fixed number of items: it stretches the scale by about L/(L−1) for L items, which matters on short school exams
+ *    (review S2-13). So at convergence every threshold is multiplied by Wright's correction (L−1)/L (Wright and Douglas
+ *    1977; Winsteps' STBIAS), and every learner is measured again against the corrected items.
  *  · `2pl`: the two-parameter logistic model for right/wrong items, estimated by marginal maximum likelihood with the EM
  *    algorithm (Bock and Aitkin) over 41 fixed quadrature points of a standard normal ability, with a lognormal(0, 0.5)
  *    prior on the discrimination (Fisher scoring in log a and the intercept); abilities are expected a posteriori (EAP).
@@ -45,6 +48,11 @@ export type IrtProblem = 'irt_no_responses' | 'irt_items' | 'irt_dichotomous' | 
 export interface IrtOptions {
   readonly maxIterations?: number;
   readonly tolerance?: number;
+  /**
+   * Rasch: Wright's (L−1)/L correction of JML's bias (on by default; off only to test the raw JML solution, whose score
+   * equations hold exactly).
+   */
+  readonly biasCorrection?: boolean;
 }
 
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -263,6 +271,15 @@ export function rasch(rs: readonly ItemResponse[], opts: IrtOptions = {}): IrtRe
     if (change < tol) {
       converged = true;
       break;
+    }
+  }
+  // Wright's (L−1)/L correction of JML's bias: the thresholds shrink towards their centre (0), the learners follow
+  if (opts.biasCorrection !== false) {
+    const f = (active.length - 1) / active.length;
+    for (const i of active) delta[i] = (delta[i] as number[]).map(d => d * f);
+    for (const p of cal) {
+      const ds = (X[p] as [number, number][]).filter(([i]) => itemOn[i]).map(([i]) => delta[i] as number[]);
+      theta[p] = solveTheta(scoreOf(p).r, ds, theta[p] as number).theta;
     }
   }
 

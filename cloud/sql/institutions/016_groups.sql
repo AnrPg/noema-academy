@@ -91,7 +91,7 @@ create or replace function inst.submission_latest_due(p_assignment text, p_autho
   select max(coalesce(
            case when p_version > 1 then case when p_due is null then null else greatest(p_due, x.due_at) end
                 when x.due_at is not null then x.due_at
-                else a.due_at + coalesce(v.extra_days, 0)::bigint * 86400000 end,
+                else inst.local_days(a.due_at, coalesce(v.extra_days, 0), inst.tenant_zone(a.tenant_id)) end,
            9223372036854775807))
     from inst.assignments a
     cross join unnest(p_authors) m

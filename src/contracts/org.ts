@@ -110,6 +110,13 @@ const BY_COUNTRY: Readonly<Record<string, CountryDefaults>> = Object.freeze({
 });
 const FALLBACK: CountryDefaults = Object.freeze({ timeZone: 'UTC', locale: 'en', currency: 'EUR', weekStart: 1 });
 
+/** The time zone of a country's defaults (UTC for a country without one); 013_assignments.sql's inst.tenant_zone keeps the same list. */
+export const countryZone = (country: string): string => (BY_COUNTRY[country.toUpperCase()] ?? FALLBACK).timeZone;
+/** Every country with a time zone of its own, and the zone (for the check that the database's list is the same). */
+export const COUNTRY_ZONES: Readonly<Record<string, string>> = Object.freeze(
+  Object.fromEntries(Object.entries(BY_COUNTRY).map(([c, d]) => [c, d.timeZone])),
+);
+
 /** The settings a tenant of this country reads before it saves its own. */
 export function defaultOrgSettings(tenantId: string, country: string): OrgSettings {
   const c = BY_COUNTRY[country.toUpperCase()] ?? FALLBACK;

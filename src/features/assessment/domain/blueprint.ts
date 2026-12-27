@@ -5,6 +5,7 @@
  */
 import { DEFAULT_LEVEL_DIMENSION, EXAM_LIMITS as L, type BankItem, type Blueprint, type BlueprintCell } from '../../../contracts/exams.ts';
 import { levelOf } from './items.ts';
+import { shuffled, type Rng } from './seed.ts';
 
 const OUTCOME = /^lo_[A-Za-z0-9_-]{6,64}$/;
 const LEVEL = /^[A-Za-z0-9_.:-]{1,80}$/;
@@ -51,6 +52,54 @@ export const candidatesFor = (cell: BlueprintCell, dimension: string, bank: read
     b => b.item.status === 'active' && b.content.outcomes.includes(cell.outcomeId) && levelOf(b.content, dimension) === cell.level,
   );
 
+/**
+ * Which family fills which place of which cell: a maximum bipartite matching (cells, each with its count of places ↔ the
+ * bank's isomorph families, each used once in a variant) by augmenting paths (Ford–Fulkerson on unit capacities). A greedy
+ * fill can spend a family two cells share on the cell that did not need it; the matching takes it back along an augmenting
+ * path, so every cell is filled whenever the bank can fill the blueprint at all (Hall's condition across cells, which a
+ * count of families per cell does not see). With `rng` the cells' and families' orders are shuffled, so each seed finds
+ * its own filling and the same seed the same one; within a family the item is drawn by the same generator. `unfilled` per
+ * cell: the places no matching can fill (0 everywhere when the bank can fill the blueprint).
+ */
+export function matchCells(
+  b: Blueprint,
+  bank: readonly BankItem[],
+  rng: Rng | null,
+): { picks: { cell: number; item: BankItem }[]; unfilled: number[] } {
+  const order = <T>(xs: readonly T[]): T[] => (rng ? shuffled(xs, rng) : [...xs]);
+  // each cell's candidates grouped by family, in the generator's order
+  const byCell = b.cells.map(cell => {
+    const groups = new Map<string, BankItem[]>();
+    for (const item of candidatesFor(cell, b.dimension, bank)) groups.set(familyOf(item), [...(groups.get(familyOf(item)) ?? []), item]);
+    return { families: order([...groups.keys()].sort()), groups };
+  });
+  const owner = new Map<string, number>(); // family → the cell it fills
+  const filled = b.cells.map(() => 0);
+  const augment = (k: number, seen: Set<string>): boolean => {
+    for (const f of (byCell[k] as (typeof byCell)[number]).families) {
+      if (seen.has(f)) continue;
+      seen.add(f);
+      const was = owner.get(f);
+      if (was === undefined || augment(was, seen)) {
+        owner.set(f, k);
+        return true;
+      }
+    }
+    return false;
+  };
+  for (const k of order(b.cells.map((_, i) => i)))
+    for (let n = 0; n < (b.cells[k] as BlueprintCell).count; n++) {
+      if (!augment(k, new Set())) break;
+      filled[k] = (filled[k] ?? 0) + 1;
+    }
+  const picks: { cell: number; item: BankItem }[] = [];
+  for (const [f, k] of [...owner].sort((x, y) => x[0].localeCompare(y[0]))) {
+    const items = [...((byCell[k] as (typeof byCell)[number]).groups.get(f) ?? [])].sort((x, y) => x.item.id.localeCompare(y.item.id));
+    picks.push({ cell: k, item: items[rng ? rng.below(items.length) : 0] as BankItem });
+  }
+  return { picks, unfilled: b.cells.map((c, k) => c.count - (filled[k] ?? 0)) };
+}
+
 export interface CellCheck {
   readonly outcomeId: string;
   readonly level: string;
@@ -63,6 +112,8 @@ export interface CellCheck {
   readonly needed: number;
   /** how many families it lacks */
   readonly short: number;
+  /** how many of its places no variant can fill: the families it could use are needed by other cells (S2-01) */
+  readonly unfilled: number;
 }
 
 /**
@@ -75,7 +126,8 @@ export function checkBlueprint(
   bank: readonly BankItem[],
   variants: number,
 ): { cells: CellCheck[]; complete: boolean; distinct: boolean } {
-  const cells = b.cells.map(cell => {
+  const { unfilled } = matchCells(b, bank, null);
+  const cells = b.cells.map((cell, k) => {
     const c = candidatesFor(cell, b.dimension, bank);
     const families = new Set(c.map(familyOf)).size;
     const needed = cell.count + (variants > 1 ? 1 : 0);
@@ -87,11 +139,12 @@ export function checkBlueprint(
       families,
       needed,
       short: Math.max(0, needed - families),
+      unfilled: unfilled[k] ?? 0,
     };
   });
   return {
     cells,
-    complete: cells.every(c => c.families >= c.count),
+    complete: cells.every(c => c.unfilled === 0),
     distinct: cells.every(c => c.short === 0),
   };
 }

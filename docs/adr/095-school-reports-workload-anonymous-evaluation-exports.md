@@ -133,6 +133,24 @@
   as the school's record of it. A report export's row holds ids and counts only (who exported which report) and is kept
   for accountability (GDPR art. 5(2)), as the audit log is.
 
+### Review round 1 (S2-04, S2-05)
+
+- **Complementary suppression at every level (S2-04).** A complement hidden beside a small cell could be rebuilt from its
+  own children when they were shown, and the small cell with it. The rows are a tree whose parents pool their children,
+  so each parent gives an equation (parent = Σ children): `suppression` (src/features/analytics/domain/k-anon.ts) hides one
+  more shown member of any equation that holds exactly one hidden member — a child before its parent, a row with no
+  children before a unit, the smallest, then by key — until every equation holds none or at least two. Each unknown then
+  sits in at most two equations and the equations joined by unknowns form a forest in which every part holds an unknown
+  of a single equation, so no combination of the equations isolates a hidden row. The unit test checks it by Gaussian
+  elimination on the review's three-level case and on 300 seeded random trees. A row's learner count stays shown: it is
+  the size of the group, not a result, and every equation's hidden members keep their numbers out of reach.
+- **Teachers are never ranked (S2-05).** A school class is normally one teacher's, so a table of class means and pass rates
+  compares teachers. In the kinds about what learners achieve (`results`, `attendance`), a row whose classes are all
+  taught by one person — a class, or a unit of one teacher's classes — shows no learners' numbers, as LX-INST's programme
+  reports do (`one_teacher`); the complements above apply to these rows too. The homework load and the exam calendar say
+  what the school asks of learners, not what they achieve, and keep their class rows. Each hidden row says why
+  (`hidden`: `few_learners`, `one_teacher`, `differencing`).
+
 ## Consequences
 
 - The screens of UI-4 show the tabs, the workload sheet, the questionnaires, the learner's form, the results, the review

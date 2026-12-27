@@ -6,6 +6,8 @@
  *  · Each cell gets its count of items, never two of one isomorph family (nor one item twice) in a variant.
  *  · Of `EXAM_LIMITS.draws` seeded draws the one whose mean difficulty is nearest the bank's (the mean of each cell's
  *    candidates, weighted by its count) is kept, so variants cluster around the same difficulty.
+ *  · Each draw is a maximum matching of cells to families (`matchCells`), so it fills the grid whenever the bank can; a
+ *    draw whose total points differ from the bank's usual total (`bankPoints`) loses to one that carries them (S2-09).
  *  · Items and a choice's options may be shuffled per variant; a variant keeps the version of each item it used.
  */
 import {
@@ -16,7 +18,7 @@ import {
   type Variant,
   type VariantItem,
 } from '../../../contracts/exams.ts';
-import { candidatesFor, familyOf } from './blueprint.ts';
+import { candidatesFor, matchCells } from './blueprint.ts';
 import { valueOf } from './items.ts';
 import { rankOf, rngOf, shuffled } from './seed.ts';
 
@@ -38,34 +40,34 @@ export function bankDifficulty(b: Blueprint, bank: readonly BankItem[]): number 
   return n ? Math.round((sum * 100) / n) : 0;
 }
 
+/**
+ * The points a variant aims for: per cell its count × the points most of its candidates carry (the smaller on a tie), so
+ * variants that fill the same grid also carry the same total marks where the bank allows it (S2-09).
+ */
+export function bankPoints(b: Blueprint, bank: readonly BankItem[]): number {
+  let total = 0;
+  for (const cell of b.cells) {
+    const n = new Map<number, number>();
+    for (const c of candidatesFor(cell, b.dimension, bank)) n.set(c.content.points, (n.get(c.content.points) ?? 0) + 1);
+    const [mode] = [...n].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0] ?? [0];
+    total += mode * cell.count;
+  }
+  return total;
+}
+
 interface Chosen {
   readonly cell: number;
   readonly item: BankItem;
 }
 
-/** One seeded draw: a pick for every cell, or null when the bank cannot fill one. */
+/**
+ * One seeded draw: a pick for every cell (a maximum matching of cells to families, `matchCells`, in the seed's order), or
+ * null when the bank cannot fill the blueprint, whatever the seed.
+ */
 function draw(seed: string, b: Blueprint, bank: readonly BankItem[]): Chosen[] | null {
-  const rng = rngOf(seed);
-  const usedItems = new Set<string>();
-  const usedFamilies = new Set<string>();
-  const out: Chosen[] = [];
-  // the scarcest cells first, so a family two cells share goes where it is needed most
-  const order = b.cells
-    .map((cell, k) => ({ cell, k, n: candidatesFor(cell, b.dimension, bank).length }))
-    .sort((x, y) => x.n - y.n || x.k - y.k);
-  for (const { cell, k } of order) {
-    let left = cell.count;
-    for (const item of shuffled(candidatesFor(cell, b.dimension, bank), rng)) {
-      if (!left) break;
-      if (usedItems.has(item.item.id) || usedFamilies.has(familyOf(item))) continue;
-      usedItems.add(item.item.id);
-      usedFamilies.add(familyOf(item));
-      out.push({ cell: k, item });
-      left--;
-    }
-    if (left) return null;
-  }
-  return out.sort((x, y) => x.cell - y.cell || x.item.item.id.localeCompare(y.item.item.id));
+  const m = matchCells(b, bank, rngOf(seed));
+  if (m.unfilled.some(n => n > 0)) return null;
+  return m.picks.sort((x, y) => x.cell - y.cell || x.item.item.id.localeCompare(y.item.item.id));
 }
 
 /**
@@ -79,12 +81,16 @@ export function drawVariant(
   delivery: Pick<Delivery, 'mode' | 'shuffleItems' | 'shuffleOptions'>,
 ): VariantItem[] | null {
   const target = bankDifficulty(b, bank);
+  const targetPoints = bankPoints(b, bank);
   let best: Chosen[] | null = null;
   let bestGap = Infinity;
   for (let k = 0; k < L.draws; k++) {
+    // a matching is maximum whatever its order: when one draw cannot fill the grid, none can
     const d = draw(`${seed}#${String(k)}`, b, bank);
     if (!d) return null;
-    const gap = Math.abs(meanOf(d.map(p => p.item.content)) - target);
+    // the total marks first (variants carry the same points where the bank allows), then the difficulty
+    const gap =
+      Math.abs(sumPoints(d.map(p => p.item.content)) - targetPoints) * 1_000_000 + Math.abs(meanOf(d.map(p => p.item.content)) - target);
     if (gap < bestGap) {
       best = d;
       bestGap = gap;
@@ -148,6 +154,8 @@ export const signatureOf = (v: Pick<Variant, 'items'>): string =>
 
 export interface Comparability {
   readonly spread: number;
+  /** how far apart the variants' total points are: 0 when every variant carries the same marks (S2-09) */
+  readonly pointsSpread: number;
   readonly tolerance: number;
   readonly cellsMatch: boolean;
   readonly comparable: boolean;
@@ -155,20 +163,27 @@ export interface Comparability {
   readonly distinct: number;
 }
 
-/** How far apart an exam's variants are: their difficulties' spread against the tolerance, and whether all fill the grid. */
+/**
+ * How far apart an exam's variants are: their difficulties' spread against the tolerance, whether their total points are
+ * equal, and whether all fill the grid.
+ */
 export function comparability(
-  variants: readonly Pick<Variant, 'items' | 'difficulty'>[],
+  variants: readonly Pick<Variant, 'items' | 'difficulty' | 'points'>[],
   b: Blueprint | null,
   tolerance: number,
 ): Comparability {
   const ds = variants.map(v => v.difficulty);
   const spread = ds.length ? Math.max(...ds) - Math.min(...ds) : 0;
+  const ps = variants.map(v => v.points);
+  const pointsSpread = ps.length ? Math.max(...ps) - Math.min(...ps) : 0;
   const match = b !== null && variants.every(v => cellsMatch(v, b));
   return {
     spread,
+    pointsSpread,
     tolerance,
     cellsMatch: match,
-    comparable: match && spread <= tolerance,
+    // raw scores compare only when every variant carries the same total marks
+    comparable: match && spread <= tolerance && pointsSpread === 0,
     distinct: new Set(variants.map(signatureOf)).size,
   };
 }

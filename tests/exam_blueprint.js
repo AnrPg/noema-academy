@@ -337,6 +337,21 @@ const ok = (cond, what) => {
   const freed = await store.transact('o', tx => tx.school.reservations(tenantId, [room, room2], Date.UTC(2027, 2, 18, 0), Date.UTC(2027, 2, 19, 0)));
   ok(code(cancel) === 'ok' && data(cancel).exam.status === 'cancelled' && freed.every(r => r.title !== 'Fractions test'), 'called off: its rooms are given back');
 
+  /* 10 · cells that share isomorph families (review S2-01): explaining LO1 may use add-a, add-b or share-x, applying it any
+     of add-a … add-f and frac-param; a greedy fill that gives add-a and add-b to the scarcer cell leaves applying short,
+     a matching of cells to families never does, for any learner's seed */
+  const shared = ['add-a', 'add-b', 'share-x'].map(f => item(f, LO1, 'understand', 2, { stem: `Explain ${f}.` }));
+  ok(code(await run('assess.add_items', { tenantId, unitId: root, items: shared }, 't')) === 'ok', 'three explaining items, two of families that applying uses too');
+  const mockId = data(mock).exam.id;
+  const mockPlan = data(await run('assess.define_blueprint', { tenantId, examId: mockId, revision: 1, blueprint: { levels: ['understand', 'apply'], cells: [{ outcomeId: LO1, level: 'understand', count: 2 }, { outcomeId: LO1, level: 'apply', count: 6 }] } }, 'e'));
+  const mockCheck = data(await run('assess.check_blueprint', { tenantId, examId: mockId, variants: 1 }, 'e'));
+  ok(mockCheck.complete === true && mockCheck.cells?.every(c => c.unfilled === 0), 'the check runs the same matching: complete, nothing unfilled');
+  const mockGen = await run('assess.generate_variants', { tenantId, examId: mockId, revision: mockPlan.revision }, 'e');
+  ok(code(mockGen) === 'ok' && data(mockGen).report.variants.length === 4 && data(mockGen).report.variants.every(v => v.items === 8 && v.cellsMatch), 'a variant for each of the four learners, every one filling both cells');
+  const tooMany = data(await run('assess.define_blueprint', { tenantId, examId: mockId, revision: mockPlan.revision + 1, blueprint: { levels: ['understand', 'apply'], cells: [{ outcomeId: LO1, level: 'understand', count: 3 }, { outcomeId: LO1, level: 'apply', count: 6 }] } }, 'e'));
+  const over = await run('assess.generate_variants', { tenantId, examId: mockId, revision: tooMany.revision }, 'e');
+  ok(why(over) === 'bank_short' && over.error.params.cells.reduce((s, c) => s + c.short, 0) === 1, 'nine places over eight families: refused, naming the one place no matching fills (bank_short)');
+
   /* every command emits its event, of the type the catalogue names; every change is audited; the words */
   const ops = [
     'assess.create',

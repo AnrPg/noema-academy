@@ -7,6 +7,7 @@
 // school's and the guardians' rules (the acceptance of the plan), the rule in force comes back with the conversation, a
 // guardian reads their ward's conversations with staff by default (opt-out per guardian), and any hour is fine. The
 // tenant's switch `comm`. Every command emits its event and is audited; every refusal has its words in five languages.
+// An agent's message, announcement or scheduled announcement waits in the oversight queue for a person (review S2-07).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -39,6 +40,7 @@ const ok = (cond, what) => {
   const { handleSchoolOperations } = await src('features/org/application/school.ts');
   const { handleNotifyOperations } = await src('features/communication/application/notify.ts');
   const { handleMessagingOperations, publishDueAnnouncements } = await src('features/communication/application/messaging.ts');
+  const { oversightGuard, decideOversight } = await src('features/compliance/application/audit.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
   const { memoryTenancy, memoryDueAnnouncements } = await src('adapters/memory/tenancy.ts');
@@ -57,7 +59,8 @@ const ok = (cond, what) => {
   const deps = { transact: store.transact, now: clock, newId };
   const random = k => require('crypto').randomBytes(k);
   const registry = defaultRegistry();
-  const bus = createOperationBus({ registry, clock: { now: clock }, newId: () => `op${++n}` });
+  // the server's human oversight (docs/adr/024), as the API wires it: an agent's message waits for a person (S2-07)
+  const bus = createOperationBus({ registry, clock: { now: clock }, newId: () => `op${++n}`, guard: oversightGuard(deps) });
   handleTenancyOperations(bus, deps);
   handleDpaOperations(bus, deps);
   handleConsentOperations(bus, deps);
@@ -142,6 +145,20 @@ const ok = (cond, what) => {
   const toClass = await run('comm.announce', { tenantId, scope: 'class', classId: c2b, audience: ['learners', 'guardians'], title: 'Museum trip', body: 'We go to the museum on Friday; bring a packed lunch.' }, 't');
   ok(code(toClass) === 'ok' && data(toClass).status === 'published' && data(toClass).recipients === 4, 'the teacher of 2B announces to its learners and their guardians: l, a, g, e (AnnouncementPublished)');
   const an1 = data(toClass).id;
+  // review S2-07: an agent writes to nobody without a person's approval — a message, an announcement or a scheduled one
+  const asAgent = (op, input) => bus.call(op, input, { principal: { id: 'd', kind: 'agent', scopes: PERSON_SCOPES }, correlationId: `corr-agent-${++n}` });
+  const agentMsg = { tenantId, to: 's', body: 'Please print the late-work letters.' };
+  const waits = await asAgent('comm.send_message', agentMsg);
+  ok(code(waits) === 'human.approval_required', 'd’s agent writes to the office: the message waits for a person (human.approval_required)');
+  ok(code(await asAgent('comm.announce', { tenantId, scope: 'class', classId: c2b, audience: ['guardians'], title: 'Late work', body: 'Several pieces are late.' })) === 'human.approval_required', '… and so does an announcement');
+  ok(code(await asAgent('comm.schedule_announcement', { tenantId, scope: 'class', classId: c2b, audience: ['guardians'], title: 'Later', body: 'Soon.', sendAt: new Date(now + 2 * H).toISOString() })) === 'human.approval_required', '… and a scheduled one');
+  ok(!(await store.transact('s', tx => tx.messaging.conversations(tenantId, { limit: 50 }))).some(c => c.partyA === 'd' || c.partyB === 'd'), 'nothing reached s');
+  const item = waits.error.params.itemId;
+  const decided = await decideOversight(deps, { principal: { id: 'o', kind: 'person', scopes: PERSON_SCOPES }, correlationId: 'corr-o-ov' }, tenantId, item, 'approved');
+  ok(decided.ok, 'the school’s manager approves that very message');
+  const agentSent = await asAgent('comm.send_message', agentMsg);
+  ok(code(agentSent) === 'ok' && data(agentSent).message.body === agentMsg.body, '… and then it goes, once');
+  ok(code(await asAgent('comm.send_message', agentMsg)) === 'human.approval_required', 'the same message again waits again');
   ok((await Promise.all(['l', 'a', 'g', 'e'].map(p => told(p, 'comm.announcement', 'announcementId', an1)))).every(Boolean), '… each is told through the notifications (comm.announcement)');
   ok(!(await told('m', 'comm.announcement', 'announcementId', an1)) && !(await told('k', 'comm.announcement', 'announcementId', an1)), '… nobody of Greek A is');
   ok(data(await call('comm.get_announcement', { tenantId, announcementId: an1 }, 'g'))?.title === 'Museum trip', 'a guardian it reached reads it');

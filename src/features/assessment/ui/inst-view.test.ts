@@ -89,8 +89,8 @@ describe('the exams’ view model', () => {
         { id: 'lo_b', text: 'Use' },
       ],
       cells: [
-        { outcomeId: 'lo_a', level: 'apply', count: 1, available: 3, families: 3, needed: 2, short: 0 },
-        { outcomeId: 'lo_b', level: 'understand', count: 1, available: 1, families: 1, needed: 2, short: 1 },
+        { outcomeId: 'lo_a', level: 'apply', count: 1, available: 3, families: 3, needed: 2, short: 0, unfilled: 0 },
+        { outcomeId: 'lo_b', level: 'understand', count: 1, available: 1, families: 1, needed: 2, short: 1, unfilled: 0 },
       ],
       complete: true,
       distinct: false,

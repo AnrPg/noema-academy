@@ -5,7 +5,7 @@
  * unit of work's rollback undoes it.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import type { OrgSettings } from '../../contracts/org.ts';
+import { countryZone, type OrgSettings } from '../../contracts/org.ts';
 import type { Membership, Role, Tenant } from '../../contracts/tenancy.ts';
 import type { OrgStore } from '../../ports/org.ts';
 
@@ -16,6 +16,10 @@ export interface OrgTables {
   /** key: tenant */
   orgSettings: Map<string, OrgSettings>;
 }
+
+/** The tenant's time zone, as 013_assignments.sql's inst.tenant_zone reads it: its saved settings', else its country's. */
+export const tenantZone = (t: Pick<OrgTables, 'tenants' | 'orgSettings'>, tenantId: string): string =>
+  t.orgSettings.get(tenantId)?.timeZone ?? countryZone(t.tenants.get(tenantId)?.country ?? 'GR');
 
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
 
