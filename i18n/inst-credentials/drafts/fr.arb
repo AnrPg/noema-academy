@@ -276,5 +276,7 @@
   "inst.creds.award.checkedSoFar": "{n, plural, one {# apprenant vérifié jusqu’ici.} other {# apprenants vérifiés jusqu’ici.}}",
   "inst.creds.award.checkMore": "En vérifier d’autres",
   "inst.creds.award.sweeping": "Vérification… {n, plural, one {# apprenant jusqu’ici} other {# apprenants jusqu’ici}}",
-  "inst.creds.award.swept": "Tout le monde est vérifié : {issued} attribués, {held} t’attendent."
+  "inst.creds.award.swept": "Tout le monde est vérifié : {issued} attribués, {held} t’attendent.",
+  "inst.creds.check.replacedSub": "Remplacé par un relevé plus récent.",
+  "inst.creds.check.replacement": "Vérifier le relevé qui le remplace"
 }

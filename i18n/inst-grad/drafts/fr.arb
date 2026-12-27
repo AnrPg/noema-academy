@@ -200,5 +200,18 @@
   "inst.grad.req.min_ects": "ECTS à obtenir",
   "inst.grad.req.max_ects": "Limite d’ECTS",
   "inst.grad.req.min_average": "Moyenne",
-  "inst.grad.req.in_programme": "Admission"
+  "inst.grad.req.in_programme": "Admission",
+  "inst.grad.tr.revoked": "Révoqué. L’apprenant est prévenu et la page de vérification l’indique.",
+  "inst.grad.tr.replaced": "Remplacé",
+  "inst.grad.tr.replacedBy": "Remplacé par le relevé du {date}.",
+  "inst.grad.tr.revokedWhy": "Révoqué le {date} : {reason}.",
+  "inst.grad.tr.replacedByLabel": "Remplacé par",
+  "inst.grad.tr.replacedByNone": "Aucun délivré pour l’instant",
+  "inst.grad.tr.of": "Le relevé du {date}",
+  "inst.grad.tr.replaces": "Remplace le relevé du {date} (il est révoqué)",
+  "inst.grad.mine.revokedTitle": "Plus valables",
+  "inst.grad.mine.of": "Relevé du {date}",
+  "inst.grad.mine.replacedBy": "Remplacé par celui du {date}.",
+  "inst.grad.mine.revokedOn": "Révoqué le {date} : {reason}.",
+  "inst.grad.mine.lastRevoked": "Ton relevé du {date} a été révoqué ({reason}). Le secrétariat en délivrera un nouveau ; d’ici là, tu peux télécharger un aperçu."
 }

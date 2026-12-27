@@ -1107,5 +1107,13 @@
   "inst.creds.award.swept": "Every learner checked: {issued} awarded, {held} waiting for you.",
   "@inst.creds.award.swept": {
     "description": "Toast when Check now has gone through every learner"
+  },
+  "inst.creds.check.replacedSub": "Replaced by a later transcript.",
+  "@inst.creds.check.replacedSub": {
+    "description": "Public check of a revoked transcript replaced by a later one"
+  },
+  "inst.creds.check.replacement": "Check the transcript that replaces it",
+  "@inst.creds.check.replacement": {
+    "description": "Link on the public check page to the transcript that replaces this one"
   }
 }

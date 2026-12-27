@@ -108,7 +108,43 @@ const { ok } = g;
       ok(/Ana Pappa/.test(await g.text(page, `${te} .p5-doc`)), 'the ready graduate first: Ana');
       await g.fits(page, 'the transcripts, preview and sign', 'grad-transcripts-sign');
       await page.click(`${te} .gt-issue`);
-      ok(await g.seen(page, `${te} .gt-issued li`, 15000), 'issued and signed: it is listed');
+      ok(await g.seen(page, `${te} .gt-issued li[data-state="valid"]`, 15000), 'issued and signed: it is listed, valid');
+      // review 2 S2-R2-03 / S1-R2-06: issuing again replaces it; a valid one is revoked from its row
+      ok(await g.seen(page, `${te} .gt-replaces input:checked`, 15000), 'issuing again offers “Replaces the transcript of …”, ticked');
+      await page.click(`${te} .gt-issue`);
+      ok(
+        await g.until(
+          page,
+          s =>
+            document.querySelectorAll(s + ' li[data-state="revoked"]').length === 1 &&
+            document.querySelectorAll(s + ' li[data-state="valid"]').length === 1,
+          `${te} .gt-issued`,
+        ),
+        'the second replaces the first: one valid, one replaced',
+      );
+      ok(/Replaced by the transcript of/.test(await g.text(page, `${te} .gt-issued li[data-state="revoked"]`)), 'the replaced one says by which');
+      await page.click(`${te} .gt-issued li[data-state="valid"] .gt-revoke`);
+      ok(await g.seen(page, `${te} .gt-revoke-form #gt-reason`), 'Revoke opens its form on the row');
+      await page.selectOption(`${te} #gt-reason`, 'withdrawn');
+      await page.fill(`${te} #gt-note`, 'Left the programme');
+      await g.fits(page, 'a transcript, the revoke form', 'grad-transcripts-revoke');
+      await page.click(`${te} .gt-revoke-go`);
+      ok(
+        await g.until(page, s => document.querySelectorAll(s + ' li[data-state="revoked"]').length === 2, `${te} .gt-issued`),
+        'revoked: both revoked now, nothing offered as valid',
+      );
+      const issuedNow = (await fake.client(F.DEMO.owner).credPreviewTranscript({ tenantId: uni.tenantId, personId: ana })).issued ?? [];
+      const firstTr = issuedNow.find(x => x.supersededBy);
+      const secondTr = issuedNow.find(x => x.id === firstTr?.supersededBy);
+      ok(
+        issuedNow.length === 2 && !!secondTr && firstTr.revokeReason === 'replaced' && secondTr.revokeReason === 'withdrawn',
+        'the server: the first replaced by the second, the second withdrawn',
+      );
+      await page.click(`${te} .gt-issue`);
+      ok(
+        await g.until(page, s => document.querySelectorAll(s + ' li[data-state="valid"]').length === 1, `${te} .gt-issued`),
+        'issued again: a third, valid',
+      );
       ok(await g.view(page, te, 'batch', '.gt-batch [data-person]'), 'the batch for graduates');
       ok((await page.$$eval(`${te} .gt-batch input[type="checkbox"]:disabled`, l => l.length)) === 3, 'three not ready, their tick off');
       await g.fits(page, 'the transcripts, batch', 'grad-transcripts-batch');
@@ -152,10 +188,41 @@ const { ok } = g;
       ok(!!(await page.$(`${we} .gw-card[data-scenario="With Numerical Methods"]`)), 'and the one kept before');
       await g.fits(page, 'what-if, saved scenarios', 'grad-whatif-scenarios');
 
+      // review 2 S2-R2-04: two programmes — the page is of one at a time, and offers only its own valid transcript
       const me = 'noema-inst-grad-transcript';
       ok(await g.go(page, '#/inst/grad/transcript', `${me} .p5-doc tbody tr`), 'my transcript: the document');
-      ok(!!(await page.$(`${me} .gm-pdf`)) && !!(await page.$(`${me} .gm-share`)), 'issued: Download PDF and Share link');
+      ok(!!(await page.$(`${me} #gm-prog`)), 'two programmes: a picker');
+      ok(
+        !(await page.$(`${me} .gm-pdf`)) && !!(await page.$(`${me} .gm-copy`)),
+        'the BSc has no transcript issued: a preview copy, never the certificate’s',
+      );
+      await page.selectOption(`${me} #gm-prog`, demo.certProgramme);
+      ok(await g.seen(page, `${me} .gm-pdf`, 15000), 'the certificate programme: Download PDF and Share link');
+      const valid = ((await fake.client(ana).credPreviewTranscript({ tenantId: uni.tenantId })).issued ?? []).find(
+        x => x.programmeId === demo.certProgramme && !x.revokedAt,
+      );
+      ok((await page.getAttribute(`${me} .gm-signed`, 'data-transcript')) === valid?.id, 'of its valid transcript, not a revoked one');
+      ok((await page.$$(`${me} .gm-revoked li`)).length === 2, 'the two revoked ones listed as no longer valid');
       await g.fits(page, 'my transcript', 'grad-transcript');
+      await ctx.close();
+    }
+
+    // review 2 S2-R2-10: the check of a replaced transcript leads to the one that replaces it
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: null, hash: '#/' });
+      const all = (await fake.client(ana).credPreviewTranscript({ tenantId: uni.tenantId })).issued ?? [];
+      const replaced = all.find(x => x.supersededBy);
+      ok(
+        await g.go(page, `#/check/${replaced?.id}`, 'noema-cred-check .ck-verdict[data-status="revoked"]'),
+        'a replaced transcript: revoked',
+      );
+      ok(/Replaced by a later transcript/.test(await g.text(page, 'noema-cred-check')), 'replaced by a later one');
+      ok(
+        (await page.getAttribute('noema-cred-check .ck-replaced a', 'href')) === `#/check/${replaced?.supersededBy}`,
+        'a link to check the one that replaces it',
+      );
+      await g.fits(page, 'the check, a replaced transcript', 'grad-check-replaced');
       await ctx.close();
     }
   }

@@ -200,5 +200,18 @@
   "inst.grad.req.min_ects": "ECTS για να συγκεντρώσεις",
   "inst.grad.req.max_ects": "Όριο ECTS",
   "inst.grad.req.min_average": "Μέσος όρος",
-  "inst.grad.req.in_programme": "Εισαγωγή"
+  "inst.grad.req.in_programme": "Εισαγωγή",
+  "inst.grad.tr.revoked": "Ανακλήθηκε. Ο μαθητής ενημερώνεται και η σελίδα ελέγχου το δείχνει.",
+  "inst.grad.tr.replaced": "Αντικαταστάθηκε",
+  "inst.grad.tr.replacedBy": "Αντικαταστάθηκε από την αναλυτική βαθμολογία της {date}.",
+  "inst.grad.tr.revokedWhy": "Ανακλήθηκε στις {date}: {reason}.",
+  "inst.grad.tr.replacedByLabel": "Αντικαθίσταται από",
+  "inst.grad.tr.replacedByNone": "Δεν έχει εκδοθεί ακόμη",
+  "inst.grad.tr.of": "Η αναλυτική βαθμολογία της {date}",
+  "inst.grad.tr.replaces": "Αντικαθιστά την αναλυτική βαθμολογία της {date} (ανακαλείται)",
+  "inst.grad.mine.revokedTitle": "Δεν ισχύουν πια",
+  "inst.grad.mine.of": "Αναλυτική βαθμολογία της {date}",
+  "inst.grad.mine.replacedBy": "Αντικαταστάθηκε από αυτή της {date}.",
+  "inst.grad.mine.revokedOn": "Ανακλήθηκε στις {date}: {reason}.",
+  "inst.grad.mine.lastRevoked": "Η αναλυτική βαθμολογία σου της {date} ανακλήθηκε ({reason}). Η γραμματεία θα εκδώσει νέα· ως τότε μπορείς να κατεβάσεις ένα προσχέδιο."
 }

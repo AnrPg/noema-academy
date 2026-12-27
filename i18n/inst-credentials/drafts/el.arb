@@ -276,5 +276,7 @@
   "inst.creds.award.checkedSoFar": "{n, plural, one {Ελέγχθηκε # μαθητής ως τώρα.} other {Ελέγχθηκαν # μαθητές ως τώρα.}}",
   "inst.creds.award.checkMore": "Έλεγξε κι άλλους",
   "inst.creds.award.sweeping": "Έλεγχος… {n, plural, one {# μαθητής ως τώρα} other {# μαθητές ως τώρα}}",
-  "inst.creds.award.swept": "Ελέγχθηκαν όλοι: {issued} απονεμήθηκαν, {held} περιμένουν εσένα."
+  "inst.creds.award.swept": "Ελέγχθηκαν όλοι: {issued} απονεμήθηκαν, {held} περιμένουν εσένα.",
+  "inst.creds.check.replacedSub": "Αντικαταστάθηκε από νεότερη αναλυτική βαθμολογία.",
+  "inst.creds.check.replacement": "Έλεγξε την αναλυτική βαθμολογία που την αντικαθιστά"
 }

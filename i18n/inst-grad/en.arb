@@ -803,5 +803,57 @@
   "inst.grad.req.in_programme": "Admission",
   "@inst.grad.req.in_programme": {
     "description": "Degree audit: name of a requirement without its own name, by its kind"
+  },
+  "inst.grad.tr.revoked": "Revoked. The learner is told, and its check page says so.",
+  "@inst.grad.tr.revoked": {
+    "description": "Toast after the office revoked a transcript"
+  },
+  "inst.grad.tr.replaced": "Replaced",
+  "@inst.grad.tr.replaced": {
+    "description": "Pill of an issued transcript replaced by a later one"
+  },
+  "inst.grad.tr.replacedBy": "Replaced by the transcript of {date}.",
+  "@inst.grad.tr.replacedBy": {
+    "description": "Line under a replaced transcript: the date of the one that replaces it"
+  },
+  "inst.grad.tr.revokedWhy": "Revoked on {date}: {reason}.",
+  "@inst.grad.tr.revokedWhy": {
+    "description": "Line under a revoked transcript: when and why"
+  },
+  "inst.grad.tr.replacedByLabel": "Replaced by",
+  "@inst.grad.tr.replacedByLabel": {
+    "description": "Revoke form: which later transcript replaces this one"
+  },
+  "inst.grad.tr.replacedByNone": "None issued yet",
+  "@inst.grad.tr.replacedByNone": {
+    "description": "Revoke form: no later transcript chosen yet"
+  },
+  "inst.grad.tr.of": "The transcript of {date}",
+  "@inst.grad.tr.of": {
+    "description": "A transcript named by the day it was issued"
+  },
+  "inst.grad.tr.replaces": "Replaces the transcript of {date} (it’s revoked)",
+  "@inst.grad.tr.replaces": {
+    "description": "Checkbox when issuing for a learner who has a valid transcript: the new one replaces it (the old is revoked)"
+  },
+  "inst.grad.mine.revokedTitle": "No longer valid",
+  "@inst.grad.mine.revokedTitle": {
+    "description": "My transcript: heading of the transcripts that no longer hold"
+  },
+  "inst.grad.mine.of": "Transcript of {date}",
+  "@inst.grad.mine.of": {
+    "description": "My transcript: a transcript named by the day it was issued"
+  },
+  "inst.grad.mine.replacedBy": "Replaced by the one of {date}.",
+  "@inst.grad.mine.replacedBy": {
+    "description": "My transcript: a revoked transcript replaced by a later one"
+  },
+  "inst.grad.mine.revokedOn": "Revoked on {date}: {reason}.",
+  "@inst.grad.mine.revokedOn": {
+    "description": "My transcript: when and why a transcript was revoked"
+  },
+  "inst.grad.mine.lastRevoked": "Your transcript of {date} was revoked ({reason}). The office will issue a new one; until then you can download a preview.",
+  "@inst.grad.mine.lastRevoked": {
+    "description": "My transcript: the newest transcript was revoked and none replaces it yet"
   }
 }

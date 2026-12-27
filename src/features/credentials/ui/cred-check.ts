@@ -106,10 +106,20 @@ export class CredCheck extends CredScreen {
           : a.status === 'expired'
             ? this.w('check.expiredSub', { date: a.validUntil ? this.day(a.validUntil) : '' })
             : this.w('check.' + a.status + 'Sub');
+    // a transcript replaced by a later one leads to it (review 2 S2-R2-10, S1-R2-06)
+    const next = a.status === 'revoked' && a.supersededBy ? a.supersededBy : '';
     return html`<div class="p5-verdict ${tone} ck-verdict" data-status=${a.status} role="status" tabindex="-1">
-      <b>${icon(a.status === 'valid' ? 'check' : 'alert')}${this.w('check.status.' + a.status)}</b>
-      <span>${sub}</span>
-    </div>`;
+        <b>${icon(a.status === 'valid' ? 'check' : 'alert')}${this.w('check.status.' + a.status)}</b>
+        <span>${sub}</span>
+        ${next ? html`<span>${this.w('check.replacedSub')}</span>` : nothing}
+      </div>
+      ${
+        next
+          ? html`<p class="ia-row ck-replaced">
+              ${icon('forward')}<a href=${'#/check/' + encodeURIComponent(next)}>${this.w('check.replacement')}</a>
+            </p>`
+          : nothing
+      }`;
   }
 
   #facts(a: Answer): TemplateResult | typeof nothing {

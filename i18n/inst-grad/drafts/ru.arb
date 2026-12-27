@@ -200,5 +200,18 @@
   "inst.grad.req.min_ects": "ECTS, которые нужно набрать",
   "inst.grad.req.max_ects": "Предел ECTS",
   "inst.grad.req.min_average": "Средний балл",
-  "inst.grad.req.in_programme": "Зачисление"
+  "inst.grad.req.in_programme": "Зачисление",
+  "inst.grad.tr.revoked": "Отозвано. Учащийся получит уведомление, а страница проверки это покажет.",
+  "inst.grad.tr.replaced": "Заменена",
+  "inst.grad.tr.replacedBy": "Заменена выпиской от {date}.",
+  "inst.grad.tr.revokedWhy": "Отозвана {date}: {reason}.",
+  "inst.grad.tr.replacedByLabel": "Чем заменён",
+  "inst.grad.tr.replacedByNone": "Пока не выдан",
+  "inst.grad.tr.of": "Выписка от {date}",
+  "inst.grad.tr.replaces": "Заменяет выписку от {date} (она будет отозвана)",
+  "inst.grad.mine.revokedTitle": "Больше не действуют",
+  "inst.grad.mine.of": "Выписка от {date}",
+  "inst.grad.mine.replacedBy": "Заменена выпиской от {date}.",
+  "inst.grad.mine.revokedOn": "Отозвана {date}: {reason}.",
+  "inst.grad.mine.lastRevoked": "Твоя выписка от {date} отозвана ({reason}). Деканат выдаст новую, а пока можно скачать черновик."
 }

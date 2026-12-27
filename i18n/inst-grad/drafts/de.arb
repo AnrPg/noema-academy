@@ -200,5 +200,18 @@
   "inst.grad.req.min_ects": "ECTS zum Sammeln",
   "inst.grad.req.max_ects": "ECTS-Obergrenze",
   "inst.grad.req.min_average": "Notendurchschnitt",
-  "inst.grad.req.in_programme": "Zulassung"
+  "inst.grad.req.in_programme": "Zulassung",
+  "inst.grad.tr.revoked": "Widerrufen. Die Person wird benachrichtigt, und die Prüfseite zeigt es.",
+  "inst.grad.tr.replaced": "Ersetzt",
+  "inst.grad.tr.replacedBy": "Ersetzt durch den Leistungsnachweis vom {date}.",
+  "inst.grad.tr.revokedWhy": "Widerrufen am {date}: {reason}.",
+  "inst.grad.tr.replacedByLabel": "Ersetzt durch",
+  "inst.grad.tr.replacedByNone": "Noch keins ausgestellt",
+  "inst.grad.tr.of": "Der Leistungsnachweis vom {date}",
+  "inst.grad.tr.replaces": "Ersetzt den Leistungsnachweis vom {date} (er wird widerrufen)",
+  "inst.grad.mine.revokedTitle": "Nicht mehr gültig",
+  "inst.grad.mine.of": "Leistungsnachweis vom {date}",
+  "inst.grad.mine.replacedBy": "Ersetzt durch den vom {date}.",
+  "inst.grad.mine.revokedOn": "Widerrufen am {date}: {reason}.",
+  "inst.grad.mine.lastRevoked": "Dein Leistungsnachweis vom {date} wurde widerrufen ({reason}). Das Büro stellt einen neuen aus; bis dahin kannst du eine Vorschau herunterladen."
 }

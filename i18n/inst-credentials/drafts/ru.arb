@@ -276,5 +276,7 @@
   "inst.creds.award.checkedSoFar": "{n, plural, one {Пока проверен # учащийся.} few {Пока проверено # учащихся.} many {Пока проверено # учащихся.} other {Пока проверено # учащегося.}}",
   "inst.creds.award.checkMore": "Проверить ещё",
   "inst.creds.award.sweeping": "Проверка… {n, plural, one {пока # учащийся} few {пока # учащихся} many {пока # учащихся} other {пока # учащегося}}",
-  "inst.creds.award.swept": "Проверены все: выдано {issued}, ждут тебя {held}."
+  "inst.creds.award.swept": "Проверены все: выдано {issued}, ждут тебя {held}.",
+  "inst.creds.check.replacedSub": "Заменена более новой выпиской.",
+  "inst.creds.check.replacement": "Проверить выписку, которая её заменяет"
 }
