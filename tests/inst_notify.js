@@ -72,6 +72,20 @@ const badge = page => page.evaluate(s => document.querySelector(s)?.textContent?
         () => '',
       );
     ok(b0 === '6', `the Messages tab shows 6 unread (${b0})`);
+    if (b0 !== '6')
+      // what the frame drew instead (CI-only failure on PR #282): its tabs and the spaces kept for it
+      console.log(
+        '     ' +
+          (await page.evaluate(() =>
+            JSON.stringify({
+              tabs: [...document.querySelectorAll('.ns-tab')].map(t => t.getAttribute('data-tab') + ':' + t.textContent.trim()),
+              hash: location.hash,
+              kept: Object.keys(localStorage)
+                .filter(k => k.startsWith('noema-inst:'))
+                .map(k => k + '=' + localStorage.getItem(k).slice(0, 600)),
+            }),
+          )),
+      );
     ok(!(await page.$('noema-inst-area nav a[data-screen="notify.hooks"]')), 'no webhooks entry for a teacher');
     ok(await noSideways(page), 'nothing scrolls sideways');
     await axe(page, 'the inbox, 320 px');

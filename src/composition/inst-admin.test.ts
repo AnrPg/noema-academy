@@ -134,11 +134,12 @@ describe('view models', () => {
 });
 
 describe('the screens', () => {
-  test('the registry: paths under admin, managers only but "my data", nav 50–59', () => {
+  test('the registry: paths under admin, managers only but "my data" and "start teaching", nav 50–59', () => {
     for (const s of ADMIN_SCREENS) {
       assert.ok(s.path === 'admin' || s.path.startsWith('admin/'), s.id);
       assert.ok((s.nav?.order ?? 50) >= 50 && (s.nav?.order ?? 50) <= 59, s.id);
-      if (s.id !== 'admin.me') assert.deepEqual(s.roles, ['owner', 'admin'], s.id);
+      if (s.id === 'admin.start') assert.ok(s.open && !s.nav, 'start teaching: open to anyone, never in the nav (docs/adr/107)');
+      else if (s.id !== 'admin.me') assert.deepEqual(s.roles, ['owner', 'admin'], s.id);
     }
   });
 

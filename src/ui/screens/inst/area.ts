@@ -1000,6 +1000,8 @@ export class NoemaInstArea extends InstScreen {
   /** no membership yet: the invitation's code field (the way in) */
   #none(d: InstAreaDeps): TemplateResult {
     const join = d.registry.get('class.join');
+    // or their own tutoring practice (docs/adr/107)
+    const start = d.registry.get('admin.start');
     const open = (e: Event): void => {
       e.preventDefault();
       const input = (e.target as HTMLFormElement).elements.namedItem('code');
@@ -1017,6 +1019,16 @@ export class NoemaInstArea extends InstScreen {
               <button type="submit" class="ia-btn">${icon('forward')}<span>${this.t('inst.state.open')}</span></button>
             </div>
           </form>`
+        : nothing
+    }
+    ${
+      start
+        ? html`<div class="ia-card ia-join">
+            <p>${this.t('inst.state.teach')}</p>
+            <div class="ia-actions">
+              <a class="ia-btn" href=${d.registry.href(start.id)}>${icon('school')}<span>${this.t('inst.state.teachGo')}</span></a>
+            </div>
+          </div>`
         : nothing
     }`;
   }

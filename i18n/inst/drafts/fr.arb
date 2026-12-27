@@ -201,5 +201,8 @@
   "inst.space.group.registration": "Inscription",
   "inst.space.group.degree": "Mon diplôme",
   "inst.views": "Vues",
-  "inst.space.group.quality": "Assurance qualité"
+  "inst.space.group.quality": "Assurance qualité",
+  "inst.state.teach": "Tu enseignes ? Ouvre tes propres cours particuliers ; tu continues d’apprendre avec le même compte.",
+  "inst.state.teachGo": "Commencer à enseigner",
+  "inst.space.startTeaching": "Commencer à enseigner"
 }

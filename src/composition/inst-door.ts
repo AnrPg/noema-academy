@@ -99,6 +99,8 @@ export interface InstShell {
     here(hash: string): { readonly name: string; readonly role: string; readonly tabs: readonly InstTab[] } | null;
     key(hash: string): string | null;
     any(): boolean;
+    /** does the person already teach (a staff role in some institution)? */
+    teaches(): boolean;
     menu(hash: string): readonly ({ label: string; sub?: string; icon?: string; href?: string; run?: () => void; cls?: string } | '-')[];
   }): void;
   setTab(key: string | null): void;
@@ -230,9 +232,18 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
       .then(p => p.spaces(deps))
       .then(
         list => {
-          // the open area's own words (its terms, badges) stay until it reports again
+          // the open area's own words (its terms, badges) stay until it reports again; the space open now keeps its
+          // report even when its tabs differ in number (a section shown once its data is in): the area reports again on
+          // every change, and a plain list here would wipe its badges until then (the Messages tab's unread count)
           const old = kept().spaces;
-          keep(list.map(x => old.find(o => o.tenantId === x.tenantId && o.name === x.name && o.tabs.length === x.tabs.length) ?? x));
+          const open = inInst(location.hash) ? deps.recall() : null;
+          keep(
+            list.map(
+              x =>
+                old.find(o => o.tenantId === x.tenantId && o.name === x.name && (o.tabs.length === x.tabs.length || o.tenantId === open)) ??
+                x,
+            ),
+          );
           shell.drawTabs();
         },
         (e: unknown) => {
@@ -246,6 +257,7 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
     here: hash => (inInst(hash) ? current() : null),
     key: hash => (inInst(hash) ? (current()?.tenantId ?? null) : null),
     any: () => kept().spaces.length > 0,
+    teaches: () => kept().spaces.some(x => x.kind === 'tutor' || x.kind === 'work'),
     menu: hash => {
       const all = kept().spaces;
       const here = inInst(hash) ? current() : null;
@@ -287,6 +299,10 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
               },
             },
         ...(here ? [{ label: T('inst.space.myData', { name: here.name }), icon: 'lock', href: '#/inst/admin/me' }] : []),
+        // a learner opens their own tutoring practice beside their school (docs/adr/107)
+        ...(all.some(x => x.kind === 'tutor' || x.kind === 'work')
+          ? []
+          : [{ label: T('inst.space.startTeaching'), icon: 'school', href: '#/inst/admin/start' }]),
       ];
     },
   });

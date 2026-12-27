@@ -472,5 +472,7 @@
   "sh.joinInst": "Einer Einrichtung beitreten",
   "sh.joinInstSub": "Mit einem Einladungscode",
   "sh.tabN": "{label}, {n} neu",
-  "sh.moreTabsOn": "{label}, weitere Bereiche"
+  "sh.moreTabsOn": "{label}, weitere Bereiche",
+  "sh.startTeaching": "Unterrichten beginnen",
+  "sh.startTeachingSub": "Deine eigene Nachhilfe"
 }

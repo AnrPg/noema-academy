@@ -807,5 +807,17 @@
   "inst.space.group.quality": "Quality assurance",
   "@inst.space.group.quality": {
     "description": "Organisation › group of sub-tabs: the quality-assurance exports and templates"
+  },
+  "inst.state.teach": "Do you teach? Open your own tutoring practice; you keep learning with the same account.",
+  "@inst.state.teach": {
+    "description": "Card under the invitation code on the empty institutions page: the way to start teaching."
+  },
+  "inst.state.teachGo": "Start teaching",
+  "@inst.state.teachGo": {
+    "description": "Button on that card: opens \"Start teaching\"."
+  },
+  "inst.space.startTeaching": "Start teaching",
+  "@inst.space.startTeaching": {
+    "description": "Switcher menu item for a person who teaches nowhere yet: opens the page where they open their own tutoring practice."
   }
 }

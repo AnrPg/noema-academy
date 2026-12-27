@@ -110,3 +110,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [104](104-verifiable-credentials-open-badges.md) | Verifiable credentials: Open Badges 3.0, signing keys, micro-credentials and the EDC mapping | accepted |
 | [105](105-wallets-revocation-and-public-check.md) | Wallet offers over OID4VCI, revocation with a Bitstring Status List, and the public check page | accepted |
 | [106](106-quality-assurance-exports.md) | Quality-assurance packs of a programme: templates as plugins, reproducible exports | accepted |
+| [107](107-start-teaching-self-serve-practice.md) | "Start teaching": a learner opens their own tutoring practice from the app | accepted |

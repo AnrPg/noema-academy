@@ -52,6 +52,8 @@ export interface ShellSpaces {
   key(hash: string): string | null;
   /** does the person have a space besides My learning (the switcher shows)? */
   any(): boolean;
+  /** does the person already teach somewhere (a staff role in an institution: docs/adr/107)? */
+  teaches(): boolean;
   menu(hash: string): readonly MenuEntry[];
 }
 export const KEPT = 'kept';
@@ -922,6 +924,7 @@ export function createHost(core: HostCore) {
     registerSpaces,
     /** does the person have a space of an institution (docs/adr/073)? */
     spacesAny: (): boolean => SPACES?.any() ?? false,
+    spacesTeach: (): boolean => SPACES?.teaches() ?? false,
     /** the tab shown as the one open (a space's section the open area names: docs/adr/073) */
     setTab: (key: string | null) => {
       chromeNow = { ...chromeNow, tab: key };

@@ -73,6 +73,7 @@ const SCREENS = [
   ['admin/audit', 'noema-inst-admin-audit .ia-item'],
   ['admin/oversight', 'noema-inst-admin-oversight .ov-card'],
   ['admin/me', 'noema-inst-admin-me .ia-card'],
+  ['admin/start', 'noema-inst-admin-start #st-name'],
 ];
 
 (async () => {
@@ -256,6 +257,35 @@ const SCREENS = [
     await axe(page, 'the learners’ table, desktop');
     await shot(page, 'consent-learners-1280');
     await ctx.close();
+  }
+
+  console.log('— 3b · a learner starts teaching (docs/adr/107)');
+  {
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: DSF });
+    const who = demo.people.learners[1];
+    const page = await openInst(ctx, url, { fake, person: who, hash: '#/inst/admin/start' });
+    ok(await go(page, '#/inst/admin/start', 'noema-inst-admin-start #st-name'), 'a learner opens “Start teaching”');
+    ok(await page.$eval('#st-country', x => /^[A-Z]{2}$/.test(x.value)), 'a country is chosen already');
+    ok(await noSideways(page), '“Start teaching” fits at 320 px');
+    await axe(page, '“Start teaching”, 320 px');
+    await shot(page, 'start-teaching-320');
+    await page.fill('#st-name', 'Lessons by a learner');
+    await page.click('noema-inst-admin-start button[type=submit]');
+    ok(await page.waitForSelector('noema-inst-admin-setup .ia-step', { timeout: 20000 }).then(() => true, () => false), 'the setup checklist of the new practice opens');
+    const mine = (await fake.client(who).iamListMyMemberships({})).memberships;
+    const practice = mine.find(m => m.tenantName === 'Lessons by a learner');
+    ok(!!practice && practice.tenantKind === 'tutor' && practice.roles.includes('owner'), 'they own a tutoring practice');
+    ok(mine.some(m => m.tenantId === demo.school.id && m.roles.includes('learner')), 'and are still a learner in the school');
+    await ctx.close();
+    // a person in no institution: the empty page offers it beside the invitation code
+    const ctx2 = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: DSF });
+    const page2 = await openInst(ctx2, url, { fake, person: 'p_nobody_yet', hash: '#/inst' });
+    ok(
+      await page2.waitForSelector('noema-inst-area a[href="#/inst/admin/start"]', { timeout: 20000 }).then(() => true, () => false),
+      'with no membership, the empty page links to “Start teaching”',
+    );
+    await axe(page2, 'the empty page, 320 px');
+    await ctx2.close();
   }
 
   console.log('— 4 · five languages');
