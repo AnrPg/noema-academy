@@ -36,6 +36,7 @@ import { trainingGate } from './gate.ts';
 import { chooseScenarios, libraryOf, scenarioOf, SCENARIOS } from '../domain/scenarios.ts';
 import { diagnosticProfileOf } from '../domain/profile.ts';
 import { trainingSuggestions } from '../domain/suggestions.ts';
+import { sameJson } from '../domain/progress.ts';
 import { gatherPatterns, RUNS_READ } from './patterns.ts';
 import { afterTraining, newestCatalogue, overallView, refreshProgress } from './progress.ts';
 import { catalogReader, type CatalogReader } from '../../pedagogy/application/catalog.ts';
@@ -67,8 +68,9 @@ const publicResult = (r: SimulationResult): { criteria: Readonly<Record<string, 
   criteria: r.criteria,
   total: r.total,
 });
+/** by content: a stored result comes back from jsonb with its keys in another order */
 const sameResult = (a: SimulationResult | null, b: SimulationResult | null): boolean =>
-  JSON.stringify(a ? publicResult(a) : null) === JSON.stringify(b ? publicResult(b) : null);
+  sameJson(a ? publicResult(a) : null, b ? publicResult(b) : null);
 
 export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): void {
   const reader = d.reader ?? catalogReader();
@@ -301,6 +303,7 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
         terms: s.terms,
         minutes: s.minutes,
         audience: s.audience,
+        ...(s.engine === 'dialogue@1' && s.partner ? { partner: s.partner } : {}),
       }));
       const progressOut = {
         completed: progress['completed'],
@@ -558,7 +561,9 @@ export function handleTrainingOperations(bus: OperationBus, d: TrainingDeps): vo
               return { id, title: s ? textIn(s.title, locale) : id };
             }),
             terms: x.terms,
-            ...(x.technique !== null && x.axis !== null ? { technique: { term: x.technique, unit: { axis: x.axis, term: x.technique } } } : {}),
+            ...(x.technique !== null && x.axis !== null
+              ? { technique: { term: x.technique, unit: { axis: x.axis, term: x.technique } } }
+              : {}),
             classes: x.classes,
             cells: x.cells,
             evidence: x.evidence,

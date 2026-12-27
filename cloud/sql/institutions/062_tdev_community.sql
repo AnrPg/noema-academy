@@ -7,7 +7,7 @@
 -- The API's role (noema_app) owns no table, so row-level security applies (policies generated into 090_policies.sql from
 -- src/contracts/authz.ts). An observer is told through the notifications of 010_notify.sql (kind tdev.observation).
 -- Nothing is deleted but by erasure (006_retention.sql), except leaving a group.
--- Runs after 055 and before 090_policies.sql. Idempotent: safe to run again. Needs 002 to 038.
+-- Runs after 060 and before 090_policies.sql. Idempotent: safe to run again. Needs 002 to 038.
 
 -- ── progress ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 create table if not exists inst.tdev_studies (
@@ -63,10 +63,13 @@ create table if not exists inst.tdev_observations (
   person_id      text not null,
   observer_id    text not null,
   kind           text not null check (kind in ('peer', 'mentor')),
+  -- the lesson observed: a class the person teaches and when the lesson starts (both or neither), with the class's
+  -- title copied, as the plan's (the observer may read neither)
   class_id       text,
-  lesson_id      text check (lesson_id is null or lesson_id ~ '^al_[A-Za-z0-9_-]{6,64}$'),
   lesson_at      bigint,
+  class_title    text check (class_title is null or char_length(class_title) <= 200),
   plan_id        text check (plan_id is null or plan_id ~ '^lp_[A-Za-z0-9_-]{6,64}$'),
+  plan_title     text check (plan_title is null or char_length(plan_title) <= 200),
   focus          text[] not null check (cardinality(focus) between 1 and 6),
   rubric         text not null,
   rubric_version text not null check (rubric_version ~ '^\d+\.\d+\.\d+$'),
@@ -80,8 +83,20 @@ create table if not exists inst.tdev_observations (
   check (person_id <> observer_id),
   check ((status = 'requested') = (answered_at is null)),
   check (status = 'submitted' or (jsonb_array_length(notes) = 0 and comment is null)),
-  check ((lesson_id is null) = (class_id is null))
+  constraint tdev_observations_lesson check ((lesson_at is null) = (class_id is null))
 );
+-- UI-6: a lesson is named by its class and start, not by an attendance sheet (lesson_id, dropped with its check)
+alter table inst.tdev_observations drop column if exists lesson_id;
+alter table inst.tdev_observations add column if not exists class_title text
+  check (class_title is null or char_length(class_title) <= 200);
+alter table inst.tdev_observations add column if not exists plan_title text
+  check (plan_title is null or char_length(plan_title) <= 200);
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'tdev_observations_lesson') then
+    alter table inst.tdev_observations add constraint tdev_observations_lesson check ((lesson_at is null) = (class_id is null));
+  end if;
+end $$;
 create index if not exists tdev_observations_person on inst.tdev_observations (tenant_id, person_id, requested_at);
 create index if not exists tdev_observations_observer on inst.tdev_observations (tenant_id, observer_id, requested_at);
 
@@ -96,8 +111,9 @@ begin
     return new;
   end if;
   if new.tenant_id <> old.tenant_id or new.person_id <> old.person_id or new.kind <> old.kind
-     or new.class_id is distinct from old.class_id or new.lesson_id is distinct from old.lesson_id
-     or new.lesson_at is distinct from old.lesson_at or new.plan_id is distinct from old.plan_id or new.focus <> old.focus
+     or new.class_id is distinct from old.class_id or new.lesson_at is distinct from old.lesson_at
+     or new.class_title is distinct from old.class_title or new.plan_id is distinct from old.plan_id
+     or new.plan_title is distinct from old.plan_title or new.focus <> old.focus
      or new.rubric <> old.rubric or new.rubric_version <> old.rubric_version or new.requested_at <> old.requested_at then
     raise exception 'an observation keeps who and what it is about' using errcode = '23514';
   end if;
@@ -153,6 +169,22 @@ create or replace function inst.tdev_colleagues(p_tenant text, p_people text[])
 $$;
 revoke all on function inst.tdev_colleagues(text, text[]) from public;
 
+-- The tenant's teaching staff whose name holds the text asked (any case), the person left out, by name: a teacher asks
+-- someone outside their practice groups to observe (UI-6, "Someone else"). Answered only to the teaching staff.
+create or replace function inst.tdev_find_colleagues(p_tenant text, p_q text, p_limit integer)
+  returns table (person_id text, display_name text, roles text[])
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select m.person_id, m.display_name, m.roles
+    from inst.memberships m
+   where inst.person_holds(p_tenant, array['owner', 'admin', 'teacher'])
+     and m.tenant_id = p_tenant and m.status = 'active' and m.person_id <> inst.current_person()
+     and m.roles && array['owner', 'admin', 'teacher']
+     and strpos(lower(coalesce(m.display_name, '')), lower(p_q)) > 0
+   order by m.display_name, m.person_id
+   limit least(greatest(p_limit, 0), 50)
+$$;
+revoke all on function inst.tdev_find_colleagues(text, text, integer) from public;
+
 -- ── the erasure lock (as 038's inst.tdev_write_allowed) ────────────────────────────────────────────────────────────────
 -- a row written in the person's name while their data in the tenant is being erased would outlive the erasure
 create or replace function inst.tdev_community_write_allowed() returns trigger
@@ -192,7 +224,9 @@ begin
 end $$;
 
 -- a notification gets its deliveries from the person's own choices (010_notify.sql), now with the kind of this file:
--- before a person chooses, e-mail for an observation asked of them or answered (DEFAULT_CHANNELS in src/contracts/notify.ts)
+-- before a person chooses, e-mail for an observation asked of them or answered (DEFAULT_CHANNELS in src/contracts/notify.ts).
+-- This is the last definition in file order, so its list holds every kind whose default is e-mail, those of 060 too;
+-- src/contracts/notify-sql.test.ts checks that it equals DEFAULT_CHANNELS
 create or replace function inst.notification_plan() returns trigger
 language plpgsql security definer set search_path = pg_catalog, inst as $$
 declare
@@ -202,7 +236,7 @@ declare
 begin
   select * into p from inst.notify_prefs where person_id = new.person_id;
   chans := coalesce(p.channels -> new.kind,
-                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'tdev.observation') then '["email"]'::jsonb else '[]'::jsonb end);
+                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'wellbeing.escalated', 'wellbeing.contact', 'tdev.observation') then '["email"]'::jsonb else '[]'::jsonb end);
   for c in select jsonb_array_elements_text(chans) loop
     if c in ('email', 'push') then
       insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)
@@ -234,5 +268,6 @@ do $$ begin
     execute 'revoke delete, truncate on inst.tdev_observations from noema_app';
     execute 'grant select, insert, delete on inst.tdev_group_members to noema_app';
     execute 'grant execute on function inst.tdev_colleagues(text, text[]) to noema_app';
+    execute 'grant execute on function inst.tdev_find_colleagues(text, text, integer) to noema_app';
   end if;
 end $$;

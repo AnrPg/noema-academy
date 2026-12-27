@@ -11,6 +11,7 @@
  */
 import {
   AUDIENCES,
+  CONVERSATION_PARTNERS,
   CLASSROOM_MOVE_KINDS,
   CLASSROOM_NEEDS,
   ENGINE_IDS,
@@ -328,6 +329,9 @@ export function scenarioProblems(file: ScenarioFile, terms?: ReadonlySet<string>
     textProblems(`${s.id}.summary`, s.summary, out);
     if (!s.terms.length) out.push(`${s.id}: names no pedagogy term`);
     if (!(AUDIENCES as readonly string[]).includes(s.audience)) out.push(`${s.id}: audience ${s.audience as string}`);
+    const partner = (s as { readonly partner?: unknown }).partner;
+    if (partner !== undefined && (s.engine !== 'dialogue@1' || !(CONVERSATION_PARTNERS as readonly unknown[]).includes(partner)))
+      out.push(`${s.id}: partner ${JSON.stringify(partner)} (a dialogue's: ${CONVERSATION_PARTNERS.join(', ')})`);
     const [lo, hi] = MINUTES[s.engine] ?? [1, 15];
     if (!(s.minutes >= lo && s.minutes <= hi)) out.push(`${s.id}: minutes (${String(lo)} … ${String(hi)} for ${s.engine})`);
     const used = [

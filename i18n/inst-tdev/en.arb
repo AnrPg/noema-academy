@@ -136,34 +136,6 @@
   "@inst.tdev.home.atPhase": {
     "description": "Continue: the phase a rehearsal was left at, “phase 2 of 5”."
   },
-  "inst.tdev.home.tile.rehearsals": "{n, plural, one {Rehearsal} other {Rehearsals}}",
-  "@inst.tdev.home.tile.rehearsals": {
-    "description": "Tile: the rehearsals made."
-  },
-  "inst.tdev.home.tile.simulations": "{n, plural, one {Simulation} other {Simulations}}",
-  "@inst.tdev.home.tile.simulations": {
-    "description": "Tile: classroom simulations done."
-  },
-  "inst.tdev.home.tile.diagnoses": "{n, plural, one {Diagnosis} other {Diagnoses}}",
-  "@inst.tdev.home.tile.diagnoses": {
-    "description": "Tile: diagnoses of virtual learners done."
-  },
-  "inst.tdev.home.tile.accuracy": "Diagnostic accuracy (out of 10)",
-  "@inst.tdev.home.tile.accuracy": {
-    "description": "Tile: mean accuracy of diagnoses out of ten."
-  },
-  "inst.tdev.home.suggested": "Suggested for you · {n}",
-  "@inst.tdev.home.suggested": {
-    "description": "Heading of the suggestions on the training home."
-  },
-  "inst.tdev.home.allSuggestions": "All suggestions",
-  "@inst.tdev.home.allSuggestions": {
-    "description": "Link to every suggestion."
-  },
-  "inst.tdev.home.noSuggestions": "No suggestions right now.",
-  "@inst.tdev.home.noSuggestions": {
-    "description": "No suggestion now."
-  },
   "inst.tdev.practice.title": "Short simulations",
   "@inst.tdev.practice.title": {
     "description": "Title of the list of scenarios."
@@ -175,14 +147,6 @@
   "inst.tdev.practice.all": "All",
   "@inst.tdev.practice.all": {
     "description": "Every kind of scenario."
-  },
-  "inst.tdev.practice.best": "best {score}",
-  "@inst.tdev.practice.best": {
-    "description": "Best score of a scenario."
-  },
-  "inst.tdev.practice.last": "last {score}",
-  "@inst.tdev.practice.last": {
-    "description": "Last score of a scenario."
   },
   "inst.tdev.practice.none": "No scenarios of this kind yet.",
   "@inst.tdev.practice.none": {
@@ -704,18 +668,6 @@
   "@inst.tdev.criterion.workload": {
     "description": "A criterion of a simulation run (docs/adr/098): each learner’s weekly work fitting the time they had. One to three words."
   },
-  "inst.tdev.audience.class": "For class teachers",
-  "@inst.tdev.audience.class": {
-    "description": "Whom a scenario fits: for teachers of a school class."
-  },
-  "inst.tdev.audience.tutor": "For tutors",
-  "@inst.tdev.audience.tutor": {
-    "description": "Whom a scenario fits: for tutors of one learner or a few."
-  },
-  "inst.tdev.audience.any": "For every teacher",
-  "@inst.tdev.audience.any": {
-    "description": "Whom a scenario fits: for any teacher."
-  },
   "inst.tdev.classroom.effect.disturbance": "Noise from outside",
   "@inst.tdev.classroom.effect.disturbance": {
     "description": "An effect of a segment of a lesson with a virtual class (classroom@1): noise from outside."
@@ -892,26 +844,6 @@
   "@inst.tdev.practicum.note.forgot": {
     "description": "A note on a week of a practicum: the retention check: forgotten."
   },
-  "inst.tdev.reference.lecture": "A lecture",
-  "@inst.tdev.reference.lecture": {
-    "description": "A reference play a run is scored against (docs/adr/098): a lesson of whole-class explanation only."
-  },
-  "inst.tdev.reference.groups": "Group work only",
-  "@inst.tdev.reference.groups": {
-    "description": "A reference play a run is scored against (docs/adr/098): free group work every segment."
-  },
-  "inst.tdev.reference.reference": "The reference teacher",
-  "@inst.tdev.reference.reference": {
-    "description": "A reference play a run is scored against (docs/adr/098): the engine’s reference teacher."
-  },
-  "inst.tdev.reference.new-only": "Only new material",
-  "@inst.tdev.reference.new-only": {
-    "description": "A reference play a run is scored against (docs/adr/098): new material every week with bare marks."
-  },
-  "inst.tdev.reference.retrieval-only": "Only retrieval",
-  "@inst.tdev.reference.retrieval-only": {
-    "description": "A reference play a run is scored against (docs/adr/098): retrieval every week."
-  },
   "inst.tdev.suggestion.misconception_after_reteach": "A wrong answer is still there after you taught it again: practise a cognitive conflict",
   "@inst.tdev.suggestion.misconception_after_reteach": {
     "description": "A private training suggestion, seen only by the teacher (docs/adr/099)."
@@ -1056,18 +988,6 @@
   "@inst.tdev.insight.not_a_cause": {
     "description": "Shown with every insight: a link between a pedagogy choice and what happened in class is an indication, never proof that the choice caused it."
   },
-  "inst.tdev.insight.comparison.with_vs_without": "Lessons with {term} and lessons without it",
-  "@inst.tdev.insight.comparison.with_vs_without": {
-    "description": "The comparison of an indication. {term}: the name of a pedagogy catalogue term."
-  },
-  "inst.tdev.insight.sample": "{n, plural, one {# answer} other {# answers}} · {lessons, plural, one {# lesson} other {# lessons}}",
-  "@inst.tdev.insight.sample": {
-    "description": "The sample of one side of an indication. {n}: answers or learners counted; {lessons}: lessons counted."
-  },
-  "inst.tdev.insight.range": "95 % range: {low}–{high}",
-  "@inst.tdev.insight.range": {
-    "description": "The uncertainty of a rate or a difference (a 95 % interval). {low}, {high}: percentages."
-  },
   "inst.tdev.insight.held.no_comparison": "Nothing to compare yet: every lesson has this choice, or none has",
   "@inst.tdev.insight.held.no_comparison": {
     "description": "Why an indication is held back, shown instead of its numbers (docs/adr/099)."
@@ -1084,10 +1004,6 @@
   "@inst.tdev.progress.title": {
     "description": "The title of the teacher’s own progress in training (docs/adr/100). Two or three words."
   },
-  "inst.tdev.progress.learned": "Learned",
-  "@inst.tdev.progress.learned": {
-    "description": "A training unit (a pedagogy term) the teacher has studied. One or two words."
-  },
   "inst.tdev.progress.practised": "{runs, plural, one {Practised in one simulation} other {Practised in # simulations}}",
   "@inst.tdev.progress.practised": {
     "description": "{runs}: how many different simulations practised the unit (each scenario and seed once). Never a score."
@@ -1100,17 +1016,9 @@
   "@inst.tdev.progress.reviewed": {
     "description": "{done}: the spaced reviews done of five (1, 3, 7, 16, 35 days)."
   },
-  "inst.tdev.progress.step": "Day {day}",
-  "@inst.tdev.progress.step": {
-    "description": "A step of the spaced review. {day}: days after learning (1, 3, 7, 16 or 35)."
-  },
   "inst.tdev.progress.due": "Due for review",
   "@inst.tdev.progress.due": {
     "description": "A unit whose review is due now. One to three words."
-  },
-  "inst.tdev.progress.nextReview": "Next review: {date}",
-  "@inst.tdev.progress.nextReview": {
-    "description": "{date}: when the next spaced review of a unit is due."
   },
   "inst.tdev.progress.dueNone": "Nothing to review today",
   "@inst.tdev.progress.dueNone": {
@@ -1119,10 +1027,6 @@
   "inst.tdev.progress.record": "Worked out by {engine} on {date}, from your runs, plans and study",
   "@inst.tdev.progress.record": {
     "description": "How a progress record explains itself (a derived record). {engine}: the engine version; {date}: when it was computed."
-  },
-  "inst.tdev.progress.history": "Earlier records",
-  "@inst.tdev.progress.history": {
-    "description": "The earlier records of a unit (its history). One or two words."
   },
   "inst.tdev.progress.noScore": "This is your own record of what you did: never a grade, never compared with anyone.",
   "@inst.tdev.progress.noScore": {
@@ -1172,21 +1076,9 @@
   "@inst.tdev.obs.status.submitted": {
     "description": "An observation the observer answered. One word."
   },
-  "inst.tdev.obs.asked": "Asked by me",
-  "@inst.tdev.obs.asked": {
-    "description": "The list of observations the teacher asked for. Two to four words."
-  },
-  "inst.tdev.obs.askedOfMe": "Asked of me",
-  "@inst.tdev.obs.askedOfMe": {
-    "description": "The list of observations asked of the teacher. Two to four words."
-  },
   "inst.tdev.obs.request": "Ask for an observation",
   "@inst.tdev.obs.request": {
     "description": "A button: ask someone to observe a lesson. Two to four words."
-  },
-  "inst.tdev.obs.observer": "Observer",
-  "@inst.tdev.obs.observer": {
-    "description": "The label of the person who observes. One word."
   },
   "inst.tdev.obs.focus": "What to look at",
   "@inst.tdev.obs.focus": {
@@ -1199,10 +1091,6 @@
   "inst.tdev.obs.comment": "Comment",
   "@inst.tdev.obs.comment": {
     "description": "The label of the observer’s free comment. One or two words."
-  },
-  "inst.tdev.obs.submit": "Send",
-  "@inst.tdev.obs.submit": {
-    "description": "A button: send the observation. One to three words."
   },
   "inst.tdev.obs.decline": "Decline",
   "@inst.tdev.obs.decline": {
@@ -1295,5 +1183,1865 @@
   "inst.tdev.problem.subject": "Give the subject a name.",
   "@inst.tdev.problem.subject": {
     "description": "Why a request of the teacher’s progress or community is refused (rule subject). One sentence."
+  },
+  "inst.tdev.t6home.group.practise": "Practise",
+  "@inst.tdev.t6home.group.practise": {
+    "description": "A group of the training home’s tiles: kinds of practice."
+  },
+  "inst.tdev.t6home.group.back": "Look back",
+  "@inst.tdev.t6home.group.back": {
+    "description": "A group of the training home’s tiles: looking back at one’s own teaching."
+  },
+  "inst.tdev.t6home.group.peers": "With colleagues",
+  "@inst.tdev.t6home.group.peers": {
+    "description": "A group of the training home’s tiles: training with colleagues."
+  },
+  "inst.tdev.t6home.tile.rehearse": "Rehearse a plan",
+  "@inst.tdev.t6home.tile.rehearse": {
+    "description": "A tile of the training home: rehearse a lesson plan."
+  },
+  "inst.tdev.t6home.tile.sims": "Short simulations",
+  "@inst.tdev.t6home.tile.sims": {
+    "description": "A tile of the training home: short classroom simulations."
+  },
+  "inst.tdev.t6home.tile.diagnose": "Diagnose a learner",
+  "@inst.tdev.t6home.tile.diagnose": {
+    "description": "A tile of the training home: diagnose a virtual learner."
+  },
+  "inst.tdev.t6home.tile.class": "Classroom simulation",
+  "@inst.tdev.t6home.tile.class": {
+    "description": "A tile of the training home: a whole virtual class."
+  },
+  "inst.tdev.t6home.tile.practicum": "Virtual practicum",
+  "@inst.tdev.t6home.tile.practicum": {
+    "description": "A tile of the training home: twelve weeks with three virtual learners."
+  },
+  "inst.tdev.t6home.tile.talk": "Difficult conversations",
+  "@inst.tdev.t6home.tile.talk": {
+    "description": "A tile of the training home: difficult conversations (a parent, a learner, a colleague)."
+  },
+  "inst.tdev.t6home.tile.reflect": "Reflect on a lesson",
+  "@inst.tdev.t6home.tile.reflect": {
+    "description": "A tile of the training home: reflect on a lesson one taught."
+  },
+  "inst.tdev.t6home.tile.insights": "Insights",
+  "@inst.tdev.t6home.tile.insights": {
+    "description": "A tile of the training home: what happened after one’s pedagogy choices."
+  },
+  "inst.tdev.t6home.tile.progress": "Progress & reviews",
+  "@inst.tdev.t6home.tile.progress": {
+    "description": "A tile of the training home: one’s training units and their spaced reviews."
+  },
+  "inst.tdev.t6home.tile.profile": "Diagnostic profile",
+  "@inst.tdev.t6home.tile.profile": {
+    "description": "A tile of the training home: one’s diagnostic profile (in words, never a number)."
+  },
+  "inst.tdev.t6home.tile.observe": "Observations",
+  "@inst.tdev.t6home.tile.observe": {
+    "description": "A tile of the training home: peer observations."
+  },
+  "inst.tdev.t6home.tile.groups": "Practice groups",
+  "@inst.tdev.t6home.tile.groups": {
+    "description": "A tile of the training home: practice groups of colleagues by subject."
+  },
+  "inst.tdev.t6home.tile.badges": "Badges",
+  "@inst.tdev.t6home.tile.badges": {
+    "description": "A tile of the training home: training badges."
+  },
+  "inst.tdev.t6home.tip.rehearse": "Walk through a plan with a clock",
+  "@inst.tdev.t6home.tip.rehearse": {
+    "description": "The line under a tile when nothing is counted: what it is."
+  },
+  "inst.tdev.t6home.tip.sims": "A classroom moment, one choice at a time",
+  "@inst.tdev.t6home.tip.sims": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.diagnose": "Find the idea behind the errors",
+  "@inst.tdev.t6home.tip.diagnose": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.class": "A whole virtual class",
+  "@inst.tdev.t6home.tip.class": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.practicum": "Twelve weeks, three learners",
+  "@inst.tdev.t6home.tip.practicum": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.talk": "A parent, a learner, a colleague",
+  "@inst.tdev.t6home.tip.talk": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.reflect": "Two taps after a lesson",
+  "@inst.tdev.t6home.tip.reflect": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.insights": "What followed your choices",
+  "@inst.tdev.t6home.tip.insights": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.progress": "Each unit and its reviews",
+  "@inst.tdev.t6home.tip.progress": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.profile": "Your four criteria, in words",
+  "@inst.tdev.t6home.tip.profile": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.observe": "Ask, observe, read",
+  "@inst.tdev.t6home.tip.observe": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.groups": "Colleagues of your subject",
+  "@inst.tdev.t6home.tip.groups": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.tip.badges": "One per training unit",
+  "@inst.tdev.t6home.tip.badges": {
+    "description": "The line under a tile when nothing is counted."
+  },
+  "inst.tdev.t6home.status.done": "{n, plural, =0 {None yet} one {# done} other {# done}}",
+  "@inst.tdev.t6home.status.done": {
+    "description": "A tile’s status: runs completed. {n}: how many."
+  },
+  "inst.tdev.t6home.status.open": "Under way",
+  "@inst.tdev.t6home.status.open": {
+    "description": "A tile’s status: a run is under way."
+  },
+  "inst.tdev.t6home.status.rehearsals": "{n, plural, =0 {None yet} one {# rehearsal} other {# rehearsals}}",
+  "@inst.tdev.t6home.status.rehearsals": {
+    "description": "A tile’s status. {n}: rehearsals made."
+  },
+  "inst.tdev.t6home.status.waiting": "{n, plural, =0 {Nothing waiting} one {# waiting} other {# waiting}}",
+  "@inst.tdev.t6home.status.waiting": {
+    "description": "A tile’s status. {n}: lessons waiting for a reflection."
+  },
+  "inst.tdev.t6home.status.due": "{n, plural, =0 {Nothing due} one {# due} other {# due}}",
+  "@inst.tdev.t6home.status.due": {
+    "description": "A tile’s status. {n}: reviews due."
+  },
+  "inst.tdev.t6home.status.weakest": "To work on: {criterion}",
+  "@inst.tdev.t6home.status.weakest": {
+    "description": "The profile tile’s status: the criterion to work on, in words (never a number). {criterion}: its name."
+  },
+  "inst.tdev.t6home.status.toWrite": "{n, plural, one {# to write} other {# to write}}",
+  "@inst.tdev.t6home.status.toWrite": {
+    "description": "A tile’s status. {n}: observations asked of the teacher, to write."
+  },
+  "inst.tdev.t6home.status.groups": "{n, plural, =0 {Not in a group} one {# group} other {# groups}}",
+  "@inst.tdev.t6home.status.groups": {
+    "description": "A tile’s status. {n}: practice groups the teacher is in."
+  },
+  "inst.tdev.t6home.status.badges": "{n, plural, =0 {None earned yet} one {# earned} other {# earned}}",
+  "@inst.tdev.t6home.status.badges": {
+    "description": "A tile’s status. {n}: badges earned."
+  },
+  "inst.tdev.t6home.advisor.kicker": "This week",
+  "@inst.tdev.t6home.advisor.kicker": {
+    "description": "The label over the advisor’s card on the training home."
+  },
+  "inst.tdev.t6home.advisor.week": "Suggestion · week {n}",
+  "@inst.tdev.t6home.advisor.week": {
+    "description": "The label over the advisor’s card. {n}: the ISO week’s number."
+  },
+  "inst.tdev.t6home.advisor.weekShort": "Week {n}",
+  "@inst.tdev.t6home.advisor.weekShort": {
+    "description": "A past week’s pill. {n}: the ISO week’s number."
+  },
+  "inst.tdev.t6home.advisor.plan": "Plan it",
+  "@inst.tdev.t6home.advisor.plan": {
+    "description": "A button: plan the suggested technique in a lesson."
+  },
+  "inst.tdev.t6home.advisor.later": "Not now",
+  "@inst.tdev.t6home.advisor.later": {
+    "description": "A button: put the suggestion off for this week."
+  },
+  "inst.tdev.t6home.advisor.why": "Why this",
+  "@inst.tdev.t6home.advisor.why": {
+    "description": "A link from the home’s card to the advisor’s page."
+  },
+  "inst.tdev.t6home.advisor.back": "Show it again",
+  "@inst.tdev.t6home.advisor.back": {
+    "description": "A button: show the card put off again."
+  },
+  "inst.tdev.t6home.advisor.notVerdict": "A proposal, not a verdict: you know your class.",
+  "@inst.tdev.t6home.advisor.notVerdict": {
+    "description": "In the ⓘ of the reason."
+  },
+  "inst.tdev.t6home.advisor.learn": "Learn: {term}",
+  "@inst.tdev.t6home.advisor.learn": {
+    "description": "A link to the technique’s page in the catalogue. {term}: its name."
+  },
+  "inst.tdev.t6home.advisor.unit": "Its page in the catalogue",
+  "@inst.tdev.t6home.advisor.unit": {
+    "description": "Under the Learn link."
+  },
+  "inst.tdev.t6home.advisor.practise": "Practise: {title}",
+  "@inst.tdev.t6home.advisor.practise": {
+    "description": "A button that starts the scenario. {title}: the scenario."
+  },
+  "inst.tdev.t6home.advisor.learnedSaved": "Noted in your progress. Only you see it.",
+  "@inst.tdev.t6home.advisor.learnedSaved": {
+    "description": "A toast after “I studied it”."
+  },
+  "inst.tdev.t6home.advisor.planIn": "Plan it in a lesson",
+  "@inst.tdev.t6home.advisor.planIn": {
+    "description": "The heading of the Plan it panel."
+  },
+  "inst.tdev.t6home.advisor.planHow": "Open a plan and add {term} to its pedagogy.",
+  "@inst.tdev.t6home.advisor.planHow": {
+    "description": "Under it. {term}: the technique."
+  },
+  "inst.tdev.t6home.advisor.status.draft": "Draft",
+  "@inst.tdev.t6home.advisor.status.draft": {
+    "description": "A lesson plan’s state."
+  },
+  "inst.tdev.t6home.advisor.status.published": "Published",
+  "@inst.tdev.t6home.advisor.status.published": {
+    "description": "A lesson plan’s state."
+  },
+  "inst.tdev.t6home.advisor.status.discarded": "Discarded",
+  "@inst.tdev.t6home.advisor.status.discarded": {
+    "description": "A lesson plan’s state."
+  },
+  "inst.tdev.t6home.advisor.newPlan": "A new plan",
+  "@inst.tdev.t6home.advisor.newPlan": {
+    "description": "A link to make a new lesson plan."
+  },
+  "inst.tdev.t6home.advisor.laterHow": "It will not show on your training home this week, on this device.",
+  "@inst.tdev.t6home.advisor.laterHow": {
+    "description": "The Not now panel."
+  },
+  "inst.tdev.t6home.advisor.putOff": "Put it off",
+  "@inst.tdev.t6home.advisor.putOff": {
+    "description": "A button: put it off."
+  },
+  "inst.tdev.t6home.advisor.putOffDone": "Put off until next week.",
+  "@inst.tdev.t6home.advisor.putOffDone": {
+    "description": "A toast."
+  },
+  "inst.tdev.t6home.advisor.past": "Past weeks",
+  "@inst.tdev.t6home.advisor.past": {
+    "description": "A heading: the earlier weeks’ suggestions."
+  },
+  "inst.tdev.t6home.advisor.noPast": "Earlier suggestions appear here.",
+  "@inst.tdev.t6home.advisor.noPast": {
+    "description": "No earlier weeks."
+  },
+  "inst.tdev.t6home.advisor.outcome.taken_up": "Practised or planned within two weeks",
+  "@inst.tdev.t6home.advisor.outcome.taken_up": {
+    "description": "A past week: the technique was practised or planned within two weeks."
+  },
+  "inst.tdev.t6home.advisor.outcome.not_taken_up": "Not taken up",
+  "@inst.tdev.t6home.advisor.outcome.not_taken_up": {
+    "description": "A past week: not taken up (said neutrally: no judgement)."
+  },
+  "inst.tdev.t6home.advisor.outcome.open": "Open until {date}",
+  "@inst.tdev.t6home.advisor.outcome.open": {
+    "description": "A past week still measured. {date}: the day it is."
+  },
+  "inst.tdev.t6home.advisor.others": "Other suggestions",
+  "@inst.tdev.t6home.advisor.others": {
+    "description": "A link to phase 3’s training suggestions."
+  },
+  "inst.tdev.t6home.reflect.title": "Reflect on a lesson",
+  "@inst.tdev.t6home.reflect.title": {
+    "description": "The screen’s title."
+  },
+  "inst.tdev.t6home.today.title": "Reflect on today’s lessons",
+  "@inst.tdev.t6home.today.title": {
+    "description": "On Today: the lessons taught today, to reflect on."
+  },
+  "inst.tdev.t6home.reflect.do": "Reflect",
+  "@inst.tdev.t6home.reflect.do": {
+    "description": "A button on a lesson: open the sheet."
+  },
+  "inst.tdev.t6home.reflect.change": "Change",
+  "@inst.tdev.t6home.reflect.change": {
+    "description": "A button on a lesson already reflected on."
+  },
+  "inst.tdev.t6home.reflect.on": "{lesson} · {when}",
+  "@inst.tdev.t6home.reflect.on": {
+    "description": "The sheet’s heading. {lesson}: the class; {when}: day and time."
+  },
+  "inst.tdev.t6home.reflect.onPlan": "A lesson you taught",
+  "@inst.tdev.t6home.reflect.onPlan": {
+    "description": "The sheet’s heading when reflecting on a lesson plan."
+  },
+  "inst.tdev.t6home.reflect.plan": "Lesson plan",
+  "@inst.tdev.t6home.reflect.plan": {
+    "description": "A field: the lesson plan."
+  },
+  "inst.tdev.t6home.reflect.pickPlan": "Choose a plan",
+  "@inst.tdev.t6home.reflect.pickPlan": {
+    "description": "The empty choice of the plan."
+  },
+  "inst.tdev.t6home.reflect.noPlans": "You have no lesson plans yet.",
+  "@inst.tdev.t6home.reflect.noPlans": {
+    "description": "No lesson plans."
+  },
+  "inst.tdev.t6home.reflect.day": "Taught on",
+  "@inst.tdev.t6home.reflect.day": {
+    "description": "A field: the day it was taught."
+  },
+  "inst.tdev.t6home.reflect.addNote": "Add a private note",
+  "@inst.tdev.t6home.reflect.addNote": {
+    "description": "A fold: add a private note."
+  },
+  "inst.tdev.t6home.reflect.noteTip": "Only you see the note. It is never shared with your school or used to rate you.",
+  "@inst.tdev.t6home.reflect.noteTip": {
+    "description": "The note’s ⓘ."
+  },
+  "inst.tdev.t6home.reflect.save": "Save",
+  "@inst.tdev.t6home.reflect.save": {
+    "description": "The sheet’s button."
+  },
+  "inst.tdev.t6home.reflect.saved": "Saved. Only you see it.",
+  "@inst.tdev.t6home.reflect.saved": {
+    "description": "A toast."
+  },
+  "inst.tdev.t6home.reflect.taps": "{went} · {next}",
+  "@inst.tdev.t6home.reflect.taps": {
+    "description": "A lesson reflected on: its two taps."
+  },
+  "inst.tdev.t6home.reflect.waiting": "Waiting · {n}",
+  "@inst.tdev.t6home.reflect.waiting": {
+    "description": "A heading. {n}: lessons waiting."
+  },
+  "inst.tdev.t6home.reflect.done": "Reflected on · {n}",
+  "@inst.tdev.t6home.reflect.done": {
+    "description": "A fold. {n}: lessons reflected on."
+  },
+  "inst.tdev.t6home.reflect.none": "No lesson waiting in the last two weeks.",
+  "@inst.tdev.t6home.reflect.none": {
+    "description": "No lesson waiting."
+  },
+  "inst.tdev.t6home.reflect.noneTip": "Lessons come from the attendance of the classes you teach. For a lesson elsewhere, reflect on its plan.",
+  "@inst.tdev.t6home.reflect.noneTip": {
+    "description": "Its ⓘ."
+  },
+  "inst.tdev.t6home.reflect.planInstead": "On a lesson plan",
+  "@inst.tdev.t6home.reflect.planInstead": {
+    "description": "A button: reflect on a lesson plan instead."
+  },
+  "inst.tdev.t6home.insights.title": "Insights",
+  "@inst.tdev.t6home.insights.title": {
+    "description": "The screen’s title."
+  },
+  "inst.tdev.t6home.insights.lead": "{lessons, plural, one {From # lesson you reflected on} other {From # lessons you reflected on}}, {classes, plural, one {in # class} other {in # classes}}",
+  "@inst.tdev.t6home.insights.lead": {
+    "description": "The lead. {lessons}: lessons reflected on; {classes}: classes."
+  },
+  "inst.tdev.t6home.insights.how": "Each choice is compared with your lessons of the same classes without it, over the last 26 weeks. The band is a 95 % interval. Many things change between lessons, so a difference is an indication, not a cause.",
+  "@inst.tdev.t6home.insights.how": {
+    "description": "The ⓘ: how it is computed."
+  },
+  "inst.tdev.t6home.insights.caption": "Difference from your other lessons, in points",
+  "@inst.tdev.t6home.insights.caption": {
+    "description": "The table’s caption."
+  },
+  "inst.tdev.t6home.insights.term": "Choice",
+  "@inst.tdev.t6home.insights.term": {
+    "description": "A column: the pedagogy choice (a catalogue term)."
+  },
+  "inst.tdev.t6home.insights.lessons": "{n, plural, one {in # lesson} other {in # lessons}}",
+  "@inst.tdev.t6home.insights.lessons": {
+    "description": "Under a term. {n}: lessons with it."
+  },
+  "inst.tdev.t6home.insights.band": "({low} to {high})",
+  "@inst.tdev.t6home.insights.band": {
+    "description": "A cell: the interval. {low}, {high}: signed points."
+  },
+  "inst.tdev.t6home.insights.n": "n {n}",
+  "@inst.tdev.t6home.insights.n": {
+    "description": "A cell: the sample. {n}: answers or learners."
+  },
+  "inst.tdev.t6home.insights.heldShort": "held back",
+  "@inst.tdev.t6home.insights.heldShort": {
+    "description": "A held-back cell."
+  },
+  "inst.tdev.t6home.insights.grey": "Grey: the band includes zero, so no clear difference.",
+  "@inst.tdev.t6home.insights.grey": {
+    "description": "Under the table."
+  },
+  "inst.tdev.t6home.insights.held": "Held back · {n}",
+  "@inst.tdev.t6home.insights.held": {
+    "description": "A fold. {n}: choices held back."
+  },
+  "inst.tdev.t6home.insights.noneShown": "No choice has enough data yet.",
+  "@inst.tdev.t6home.insights.noneShown": {
+    "description": "No choice has enough data."
+  },
+  "inst.tdev.t6home.insights.empty": "Reflect on your lessons to see what followed your choices.",
+  "@inst.tdev.t6home.insights.empty": {
+    "description": "Nothing yet."
+  },
+  "inst.tdev.t6home.progress.due": "Reviews due · {n}",
+  "@inst.tdev.t6home.progress.due": {
+    "description": "A heading. {n}: reviews due."
+  },
+  "inst.tdev.t6home.progress.dueSince": "Due {date}",
+  "@inst.tdev.t6home.progress.dueSince": {
+    "description": "A pill. {date}: since when it is due."
+  },
+  "inst.tdev.t6home.progress.reread": "Read it again",
+  "@inst.tdev.t6home.progress.reread": {
+    "description": "A link to the unit’s page."
+  },
+  "inst.tdev.t6home.progress.saved": "Noted: {name}.",
+  "@inst.tdev.t6home.progress.saved": {
+    "description": "A toast. {name}: the unit."
+  },
+  "inst.tdev.t6home.progress.badgeEarned": "Noted, and a badge earned: {name}.",
+  "@inst.tdev.t6home.progress.badgeEarned": {
+    "description": "A toast: a badge was earned. {name}: the unit."
+  },
+  "inst.tdev.t6home.progress.key": "Marks: learned · practised · applied · reviewed",
+  "@inst.tdev.t6home.progress.key": {
+    "description": "A key over the table."
+  },
+  "inst.tdev.t6home.progress.col.unit": "Unit",
+  "@inst.tdev.t6home.progress.col.unit": {
+    "description": "A column (a button that sorts)."
+  },
+  "inst.tdev.t6home.progress.col.progress": "Progress",
+  "@inst.tdev.t6home.progress.col.progress": {
+    "description": "A column."
+  },
+  "inst.tdev.t6home.progress.col.reviews": "Reviews",
+  "@inst.tdev.t6home.progress.col.reviews": {
+    "description": "A column."
+  },
+  "inst.tdev.t6home.progress.col.next": "Next review",
+  "@inst.tdev.t6home.progress.col.next": {
+    "description": "A column."
+  },
+  "inst.tdev.t6home.progress.mark.learned": "learned",
+  "@inst.tdev.t6home.progress.mark.learned": {
+    "description": "A mark."
+  },
+  "inst.tdev.t6home.progress.mark.practised": "practised",
+  "@inst.tdev.t6home.progress.mark.practised": {
+    "description": "A mark."
+  },
+  "inst.tdev.t6home.progress.mark.applied": "applied",
+  "@inst.tdev.t6home.progress.mark.applied": {
+    "description": "A mark."
+  },
+  "inst.tdev.t6home.progress.mark.reviewed": "reviewed",
+  "@inst.tdev.t6home.progress.mark.reviewed": {
+    "description": "A mark."
+  },
+  "inst.tdev.t6home.progress.notStarted": "Not started",
+  "@inst.tdev.t6home.progress.notStarted": {
+    "description": "No mark."
+  },
+  "inst.tdev.t6home.progress.allDone": "All done",
+  "@inst.tdev.t6home.progress.allDone": {
+    "description": "All five reviews done."
+  },
+  "inst.tdev.t6home.progress.notLearned": "After you study it",
+  "@inst.tdev.t6home.progress.notLearned": {
+    "description": "Next review of a unit not learned."
+  },
+  "inst.tdev.t6home.progress.empty": "Your units appear here once you study or practise a technique.",
+  "@inst.tdev.t6home.progress.empty": {
+    "description": "No units yet."
+  },
+  "inst.tdev.t6home.badges.view.shelf": "Shelf",
+  "@inst.tdev.t6home.badges.view.shelf": {
+    "description": "A layout of the badges: earned on a shelf, then the next."
+  },
+  "inst.tdev.t6home.badges.view.grid": "Grid",
+  "@inst.tdev.t6home.badges.view.grid": {
+    "description": "A layout of the badges: all in one grid."
+  },
+  "inst.tdev.t6home.badges.lead": "{earned, plural, one {# earned} other {# earned}} · {next, plural, one {# on its way} other {# on their way}}",
+  "@inst.tdev.t6home.badges.lead": {
+    "description": "The lead. {earned}, {next}: counts."
+  },
+  "inst.tdev.t6home.badges.earnedTitle": "Earned · {n}",
+  "@inst.tdev.t6home.badges.earnedTitle": {
+    "description": "A heading. {n}: earned."
+  },
+  "inst.tdev.t6home.badges.next": "Next",
+  "@inst.tdev.t6home.badges.next": {
+    "description": "A heading: the next badges."
+  },
+  "inst.tdev.t6home.badges.noneYet": "No badge yet.",
+  "@inst.tdev.t6home.badges.noneYet": {
+    "description": "No badge earned yet."
+  },
+  "inst.tdev.t6home.badges.earned": "Earned {date}",
+  "@inst.tdev.t6home.badges.earned": {
+    "description": "Under a badge. {date}: when."
+  },
+  "inst.tdev.t6home.badges.of": "{n} of 3",
+  "@inst.tdev.t6home.badges.of": {
+    "description": "Criteria met. {n}: of three."
+  },
+  "inst.tdev.t6home.badges.onItsWay": "On its way",
+  "@inst.tdev.t6home.badges.onItsWay": {
+    "description": "A badge not earned yet."
+  },
+  "inst.tdev.t6home.badges.left.learned": "Left: study the unit",
+  "@inst.tdev.t6home.badges.left.learned": {
+    "description": "What is left."
+  },
+  "inst.tdev.t6home.badges.left.practised": "Left: practise it in {runs} simulations",
+  "@inst.tdev.t6home.badges.left.practised": {
+    "description": "What is left. {runs}: simulations needed."
+  },
+  "inst.tdev.t6home.badges.left.reviewed": "Left: its first review",
+  "@inst.tdev.t6home.badges.left.reviewed": {
+    "description": "What is left."
+  },
+  "inst.tdev.t6home.badges.criteria": "Criteria",
+  "@inst.tdev.t6home.badges.criteria": {
+    "description": "The list of a badge’s criteria (its accessible name)."
+  },
+  "inst.tdev.t6home.badges.crit.learned": "Learned: you studied the unit",
+  "@inst.tdev.t6home.badges.crit.learned": {
+    "description": "A criterion."
+  },
+  "inst.tdev.t6home.badges.crit.practised": "Practised: in {runs} different simulations",
+  "@inst.tdev.t6home.badges.crit.practised": {
+    "description": "A criterion. {runs}: simulations."
+  },
+  "inst.tdev.t6home.badges.crit.reviewed": "Reviewed: its first review",
+  "@inst.tdev.t6home.badges.crit.reviewed": {
+    "description": "A criterion."
+  },
+  "inst.tdev.t6home.badges.met": " (done)",
+  "@inst.tdev.t6home.badges.met": {
+    "description": "Said after a criterion met (screen readers)."
+  },
+  "inst.tdev.t6home.badges.notMet": " (not yet)",
+  "@inst.tdev.t6home.badges.notMet": {
+    "description": "Said after a criterion not met (screen readers)."
+  },
+  "inst.tdev.t6home.badges.openTip": "The badge is an Open Badge 3.0 credential issued by your institution. It stays private on this page; you can download it.",
+  "@inst.tdev.t6home.badges.openTip": {
+    "description": "The ⓘ of an earned badge."
+  },
+  "inst.tdev.t6home.badges.download": "Download the badge",
+  "@inst.tdev.t6home.badges.download": {
+    "description": "A button."
+  },
+  "inst.tdev.t6home.badges.data": "Open Badge data",
+  "@inst.tdev.t6home.badges.data": {
+    "description": "A fold with the credential’s data."
+  },
+  "inst.tdev.t6home.badges.back": "Badges",
+  "@inst.tdev.t6home.badges.back": {
+    "description": "A button back to the badges."
+  },
+  "inst.tdev.t6sim.done": "{n, plural, one {done once} other {done # times}}",
+  "@inst.tdev.t6sim.done": {
+    "description": "How often a scenario was done (a count, not a score)."
+  },
+  "inst.tdev.t6sim.debrief": "Debrief",
+  "@inst.tdev.t6sim.debrief": {
+    "description": "Heading of the debrief of a finished simulation."
+  },
+  "inst.tdev.t6sim.thisRun": "This run",
+  "@inst.tdev.t6sim.thisRun": {
+    "description": "Heading of the criteria of one simulation run."
+  },
+  "inst.tdev.t6sim.notYou": "These describe this simulation, not you as a teacher. Nobody else sees them.",
+  "@inst.tdev.t6sim.notYou": {
+    "description": "Under the criteria of a run: they describe the run, not the teacher."
+  },
+  "inst.tdev.t6sim.noCriteria": "Nothing to compare yet.",
+  "@inst.tdev.t6sim.noCriteria": {
+    "description": "The run has no criteria to show."
+  },
+  "inst.tdev.t6sim.level.low": "Near the weakest reference",
+  "@inst.tdev.t6sim.level.low": {
+    "description": "Where a criterion of a run lies between fixed reference ways of playing the same simulation (words, never a number)."
+  },
+  "inst.tdev.t6sim.level.mid": "Between the references",
+  "@inst.tdev.t6sim.level.mid": {
+    "description": "Where a criterion of a run lies between fixed reference ways of playing the same simulation (words, never a number)."
+  },
+  "inst.tdev.t6sim.level.high": "Near the best reference",
+  "@inst.tdev.t6sim.level.high": {
+    "description": "Where a criterion of a run lies between fixed reference ways of playing the same simulation (words, never a number)."
+  },
+  "inst.tdev.t6sim.levelTip.class": "Each criterion is placed between three fixed ways of teaching this same class: a lecture, free group work and a teacher who reads the room. A hard class makes hard references too.",
+  "@inst.tdev.t6sim.levelTip.class": {
+    "description": "Tooltip: how a virtual class run is described."
+  },
+  "inst.tdev.t6sim.levelTip.prac": "Each criterion is placed between three fixed ways of tutoring these same learners: only new material, only retrieval, and a tutor who mixes them and asks.",
+  "@inst.tdev.t6sim.levelTip.prac": {
+    "description": "Tooltip: how a practicum run is described."
+  },
+  "inst.tdev.t6sim.critTip.learning": "How far the class’s understanding got, as the exit ticket shows; a learner still holding the wrong idea counts as none.",
+  "@inst.tdev.t6sim.critTip.learning": {
+    "description": "Tooltip: what a criterion of a simulation run means. A property of the run, not a mark."
+  },
+  "inst.tdev.t6sim.critTip.time_on_task": "The share of the class on task, segment by segment.",
+  "@inst.tdev.t6sim.critTip.time_on_task": {
+    "description": "Tooltip: what a criterion of a simulation run means. A property of the run, not a mark."
+  },
+  "inst.tdev.t6sim.critTip.participation": "How many learners took a visible part, and how evenly the turns were spread. Never a ranking of learners.",
+  "@inst.tdev.t6sim.critTip.participation": {
+    "description": "Tooltip: what a criterion of a simulation run means. A property of the run, not a mark."
+  },
+  "inst.tdev.t6sim.critTip.climate": "Calm, and safe to be wrong: little noise, no public reprimands.",
+  "@inst.tdev.t6sim.critTip.climate": {
+    "description": "Tooltip: what a criterion of a simulation run means. A property of the run, not a mark."
+  },
+  "inst.tdev.t6sim.critTip.retention": "How much of what they learnt they still recall two weeks after the last lesson.",
+  "@inst.tdev.t6sim.critTip.retention": {
+    "description": "Tooltip: what a criterion of a simulation run means. A property of the run, not a mark."
+  },
+  "inst.tdev.t6sim.critTip.progress": "How much of the course the learners covered.",
+  "@inst.tdev.t6sim.critTip.progress": {
+    "description": "Tooltip: what a criterion of a simulation run means. A property of the run, not a mark."
+  },
+  "inst.tdev.t6sim.critTip.hidden": "Finding what they kept to themselves by asking, and acting on it once found.",
+  "@inst.tdev.t6sim.critTip.hidden": {
+    "description": "Tooltip: what a criterion of a simulation run means. A property of the run, not a mark."
+  },
+  "inst.tdev.t6sim.critTip.workload": "Weeks whose work fits the time the learner has, neither too much nor idle.",
+  "@inst.tdev.t6sim.critTip.workload": {
+    "description": "Tooltip: what a criterion of a simulation run means. A property of the run, not a mark."
+  },
+  "inst.tdev.t6sim.replayFrom": "Replay from here",
+  "@inst.tdev.t6sim.replayFrom": {
+    "description": "Button: replay the simulation from this point with the same class or learners."
+  },
+  "inst.tdev.t6sim.replayFromLabel": "Replay from",
+  "@inst.tdev.t6sim.replayFromLabel": {
+    "description": "Label of a list of segments to replay from."
+  },
+  "inst.tdev.t6sim.replayBranch": "Replay this branch",
+  "@inst.tdev.t6sim.replayBranch": {
+    "description": "Button: replay the run from the chosen segment."
+  },
+  "inst.tdev.t6sim.class.title": "Virtual class",
+  "@inst.tdev.t6sim.class.title": {
+    "description": "A lesson with a virtual class (classroom simulation). Screen title."
+  },
+  "inst.tdev.t6sim.class.sub": "A whole lesson with 20–25 virtual learners: manage the room, check, differentiate.",
+  "@inst.tdev.t6sim.class.sub": {
+    "description": "A lesson with a virtual class (classroom simulation). Line under the title of the list."
+  },
+  "inst.tdev.t6sim.class.lead": "{n, plural, one {# virtual learner} other {# virtual learners}}",
+  "@inst.tdev.t6sim.class.lead": {
+    "description": "A lesson with a virtual class (classroom simulation). Line under the title while playing."
+  },
+  "inst.tdev.t6sim.class.leadTip": "A class built from a seed: the same seed gives the same learners and the same reactions, so a replay is fair. While you play you see only what a teacher would see.",
+  "@inst.tdev.t6sim.class.leadTip": {
+    "description": "A lesson with a virtual class (classroom simulation). Tooltip of the line under the title."
+  },
+  "inst.tdev.t6sim.class.segment": "Segment {n} of {of}",
+  "@inst.tdev.t6sim.class.segment": {
+    "description": "A lesson with a virtual class (classroom simulation). Heading: the segment of the lesson now."
+  },
+  "inst.tdev.t6sim.class.room": "The room",
+  "@inst.tdev.t6sim.class.room": {
+    "description": "A lesson with a virtual class (classroom simulation). Accessible name of the room (tables and seats)."
+  },
+  "inst.tdev.t6sim.class.board": "Board",
+  "@inst.tdev.t6sim.class.board": {
+    "description": "A lesson with a virtual class (classroom simulation). The board at the front of the room."
+  },
+  "inst.tdev.t6sim.class.table": "Table {n}",
+  "@inst.tdev.t6sim.class.table": {
+    "description": "A lesson with a virtual class (classroom simulation). A table of four learners."
+  },
+  "inst.tdev.t6sim.class.learner": "Learner {n}",
+  "@inst.tdev.t6sim.class.learner": {
+    "description": "A lesson with a virtual class (classroom simulation). A virtual learner by their number."
+  },
+  "inst.tdev.t6sim.class.all": "the whole class",
+  "@inst.tdev.t6sim.class.all": {
+    "description": "A lesson with a virtual class (classroom simulation). The whole class as the target of a move."
+  },
+  "inst.tdev.t6sim.class.seat.on": "on task",
+  "@inst.tdev.t6sim.class.seat.on": {
+    "description": "A lesson with a virtual class (classroom simulation). Part of the accessible name of a learner’s seat."
+  },
+  "inst.tdev.t6sim.class.seat.off": "off task",
+  "@inst.tdev.t6sim.class.seat.off": {
+    "description": "A lesson with a virtual class (classroom simulation). Part of the accessible name of a learner’s seat."
+  },
+  "inst.tdev.t6sim.class.seat.hand": "hand up",
+  "@inst.tdev.t6sim.class.seat.hand": {
+    "description": "A lesson with a virtual class (classroom simulation). Part of the accessible name of a learner’s seat."
+  },
+  "inst.tdev.t6sim.class.seat.talking": "talking",
+  "@inst.tdev.t6sim.class.seat.talking": {
+    "description": "A lesson with a virtual class (classroom simulation). Part of the accessible name of a learner’s seat."
+  },
+  "inst.tdev.t6sim.class.seat.marked": "something worth knowing",
+  "@inst.tdev.t6sim.class.seat.marked": {
+    "description": "A lesson with a virtual class (classroom simulation). Part of the accessible name of a learner’s seat."
+  },
+  "inst.tdev.t6sim.class.seat.answer.right": "showed the right answer",
+  "@inst.tdev.t6sim.class.seat.answer.right": {
+    "description": "A lesson with a virtual class (classroom simulation). Part of the accessible name of a learner’s seat."
+  },
+  "inst.tdev.t6sim.class.seat.answer.wrong": "showed a wrong answer",
+  "@inst.tdev.t6sim.class.seat.answer.wrong": {
+    "description": "A lesson with a virtual class (classroom simulation). Part of the accessible name of a learner’s seat."
+  },
+  "inst.tdev.t6sim.class.seat.answer.unsure": "unsure",
+  "@inst.tdev.t6sim.class.seat.answer.unsure": {
+    "description": "A lesson with a virtual class (classroom simulation). Part of the accessible name of a learner’s seat."
+  },
+  "inst.tdev.t6sim.class.key.on": "Filled: on task",
+  "@inst.tdev.t6sim.class.key.on": {
+    "description": "A lesson with a virtual class (classroom simulation). Legend of the room."
+  },
+  "inst.tdev.t6sim.class.key.off": "Dashed: off task",
+  "@inst.tdev.t6sim.class.key.off": {
+    "description": "A lesson with a virtual class (classroom simulation). Legend of the room."
+  },
+  "inst.tdev.t6sim.class.key.marks": "↑ hand up · … talking · ✓ ! ? what they showed",
+  "@inst.tdev.t6sim.class.key.marks": {
+    "description": "A lesson with a virtual class (classroom simulation). Legend of the room: the small marks on a seat."
+  },
+  "inst.tdev.t6sim.class.see": "What you see",
+  "@inst.tdev.t6sim.class.see": {
+    "description": "A lesson with a virtual class (classroom simulation). Heading: what the teacher can see now."
+  },
+  "inst.tdev.t6sim.class.onTask": "{n} of {of} on task",
+  "@inst.tdev.t6sim.class.onTask": {
+    "description": "A lesson with a virtual class (classroom simulation). How many learners are on task."
+  },
+  "inst.tdev.t6sim.class.onTaskFromTo": "On task: {a} → {b} of {of}",
+  "@inst.tdev.t6sim.class.onTaskFromTo": {
+    "description": "A lesson with a virtual class (classroom simulation). On task in your run, then in the branch."
+  },
+  "inst.tdev.t6sim.class.hands": "{n, plural, one {# hand up} other {# hands up}}",
+  "@inst.tdev.t6sim.class.hands": {
+    "description": "A lesson with a virtual class (classroom simulation). How many hands are up."
+  },
+  "inst.tdev.t6sim.class.talking": "{n, plural, one {# talking} other {# talking}}",
+  "@inst.tdev.t6sim.class.talking": {
+    "description": "A lesson with a virtual class (classroom simulation). How many learners are talking."
+  },
+  "inst.tdev.t6sim.class.noise": "noise: {band}",
+  "@inst.tdev.t6sim.class.noise": {
+    "description": "A lesson with a virtual class (classroom simulation). The noise of the room in a word (calm, busy, loud)."
+  },
+  "inst.tdev.t6sim.class.answers": "Answers: {right} right · {wrong} wrong · {unsure} unsure",
+  "@inst.tdev.t6sim.class.answers": {
+    "description": "A lesson with a virtual class (classroom simulation). What the boards or answers showed."
+  },
+  "inst.tdev.t6sim.class.times": "{n, plural, one {# learner} other {# learners}}",
+  "@inst.tdev.t6sim.class.times": {
+    "description": "A lesson with a virtual class (classroom simulation). How many learners wrote a wrong answer."
+  },
+  "inst.tdev.t6sim.class.yourMove": "Your move",
+  "@inst.tdev.t6sim.class.yourMove": {
+    "description": "A lesson with a virtual class (classroom simulation). Heading of the panel with the moves."
+  },
+  "inst.tdev.t6sim.class.for": "for {whom}",
+  "@inst.tdev.t6sim.class.for": {
+    "description": "A lesson with a virtual class (classroom simulation). Whom the move is for."
+  },
+  "inst.tdev.t6sim.class.wholeClass": "Whole class",
+  "@inst.tdev.t6sim.class.wholeClass": {
+    "description": "A lesson with a virtual class (classroom simulation). Button: aim the move at the whole class."
+  },
+  "inst.tdev.t6sim.class.group.check": "Explain and check",
+  "@inst.tdev.t6sim.class.group.check": {
+    "description": "A lesson with a virtual class (classroom simulation). A group of moves by purpose."
+  },
+  "inst.tdev.t6sim.class.group.engage": "Engage everyone",
+  "@inst.tdev.t6sim.class.group.engage": {
+    "description": "A lesson with a virtual class (classroom simulation). A group of moves by purpose."
+  },
+  "inst.tdev.t6sim.class.group.manage": "Manage the room",
+  "@inst.tdev.t6sim.class.group.manage": {
+    "description": "A lesson with a virtual class (classroom simulation). A group of moves by purpose."
+  },
+  "inst.tdev.t6sim.move.explain": "Explain",
+  "@inst.tdev.t6sim.move.explain": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.think-pair-share": "Think–pair–share",
+  "@inst.tdev.t6sim.move.think-pair-share": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.cold-call": "Cold call",
+  "@inst.tdev.t6sim.move.cold-call": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.whiteboards": "Mini-whiteboards",
+  "@inst.tdev.t6sim.move.whiteboards": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.groups": "Group work",
+  "@inst.tdev.t6sim.move.groups": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.group-roles": "Groups with roles",
+  "@inst.tdev.t6sim.move.group-roles": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.tiered": "Tiered tasks",
+  "@inst.tdev.t6sim.move.tiered": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.individual": "Individual practice",
+  "@inst.tdev.t6sim.move.individual": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.extension": "Practice with extension",
+  "@inst.tdev.t6sim.move.extension": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.reteach": "Teach again",
+  "@inst.tdev.t6sim.move.reteach": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.proximity": "Go to a table",
+  "@inst.tdev.t6sim.move.proximity": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.nonverbal": "Quiet signal",
+  "@inst.tdev.t6sim.move.nonverbal": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.reprimand": "Public reprimand",
+  "@inst.tdev.t6sim.move.reprimand": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.move.reset": "Reset routine",
+  "@inst.tdev.t6sim.move.reset": {
+    "description": "A lesson with a virtual class (classroom simulation). Short name of a kind of teaching move."
+  },
+  "inst.tdev.t6sim.class.pick": "Pick a move. Tap a learner or a table in the room to aim it.",
+  "@inst.tdev.t6sim.class.pick": {
+    "description": "A lesson with a virtual class (classroom simulation). Hint when no move is picked."
+  },
+  "inst.tdev.t6sim.class.needs.learner": "This move is for one learner: tap them in the room.",
+  "@inst.tdev.t6sim.class.needs.learner": {
+    "description": "A lesson with a virtual class (classroom simulation). Hint: this move needs a learner."
+  },
+  "inst.tdev.t6sim.class.needs.table": "This move is for a table: tap a table or someone at it.",
+  "@inst.tdev.t6sim.class.needs.table": {
+    "description": "A lesson with a virtual class (classroom simulation). Hint: this move needs a table."
+  },
+  "inst.tdev.t6sim.class.play": "Play segment {n}",
+  "@inst.tdev.t6sim.class.play": {
+    "description": "A lesson with a virtual class (classroom simulation). Button: play the segment with the move picked."
+  },
+  "inst.tdev.t6sim.class.restart": "Start again",
+  "@inst.tdev.t6sim.class.restart": {
+    "description": "A lesson with a virtual class (classroom simulation). Button: start the same class again from the beginning."
+  },
+  "inst.tdev.t6sim.class.timeline": "Timeline",
+  "@inst.tdev.t6sim.class.timeline": {
+    "description": "A lesson with a virtual class (classroom simulation). The lesson’s segments, in order."
+  },
+  "inst.tdev.t6sim.class.later": "Later",
+  "@inst.tdev.t6sim.class.later": {
+    "description": "A lesson with a virtual class (classroom simulation). A segment still to come."
+  },
+  "inst.tdev.t6sim.class.over": "The lesson is over.",
+  "@inst.tdev.t6sim.class.over": {
+    "description": "A lesson with a virtual class (classroom simulation). The last segment was played."
+  },
+  "inst.tdev.t6sim.class.toDebrief": "See the debrief",
+  "@inst.tdev.t6sim.class.toDebrief": {
+    "description": "A lesson with a virtual class (classroom simulation). Button: close the run and see the debrief."
+  },
+  "inst.tdev.t6sim.class.view.B": "A story in folds",
+  "@inst.tdev.t6sim.class.view.B": {
+    "description": "A lesson with a virtual class (classroom simulation). A view of the debrief."
+  },
+  "inst.tdev.t6sim.class.view.A": "Room, then segments",
+  "@inst.tdev.t6sim.class.view.A": {
+    "description": "A lesson with a virtual class (classroom simulation). A view of the debrief."
+  },
+  "inst.tdev.t6sim.class.view.C": "Compare with a branch",
+  "@inst.tdev.t6sim.class.view.C": {
+    "description": "A lesson with a virtual class (classroom simulation). A view of the debrief."
+  },
+  "inst.tdev.t6sim.class.story": "What happened",
+  "@inst.tdev.t6sim.class.story": {
+    "description": "A lesson with a virtual class (classroom simulation). Heading of the debrief’s segments."
+  },
+  "inst.tdev.t6sim.class.exit": "Exit ticket",
+  "@inst.tdev.t6sim.class.exit": {
+    "description": "A lesson with a virtual class (classroom simulation). Heading: the exit ticket at the end of the lesson."
+  },
+  "inst.tdev.t6sim.class.exitLine": "{right} right, {wrong} not yet",
+  "@inst.tdev.t6sim.class.exitLine": {
+    "description": "A lesson with a virtual class (classroom simulation). The exit ticket’s results."
+  },
+  "inst.tdev.t6sim.class.exitFromTo": "Exit ticket right: {a} → {b} of {of}",
+  "@inst.tdev.t6sim.class.exitFromTo": {
+    "description": "A lesson with a virtual class (classroom simulation). Exit ticket: your run, then the branch."
+  },
+  "inst.tdev.t6sim.class.revealed": "{n, plural, one {The # learner, revealed} other {The # learners, revealed}}",
+  "@inst.tdev.t6sim.class.revealed": {
+    "description": "A lesson with a virtual class (classroom simulation). Fold: every learner and their hidden traits."
+  },
+  "inst.tdev.t6sim.class.who": "Who was in the class",
+  "@inst.tdev.t6sim.class.who": {
+    "description": "A lesson with a virtual class (classroom simulation). Heading: who was in the class."
+  },
+  "inst.tdev.t6sim.class.whoHint": "Tap a learner. Marked: those with something worth knowing.",
+  "@inst.tdev.t6sim.class.whoHint": {
+    "description": "A lesson with a virtual class (classroom simulation). Hint in the debrief room."
+  },
+  "inst.tdev.t6sim.class.nobody": "Nobody chosen yet.",
+  "@inst.tdev.t6sim.class.nobody": {
+    "description": "A lesson with a virtual class (classroom simulation). No learner tapped yet."
+  },
+  "inst.tdev.t6sim.class.bySegment": "Segment by segment",
+  "@inst.tdev.t6sim.class.bySegment": {
+    "description": "A lesson with a virtual class (classroom simulation). Heading of the table of segments."
+  },
+  "inst.tdev.t6sim.class.col.segment": "Segment",
+  "@inst.tdev.t6sim.class.col.segment": {
+    "description": "A lesson with a virtual class (classroom simulation). A column of the table of segments."
+  },
+  "inst.tdev.t6sim.class.col.move": "Your move",
+  "@inst.tdev.t6sim.class.col.move": {
+    "description": "A lesson with a virtual class (classroom simulation). A column of the table of segments."
+  },
+  "inst.tdev.t6sim.class.col.terms": "Terms",
+  "@inst.tdev.t6sim.class.col.terms": {
+    "description": "A lesson with a virtual class (classroom simulation). A column of the table of segments."
+  },
+  "inst.tdev.t6sim.class.col.did": "What it did",
+  "@inst.tdev.t6sim.class.col.did": {
+    "description": "A lesson with a virtual class (classroom simulation). A column of the table of segments."
+  },
+  "inst.tdev.t6sim.class.bothRuns": "Your run → the branch",
+  "@inst.tdev.t6sim.class.bothRuns": {
+    "description": "A lesson with a virtual class (classroom simulation). Heading of the criteria of your run and a branch."
+  },
+  "inst.tdev.t6sim.class.branchAt": "Branch at segment {n}",
+  "@inst.tdev.t6sim.class.branchAt": {
+    "description": "A lesson with a virtual class (classroom simulation). Heading: where the branch changed a move."
+  },
+  "inst.tdev.t6sim.class.branchMoves": "You: {yours} · Branch: {branch}",
+  "@inst.tdev.t6sim.class.branchMoves": {
+    "description": "A lesson with a virtual class (classroom simulation). Your move and the branch’s move."
+  },
+  "inst.tdev.t6sim.class.branchSame": "The branch made the same moves as your run.",
+  "@inst.tdev.t6sim.class.branchSame": {
+    "description": "A lesson with a virtual class (classroom simulation). The branch made the same moves."
+  },
+  "inst.tdev.t6sim.class.branchGone": "That branch could not be read.",
+  "@inst.tdev.t6sim.class.branchGone": {
+    "description": "A lesson with a virtual class (classroom simulation). The branch to compare could not be read."
+  },
+  "inst.tdev.t6sim.class.changed": "What changed",
+  "@inst.tdev.t6sim.class.changed": {
+    "description": "A lesson with a virtual class (classroom simulation). Heading: what the branch changed."
+  },
+  "inst.tdev.t6sim.class.nothingChanged": "Nothing you could see changed.",
+  "@inst.tdev.t6sim.class.nothingChanged": {
+    "description": "A lesson with a virtual class (classroom simulation). The branch changed nothing visible."
+  },
+  "inst.tdev.t6sim.class.noBranch": "No branch yet: pick a segment and a move below.",
+  "@inst.tdev.t6sim.class.noBranch": {
+    "description": "A lesson with a virtual class (classroom simulation). No branch played yet."
+  },
+  "inst.tdev.t6sim.class.branchInd": "The same class and seed, so the difference comes from the move. Still a simulation, not your class.",
+  "@inst.tdev.t6sim.class.branchInd": {
+    "description": "A lesson with a virtual class (classroom simulation). Note on comparing branches."
+  },
+  "inst.tdev.t6sim.class.tryBranch": "Try another move",
+  "@inst.tdev.t6sim.class.tryBranch": {
+    "description": "A lesson with a virtual class (classroom simulation). Heading of the form to play a branch."
+  },
+  "inst.tdev.t6sim.class.forWhom": "For",
+  "@inst.tdev.t6sim.class.forWhom": {
+    "description": "A lesson with a virtual class (classroom simulation). Label: whom the branch’s move is for."
+  },
+  "inst.tdev.t6sim.class.playBranch": "Play the branch",
+  "@inst.tdev.t6sim.class.playBranch": {
+    "description": "A lesson with a virtual class (classroom simulation). Button: play the branch to its end."
+  },
+  "inst.tdev.t6sim.trait.pace.slow": "works slowly",
+  "@inst.tdev.t6sim.trait.pace.slow": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.pace.steady": "steady pace",
+  "@inst.tdev.t6sim.trait.pace.steady": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.pace.quick": "works quickly",
+  "@inst.tdev.t6sim.trait.pace.quick": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.attention.low": "attention drifts easily",
+  "@inst.tdev.t6sim.trait.attention.low": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.attention.mid": "usual attention",
+  "@inst.tdev.t6sim.trait.attention.mid": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.attention.high": "keeps attention well",
+  "@inst.tdev.t6sim.trait.attention.high": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.shy": "shy: rarely puts a hand up",
+  "@inst.tdev.t6sim.trait.shy": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.exit.right": "right at the exit ticket",
+  "@inst.tdev.t6sim.trait.exit.right": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.exit.wrong": "not yet at the exit ticket",
+  "@inst.tdev.t6sim.trait.exit.wrong": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.moved.lot": "understanding moved a lot",
+  "@inst.tdev.t6sim.trait.moved.lot": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.moved.some": "understanding moved",
+  "@inst.tdev.t6sim.trait.moved.some": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.moved.little": "understanding hardly moved",
+  "@inst.tdev.t6sim.trait.moved.little": {
+    "description": "A lesson with a virtual class (classroom simulation). A hidden trait of a virtual learner, revealed in the debrief."
+  },
+  "inst.tdev.t6sim.trait.holds": "held the idea “{idea}”",
+  "@inst.tdev.t6sim.trait.holds": {
+    "description": "A lesson with a virtual class (classroom simulation). A virtual learner held a wrong idea."
+  },
+  "inst.tdev.t6sim.trait.chats": "chats with learner {n}",
+  "@inst.tdev.t6sim.trait.chats": {
+    "description": "A lesson with a virtual class (classroom simulation). A virtual learner chats with a neighbour."
+  },
+  "inst.tdev.t6sim.trait.turns": "{n, plural, one {took part once} other {took part # times}}",
+  "@inst.tdev.t6sim.trait.turns": {
+    "description": "A lesson with a virtual class (classroom simulation). How often a virtual learner took part."
+  },
+  "inst.tdev.t6sim.trait.seen": "seen at segment {n}",
+  "@inst.tdev.t6sim.trait.seen": {
+    "description": "A lesson with a virtual class (classroom simulation). When a hidden idea became visible."
+  },
+  "inst.tdev.t6sim.trait.fixed": "put right at segment {n}",
+  "@inst.tdev.t6sim.trait.fixed": {
+    "description": "A lesson with a virtual class (classroom simulation). When a wrong idea was put right."
+  },
+  "inst.tdev.t6sim.prac.title": "Practicum",
+  "@inst.tdev.t6sim.prac.title": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Screen title."
+  },
+  "inst.tdev.t6sim.prac.sub": "Twelve virtual weeks with three learners; what you give shows weeks later.",
+  "@inst.tdev.t6sim.prac.sub": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Line under the title of the list."
+  },
+  "inst.tdev.t6sim.prac.lead": "Week {n} of {of} · {learners, plural, one {# virtual learner} other {# virtual learners}}",
+  "@inst.tdev.t6sim.prac.lead": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Line under the title."
+  },
+  "inst.tdev.t6sim.prac.leadTip": "Virtual learners with hidden traits (how fast they forget, when they have time, how they take feedback). Results arrive weeks later, as in real tutoring.",
+  "@inst.tdev.t6sim.prac.leadTip": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Tooltip of the line under the title."
+  },
+  "inst.tdev.t6sim.prac.weeks": "The twelve weeks",
+  "@inst.tdev.t6sim.prac.weeks": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Accessible name of the strip of weeks."
+  },
+  "inst.tdev.t6sim.prac.weekN": "Week {n}",
+  "@inst.tdev.t6sim.prac.weekN": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A week by its number."
+  },
+  "inst.tdev.t6sim.prac.wShort": "W{n}",
+  "@inst.tdev.t6sim.prac.wShort": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A week by its number, very short (a column head)."
+  },
+  "inst.tdev.t6sim.prac.weekTo": "Week {n} → {name}",
+  "@inst.tdev.t6sim.prac.weekTo": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A week and a learner (what arrived for them)."
+  },
+  "inst.tdev.t6sim.prac.arrived": "Arrived this week",
+  "@inst.tdev.t6sim.prac.arrived": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Heading: results that arrived after the last week."
+  },
+  "inst.tdev.t6sim.prac.nothingYet": "Nothing yet: plan the first week.",
+  "@inst.tdev.t6sim.prac.nothingYet": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Nothing arrived yet (week 1)."
+  },
+  "inst.tdev.t6sim.prac.check": "unit of week {week}: {result}",
+  "@inst.tdev.t6sim.prac.check": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A retention check of the unit learnt in a week."
+  },
+  "inst.tdev.t6sim.prac.answered": "answered: “{text}”",
+  "@inst.tdev.t6sim.prac.answered": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). The learner’s answer to the check-in question."
+  },
+  "inst.tdev.t6sim.prac.asked": "asked: {q}",
+  "@inst.tdev.t6sim.prac.asked": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). The check-in question asked that week."
+  },
+  "inst.tdev.t6sim.prac.later": "Arriving later · {n}",
+  "@inst.tdev.t6sim.prac.later": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Fold: results still to come."
+  },
+  "inst.tdev.t6sim.prac.unitOf": "the unit of week {n}",
+  "@inst.tdev.t6sim.prac.unitOf": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). The unit learnt in a week, to be checked later."
+  },
+  "inst.tdev.t6sim.prac.learners": "Learners",
+  "@inst.tdev.t6sim.prac.learners": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Accessible name of the learners’ tabs."
+  },
+  "inst.tdev.t6sim.prac.usual": "Usually {n, plural, one {# minute} other {# minutes}} a week · {units} of {of} units",
+  "@inst.tdev.t6sim.prac.usual": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A learner’s usual time and their units learnt."
+  },
+  "inst.tdev.t6sim.prac.content": "What they work on",
+  "@inst.tdev.t6sim.prac.content": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Choice: what the learner works on this week."
+  },
+  "inst.tdev.t6sim.prac.contentTip": "New material moves the course on. Retrieval asks the last weeks from memory; spaced review returns to the weakest units. Their effect shows weeks later.",
+  "@inst.tdev.t6sim.prac.contentTip": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Tooltip of the content choice."
+  },
+  "inst.tdev.t6sim.prac.feedback": "Feedback",
+  "@inst.tdev.t6sim.prac.feedback": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Choice: the kind of feedback this week."
+  },
+  "inst.tdev.t6sim.prac.feedbackTip": "Elaborated explains why; corrective shows the right answer; right / wrong only marks it. Each takes some of their time.",
+  "@inst.tdev.t6sim.prac.feedbackTip": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Tooltip of the feedback choice."
+  },
+  "inst.tdev.t6sim.prac.question": "Check-in question",
+  "@inst.tdev.t6sim.prac.question": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Choice: a check-in question to ask the learner this week."
+  },
+  "inst.tdev.t6sim.prac.questionTip": "A question may reveal something they keep to themselves. One a week.",
+  "@inst.tdev.t6sim.prac.questionTip": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Tooltip of the question choice."
+  },
+  "inst.tdev.t6sim.prac.noQuestion": "No question this week",
+  "@inst.tdev.t6sim.prac.noQuestion": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). No check-in question this week."
+  },
+  "inst.tdev.t6sim.prac.load": "This plan: {n, plural, one {# minute} other {# minutes}} of their usual {of}",
+  "@inst.tdev.t6sim.prac.load": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). What the week’s plan costs of the learner’s usual time."
+  },
+  "inst.tdev.t6sim.prac.loadOver": "This plan: {n, plural, one {# minute} other {# minutes}}, more than their usual {of}",
+  "@inst.tdev.t6sim.prac.loadOver": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). The week’s plan is more than the learner’s usual time."
+  },
+  "inst.tdev.t6sim.prac.openFile": "File: {name}",
+  "@inst.tdev.t6sim.prac.openFile": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Link to a learner’s file."
+  },
+  "inst.tdev.t6sim.prac.finish": "Finish week {n}",
+  "@inst.tdev.t6sim.prac.finish": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Button: send the week’s plans and move on."
+  },
+  "inst.tdev.t6sim.prac.toEnd": "See the end of the practicum",
+  "@inst.tdev.t6sim.prac.toEnd": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Button: close the practicum after week 12."
+  },
+  "inst.tdev.t6sim.prac.view.B": "One learner per tab",
+  "@inst.tdev.t6sim.prac.view.B": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A view of the week planner."
+  },
+  "inst.tdev.t6sim.prac.view.C": "Grid of learners and weeks",
+  "@inst.tdev.t6sim.prac.view.C": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A view of the week planner."
+  },
+  "inst.tdev.t6sim.prac.weeksRange": "Weeks {a}–{b}",
+  "@inst.tdev.t6sim.prac.weeksRange": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). The weeks shown in the grid."
+  },
+  "inst.tdev.t6sim.prac.earlier": "Earlier",
+  "@inst.tdev.t6sim.prac.earlier": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Button: show earlier weeks in the grid."
+  },
+  "inst.tdev.t6sim.prac.laterWeeks": "Later",
+  "@inst.tdev.t6sim.prac.laterWeeks": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Button: show later weeks in the grid."
+  },
+  "inst.tdev.t6sim.prac.grid": "Learners and weeks",
+  "@inst.tdev.t6sim.prac.grid": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Accessible name of the grid."
+  },
+  "inst.tdev.t6sim.prac.gridKey": "✓ remembered · ✗ forgot · · no check yet",
+  "@inst.tdev.t6sim.prac.gridKey": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Legend of the grid."
+  },
+  "inst.tdev.t6sim.prac.planCell": "Plan",
+  "@inst.tdev.t6sim.prac.planCell": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). The grid cell of the week to plan."
+  },
+  "inst.tdev.t6sim.prac.planFor": "Plan the week for {name}",
+  "@inst.tdev.t6sim.prac.planFor": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Accessible name of the grid cell of the week to plan."
+  },
+  "inst.tdev.t6sim.prac.short.new": "New",
+  "@inst.tdev.t6sim.prac.short.new": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A very short name of a week’s content (a grid cell)."
+  },
+  "inst.tdev.t6sim.prac.short.retrieval": "Recall",
+  "@inst.tdev.t6sim.prac.short.retrieval": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A very short name of a week’s content (a grid cell)."
+  },
+  "inst.tdev.t6sim.prac.short.spaced-review": "Review",
+  "@inst.tdev.t6sim.prac.short.spaced-review": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A very short name of a week’s content (a grid cell)."
+  },
+  "inst.tdev.t6sim.prac.short.rest": "Rest",
+  "@inst.tdev.t6sim.prac.short.rest": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A very short name of a week’s content (a grid cell)."
+  },
+  "inst.tdev.t6sim.prac.end": "End of the practicum",
+  "@inst.tdev.t6sim.prac.end": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Heading and button: the end of the practicum (its debrief)."
+  },
+  "inst.tdev.t6sim.prac.endSub": "What each learner was like, and what your choices did.",
+  "@inst.tdev.t6sim.prac.endSub": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Line under the end’s heading."
+  },
+  "inst.tdev.t6sim.prac.foundAt": "found in week {n}",
+  "@inst.tdev.t6sim.prac.foundAt": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). When a hidden fact was found by asking."
+  },
+  "inst.tdev.t6sim.prac.neverFound": "never found",
+  "@inst.tdev.t6sim.prac.neverFound": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A hidden fact never found."
+  },
+  "inst.tdev.t6sim.prac.used": "acted on",
+  "@inst.tdev.t6sim.prac.used": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A found fact was acted on."
+  },
+  "inst.tdev.t6sim.prac.notUsed": "not acted on",
+  "@inst.tdev.t6sim.prac.notUsed": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A found fact was not acted on."
+  },
+  "inst.tdev.t6sim.prac.noHidden": "Nothing hidden this time.",
+  "@inst.tdev.t6sim.prac.noHidden": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). A learner had nothing hidden in this run."
+  },
+  "inst.tdev.t6sim.prac.hard.hard": "the material was hard for them",
+  "@inst.tdev.t6sim.prac.hard.hard": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). How hard the material was for a virtual learner."
+  },
+  "inst.tdev.t6sim.prac.hard.mid": "the material was fair for them",
+  "@inst.tdev.t6sim.prac.hard.mid": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). How hard the material was for a virtual learner."
+  },
+  "inst.tdev.t6sim.prac.hard.easy": "the material was easy for them",
+  "@inst.tdev.t6sim.prac.hard.easy": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). How hard the material was for a virtual learner."
+  },
+  "inst.tdev.t6sim.prac.recallEnd": "{n} of {of} units still recalled at the end",
+  "@inst.tdev.t6sim.prac.recallEnd": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). How many units a virtual learner still recalled at the end."
+  },
+  "inst.tdev.t6sim.prac.ind": "Three virtual learners, one run: an indication, not a cause.",
+  "@inst.tdev.t6sim.prac.ind": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Note under the end of the practicum."
+  },
+  "inst.tdev.t6sim.prac.again": "Again with the same learners",
+  "@inst.tdev.t6sim.prac.again": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Button: play the same practicum again with the same learners."
+  },
+  "inst.tdev.t6sim.prac.new": "Start a new practicum",
+  "@inst.tdev.t6sim.prac.new": {
+    "description": "A virtual practicum (12 virtual weeks with three virtual learners). Button: start a new practicum with new hidden traits."
+  },
+  "inst.tdev.t6sim.file.title": "A learner’s file",
+  "@inst.tdev.t6sim.file.title": {
+    "description": "A virtual learner’s file in a practicum. Screen title."
+  },
+  "inst.tdev.t6sim.file.lead": "Virtual learner · week {week} of {of} · usually {n, plural, one {# minute} other {# minutes}} a week",
+  "@inst.tdev.t6sim.file.lead": {
+    "description": "A virtual learner’s file in a practicum. Line under the name."
+  },
+  "inst.tdev.t6sim.file.tab.history": "History",
+  "@inst.tdev.t6sim.file.tab.history": {
+    "description": "A virtual learner’s file in a practicum. A tab of the file."
+  },
+  "inst.tdev.t6sim.file.tab.found": "Found out",
+  "@inst.tdev.t6sim.file.tab.found": {
+    "description": "A virtual learner’s file in a practicum. A tab of the file."
+  },
+  "inst.tdev.t6sim.file.tab.memory": "Memory",
+  "@inst.tdev.t6sim.file.tab.memory": {
+    "description": "A virtual learner’s file in a practicum. A tab of the file."
+  },
+  "inst.tdev.t6sim.file.tab.results": "Results",
+  "@inst.tdev.t6sim.file.tab.results": {
+    "description": "A virtual learner’s file in a practicum. A tab of the file."
+  },
+  "inst.tdev.t6sim.file.col.week": "Week",
+  "@inst.tdev.t6sim.file.col.week": {
+    "description": "A virtual learner’s file in a practicum. A column of the history."
+  },
+  "inst.tdev.t6sim.file.col.plan": "What you gave",
+  "@inst.tdev.t6sim.file.col.plan": {
+    "description": "A virtual learner’s file in a practicum. A column of the history."
+  },
+  "inst.tdev.t6sim.file.col.minutes": "Minutes",
+  "@inst.tdev.t6sim.file.col.minutes": {
+    "description": "A virtual learner’s file in a practicum. A column of the history."
+  },
+  "inst.tdev.t6sim.file.col.homework": "Homework",
+  "@inst.tdev.t6sim.file.col.homework": {
+    "description": "A virtual learner’s file in a practicum. A column of the history."
+  },
+  "inst.tdev.t6sim.file.noWeeks": "No week yet.",
+  "@inst.tdev.t6sim.file.noWeeks": {
+    "description": "A virtual learner’s file in a practicum. No week played yet."
+  },
+  "inst.tdev.t6sim.file.nothingFound": "Nothing found out yet: ask a check-in question.",
+  "@inst.tdev.t6sim.file.nothingFound": {
+    "description": "A virtual learner’s file in a practicum. Nothing found by asking yet."
+  },
+  "inst.tdev.t6sim.file.answers": "Their answers",
+  "@inst.tdev.t6sim.file.answers": {
+    "description": "A virtual learner’s file in a practicum. Heading: the learner’s answers to the questions."
+  },
+  "inst.tdev.t6sim.file.notAsked": "Not asked yet:",
+  "@inst.tdev.t6sim.file.notAsked": {
+    "description": "A virtual learner’s file in a practicum. The questions not asked yet."
+  },
+  "inst.tdev.t6sim.file.noChecks": "No check yet: the first arrives in week 3.",
+  "@inst.tdev.t6sim.file.noChecks": {
+    "description": "A virtual learner’s file in a practicum. No retention check yet (they start in week 3)."
+  },
+  "inst.tdev.t6sim.file.checksChart": "Retention checks: remembered {recalled} of {n}",
+  "@inst.tdev.t6sim.file.checksChart": {
+    "description": "A virtual learner’s file in a practicum. Accessible name of the chart of retention checks."
+  },
+  "inst.tdev.t6sim.file.recallEnd": "Recall at the end",
+  "@inst.tdev.t6sim.file.recallEnd": {
+    "description": "A virtual learner’s file in a practicum. Heading: each unit’s recall at the end."
+  },
+  "inst.tdev.t6sim.file.recallTip": "The chance they would recall each unit two weeks after the last lesson, from the memory model the app uses for real learners.",
+  "@inst.tdev.t6sim.file.recallTip": {
+    "description": "A virtual learner’s file in a practicum. Tooltip: what the recall at the end is."
+  },
+  "inst.tdev.t6sim.file.unit": "Unit {n} (week {week})",
+  "@inst.tdev.t6sim.file.unit": {
+    "description": "A virtual learner’s file in a practicum. A unit of the course and the week it was learnt."
+  },
+  "inst.tdev.t6sim.file.recall": "{pct}",
+  "@inst.tdev.t6sim.file.recall": {
+    "description": "A virtual learner’s file in a practicum. A unit’s recall at the end, as a percentage."
+  },
+  "inst.tdev.t6sim.file.unitWrong": "learnt wrong (the misconception)",
+  "@inst.tdev.t6sim.file.unitWrong": {
+    "description": "A virtual learner’s file in a practicum. A unit learnt wrong because of a misconception."
+  },
+  "inst.tdev.t6sim.file.endLater": "The end opens after week 12.",
+  "@inst.tdev.t6sim.file.endLater": {
+    "description": "A virtual learner’s file in a practicum. The end of the practicum opens after week 12."
+  },
+  "inst.tdev.t6sim.file.back": "Back to the week",
+  "@inst.tdev.t6sim.file.back": {
+    "description": "A virtual learner’s file in a practicum. Link back to the week planner."
+  },
+  "inst.tdev.t6sim.talk.title": "Difficult conversations",
+  "@inst.tdev.t6sim.talk.title": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Screen title."
+  },
+  "inst.tdev.t6sim.talk.kind": "Difficult conversation",
+  "@inst.tdev.t6sim.talk.kind": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). The kind of a scenario: a difficult conversation. Two or three words."
+  },
+  "inst.tdev.t6sim.talk.sub": "Choose what to say, read what follows; at the end, every branch and the ideas behind it.",
+  "@inst.tdev.t6sim.talk.sub": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Line under the title."
+  },
+  "inst.tdev.t6sim.talk.with": "With whom",
+  "@inst.tdev.t6sim.talk.with": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Accessible name of the chips: with whom."
+  },
+  "inst.tdev.t6sim.talk.partner.parent": "A parent",
+  "@inst.tdev.t6sim.talk.partner.parent": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Whom the conversation is with."
+  },
+  "inst.tdev.t6sim.talk.partner.learner": "A learner",
+  "@inst.tdev.t6sim.talk.partner.learner": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Whom the conversation is with."
+  },
+  "inst.tdev.t6sim.talk.partner.colleague": "A colleague",
+  "@inst.tdev.t6sim.talk.partner.colleague": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Whom the conversation is with."
+  },
+  "inst.tdev.t6sim.talk.view.A": "As a chat",
+  "@inst.tdev.t6sim.talk.view.A": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). A view of the conversation screens."
+  },
+  "inst.tdev.t6sim.talk.view.C": "Prepare, talk, map",
+  "@inst.tdev.t6sim.talk.view.C": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). A view of the conversation screens."
+  },
+  "inst.tdev.t6sim.talk.steps": "Steps",
+  "@inst.tdev.t6sim.talk.steps": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Accessible name of the three steps."
+  },
+  "inst.tdev.t6sim.talk.step.prepare": "Prepare",
+  "@inst.tdev.t6sim.talk.step.prepare": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). A step of view C."
+  },
+  "inst.tdev.t6sim.talk.step.talk": "Talk",
+  "@inst.tdev.t6sim.talk.step.talk": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). A step of view C."
+  },
+  "inst.tdev.t6sim.talk.step.map": "Map",
+  "@inst.tdev.t6sim.talk.step.map": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). A step of view C."
+  },
+  "inst.tdev.t6sim.talk.who": "Who do you want to practise with?",
+  "@inst.tdev.t6sim.talk.who": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). View C: choose whom to practise with."
+  },
+  "inst.tdev.t6sim.talk.talkTo": "Talk",
+  "@inst.tdev.t6sim.talk.talkTo": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Button: start the conversation (view C)."
+  },
+  "inst.tdev.t6sim.talk.about": "About five minutes · three turns · replay any branch",
+  "@inst.tdev.t6sim.talk.about": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Note under the list."
+  },
+  "inst.tdev.t6sim.talk.someoneElse": "Choose someone else",
+  "@inst.tdev.t6sim.talk.someoneElse": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Link back to choose another person (view C)."
+  },
+  "inst.tdev.t6sim.talk.turn": "Turn {n} of {of}",
+  "@inst.tdev.t6sim.talk.turn": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Which turn of the conversation."
+  },
+  "inst.tdev.t6sim.talk.chat": "The conversation",
+  "@inst.tdev.t6sim.talk.chat": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Accessible name of the conversation so far."
+  },
+  "inst.tdev.t6sim.talk.you": "You",
+  "@inst.tdev.t6sim.talk.you": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Label of the teacher’s own lines."
+  },
+  "inst.tdev.t6sim.talk.youSay": "You say…",
+  "@inst.tdev.t6sim.talk.youSay": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Above the choices of what to say."
+  },
+  "inst.tdev.t6sim.talk.toMap": "See the map",
+  "@inst.tdev.t6sim.talk.toMap": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Button: close the conversation and see the map."
+  },
+  "inst.tdev.t6sim.talk.map": "The map of your conversation",
+  "@inst.tdev.t6sim.talk.map": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Heading: the map of every branch."
+  },
+  "inst.tdev.t6sim.talk.ideas": "Ideas behind it",
+  "@inst.tdev.t6sim.talk.ideas": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Heading: the ideas behind the branches."
+  },
+  "inst.tdev.t6sim.talk.practises": "It practises: {list}",
+  "@inst.tdev.t6sim.talk.practises": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). What the conversation practises."
+  },
+  "inst.tdev.t6sim.talk.notScored": "What follows each line describes how they took it in this run. It is not a mark.",
+  "@inst.tdev.t6sim.talk.notScored": {
+    "description": "Difficult conversations (with a parent, a learner or a colleague). Note: reactions are described, never scored."
+  },
+  "inst.tdev.problem.lesson": "Name the lesson by its class and when it starts.",
+  "@inst.tdev.problem.lesson": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule lesson). One sentence."
+  },
+  "inst.tdev.problem.lesson_time": "Choose a lesson within 400 days of today.",
+  "@inst.tdev.problem.lesson_time": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule lesson_time). One sentence."
+  },
+  "inst.tdev.problem.not_your_plan": "Choose one of your own lesson plans or a plan of a class you teach.",
+  "@inst.tdev.problem.not_your_plan": {
+    "description": "Why a request of the teacher’s progress or community is refused (rule not_your_plan: an observation names a lesson plan the person neither made nor teaches the class of). One sentence."
+  },
+  "inst.tdev.problem.discarded": "This lesson plan was discarded. Choose another one.",
+  "@inst.tdev.problem.discarded": {
+    "description": "Why a request is refused (rule discarded: the lesson plan named was discarded; an observation, a reflection or a rehearsal). One sentence."
+  },
+  "inst.tdev.problem.plan_class": "This lesson plan is for another class.",
+  "@inst.tdev.problem.plan_class": {
+    "description": "Why a request is refused (rule plan_class: the lesson plan is for another class than the lesson's; an observation or a reflection). One sentence."
+  },
+  "inst.tdev.problem.not_yet_taught": "You can reflect on this lesson once it has taken place.",
+  "@inst.tdev.problem.not_yet_taught": {
+    "description": "Why a reflection is refused (rule not_yet_taught: the lesson has not taken place yet). One sentence."
+  },
+  "inst.tdev.problem.plan_changed": "This reflection stays with the lesson plan it was first saved with.",
+  "@inst.tdev.problem.plan_changed": {
+    "description": "Why a reflection is refused (rule plan_changed: a reflection keeps the lesson plan it was first recorded with). One sentence."
+  },
+  "inst.tdev.t6peer.ask.title": "Ask for an observation",
+  "@inst.tdev.t6peer.ask.title": {
+    "description": "Title of the screen to ask a colleague to observe a lesson."
+  },
+  "inst.tdev.t6peer.one.title": "Observation",
+  "@inst.tdev.t6peer.one.title": {
+    "description": "Title of the screen of one peer observation."
+  },
+  "inst.tdev.t6peer.pair": "Only you and {name}",
+  "@inst.tdev.t6peer.pair": {
+    "description": "{name}: the other person of an observation. A pill: who reads it."
+  },
+  "inst.tdev.t6peer.pairTip": "Only you and {name} read this: not your school’s leaders, not in any report.",
+  "@inst.tdev.t6peer.pairTip": {
+    "description": "{name}: the other person. Tooltip of the pill."
+  },
+  "inst.tdev.t6peer.pairs": "Only the two people of each",
+  "@inst.tdev.t6peer.pairs": {
+    "description": "A pill on the observations hub: each is read by its two people only."
+  },
+  "inst.tdev.t6peer.theObserver": "the observer",
+  "@inst.tdev.t6peer.theObserver": {
+    "description": "Stands for {name} in the pill before an observer is chosen."
+  },
+  "inst.tdev.t6peer.levelOf": "Level for {criterion}",
+  "@inst.tdev.t6peer.levelOf": {
+    "description": "{criterion}: a rubric criterion. Label of its four level buttons."
+  },
+  "inst.tdev.t6peer.levelIs": "Level {level} of 4: {name}",
+  "@inst.tdev.t6peer.levelIs": {
+    "description": "{level}: 1 to 4; {name}: its name. Read aloud for the drawn level."
+  },
+  "inst.tdev.t6peer.lessonOf": "{cls}, {when}",
+  "@inst.tdev.t6peer.lessonOf": {
+    "description": "{cls}: a class title; {when}: date and time."
+  },
+  "inst.tdev.t6peer.planOf": "plan “{title}”",
+  "@inst.tdev.t6peer.planOf": {
+    "description": "{title}: a lesson plan title."
+  },
+  "inst.tdev.t6peer.anyLesson": "No particular lesson",
+  "@inst.tdev.t6peer.anyLesson": {
+    "description": "No particular lesson or plan named."
+  },
+  "inst.tdev.t6peer.toObserve": "To observe · {n}",
+  "@inst.tdev.t6peer.toObserve": {
+    "description": "{n}: how many. Heading: observations asked of you."
+  },
+  "inst.tdev.t6peer.received": "Received · {n}",
+  "@inst.tdev.t6peer.received": {
+    "description": "{n}: how many. Heading: answered observations of your lessons."
+  },
+  "inst.tdev.t6peer.askedOpen": "Asked, waiting · {n}",
+  "@inst.tdev.t6peer.askedOpen": {
+    "description": "{n}: how many. Heading: your requests not answered."
+  },
+  "inst.tdev.t6peer.answered": "Answered by you · {n}",
+  "@inst.tdev.t6peer.answered": {
+    "description": "{n}: how many. Fold of observations you answered or declined."
+  },
+  "inst.tdev.t6peer.noneToObserve": "Nobody asked you to observe.",
+  "@inst.tdev.t6peer.noneToObserve": {
+    "description": "Empty state."
+  },
+  "inst.tdev.t6peer.noneReceived": "No observation received yet.",
+  "@inst.tdev.t6peer.noneReceived": {
+    "description": "Empty state."
+  },
+  "inst.tdev.t6peer.noneAsked": "No request waiting.",
+  "@inst.tdev.t6peer.noneAsked": {
+    "description": "Empty state."
+  },
+  "inst.tdev.t6peer.observeWho": "Observe {name}",
+  "@inst.tdev.t6peer.observeWho": {
+    "description": "{name}: the teacher observed."
+  },
+  "inst.tdev.t6peer.byWho": "by {name}",
+  "@inst.tdev.t6peer.byWho": {
+    "description": "{name}: the observer."
+  },
+  "inst.tdev.t6peer.askedWho": "Asked of {name}",
+  "@inst.tdev.t6peer.askedWho": {
+    "description": "{name}: the observer asked."
+  },
+  "inst.tdev.t6peer.who": "Who",
+  "@inst.tdev.t6peer.who": {
+    "description": "Heading: who observes."
+  },
+  "inst.tdev.t6peer.noSuggested": "No colleague from your groups yet.",
+  "@inst.tdev.t6peer.noSuggested": {
+    "description": "No colleagues in your practice groups; a link to the groups follows."
+  },
+  "inst.tdev.t6peer.someoneElse": "Someone else",
+  "@inst.tdev.t6peer.someoneElse": {
+    "description": "Button: find another colleague by name."
+  },
+  "inst.tdev.t6peer.findLabel": "Colleague’s name",
+  "@inst.tdev.t6peer.findLabel": {
+    "description": "Label of the search by name."
+  },
+  "inst.tdev.t6peer.find": "Find",
+  "@inst.tdev.t6peer.find": {
+    "description": "Button: search."
+  },
+  "inst.tdev.t6peer.foundNone": "Nobody of the teaching staff by that name.",
+  "@inst.tdev.t6peer.foundNone": {
+    "description": "Search found nobody."
+  },
+  "inst.tdev.t6peer.asMentor": "Ask as my mentor",
+  "@inst.tdev.t6peer.asMentor": {
+    "description": "Checkbox: the request is to your mentor."
+  },
+  "inst.tdev.t6peer.asMentorTip": "Marks the request as one to your mentor. It changes nothing else: the same two people read it.",
+  "@inst.tdev.t6peer.asMentorTip": {
+    "description": "Tooltip of the mentor checkbox."
+  },
+  "inst.tdev.t6peer.aClass": "A class",
+  "@inst.tdev.t6peer.aClass": {
+    "description": "A lesson whose class has no title."
+  },
+  "inst.tdev.t6peer.lessonOrPlan": "Lesson or plan",
+  "@inst.tdev.t6peer.lessonOrPlan": {
+    "description": "Label: which lesson or plan is observed."
+  },
+  "inst.tdev.t6peer.fromLink": "The lesson you came from",
+  "@inst.tdev.t6peer.fromLink": {
+    "description": "The lesson the link named, not in the list."
+  },
+  "inst.tdev.t6peer.lessons": "Your lessons",
+  "@inst.tdev.t6peer.lessons": {
+    "description": "Group of options: your lessons in the timetable."
+  },
+  "inst.tdev.t6peer.plans": "Your plans",
+  "@inst.tdev.t6peer.plans": {
+    "description": "Group of options: your lesson plans."
+  },
+  "inst.tdev.t6peer.rubricTip": "The school’s common rubric: four described levels per criterion. Levels are never added up; there is no overall score.",
+  "@inst.tdev.t6peer.rubricTip": {
+    "description": "Tooltip about the common rubric."
+  },
+  "inst.tdev.t6peer.focusHint": "Up to three. None: all of them.",
+  "@inst.tdev.t6peer.focusHint": {
+    "description": "Under the criteria to choose."
+  },
+  "inst.tdev.t6peer.send": "Send",
+  "@inst.tdev.t6peer.send": {
+    "description": "Button: send."
+  },
+  "inst.tdev.t6peer.sent": "Sent to {name}. They can accept or decline.",
+  "@inst.tdev.t6peer.sent": {
+    "description": "{name}: the observer. Toast after asking."
+  },
+  "inst.tdev.t6peer.oneForm": "One form",
+  "@inst.tdev.t6peer.oneForm": {
+    "description": "View: the whole request on one form."
+  },
+  "inst.tdev.t6peer.fromLesson": "From a lesson",
+  "@inst.tdev.t6peer.fromLesson": {
+    "description": "View: start from your lessons."
+  },
+  "inst.tdev.t6peer.noLessons": "No lesson of yours in the timetable for the next two weeks.",
+  "@inst.tdev.t6peer.noLessons": {
+    "description": "Empty state of the lessons view."
+  },
+  "inst.tdev.t6peer.gone": "This observation is not there, or it is not yours to read.",
+  "@inst.tdev.t6peer.gone": {
+    "description": "An observation link that names nothing you can read."
+  },
+  "inst.tdev.t6peer.evidenceHint": "What happened, not a judgement: who did what, when.",
+  "@inst.tdev.t6peer.evidenceHint": {
+    "description": "Placeholder of what the observer saw."
+  },
+  "inst.tdev.t6peer.commentOpt": "Comment (optional)",
+  "@inst.tdev.t6peer.commentOpt": {
+    "description": "Label: a free comment."
+  },
+  "inst.tdev.t6peer.declineWhat": "{name} sees only that you declined.",
+  "@inst.tdev.t6peer.declineWhat": {
+    "description": "{name}: the teacher observed."
+  },
+  "inst.tdev.t6peer.keep": "Keep it",
+  "@inst.tdev.t6peer.keep": {
+    "description": "Button: do not decline after all."
+  },
+  "inst.tdev.t6peer.sendTo": "Send to {name}",
+  "@inst.tdev.t6peer.sendTo": {
+    "description": "{name}: the teacher observed."
+  },
+  "inst.tdev.t6peer.later": "Save for later",
+  "@inst.tdev.t6peer.later": {
+    "description": "Button: keep the draft on this device."
+  },
+  "inst.tdev.t6peer.kept": "Kept on this device until you send it.",
+  "@inst.tdev.t6peer.kept": {
+    "description": "Toast: the draft is kept."
+  },
+  "inst.tdev.t6peer.needAll": "Pick a level and write what you saw for each criterion.",
+  "@inst.tdev.t6peer.needAll": {
+    "description": "Why Send is not yet active."
+  },
+  "inst.tdev.t6peer.declined": "Declined. {name} can ask someone else.",
+  "@inst.tdev.t6peer.declined": {
+    "description": "{name}: the teacher observed. Toast."
+  },
+  "inst.tdev.t6peer.submitted": "Sent. Only {name} and you read it.",
+  "@inst.tdev.t6peer.submitted": {
+    "description": "{name}: the teacher observed. Toast."
+  },
+  "inst.tdev.t6peer.wholeForm": "The whole form",
+  "@inst.tdev.t6peer.wholeForm": {
+    "description": "View: the whole observer form."
+  },
+  "inst.tdev.t6peer.notesFirst": "Notes during, levels after",
+  "@inst.tdev.t6peer.notesFirst": {
+    "description": "View: timed notes during, levels after."
+  },
+  "inst.tdev.t6peer.noteNow": "What I saw · {time}",
+  "@inst.tdev.t6peer.noteNow": {
+    "description": "{time}: the time now. Label of a timed note."
+  },
+  "inst.tdev.t6peer.addNote": "Add note",
+  "@inst.tdev.t6peer.addNote": {
+    "description": "Button: add a timed note."
+  },
+  "inst.tdev.t6peer.noNotes": "No notes yet.",
+  "@inst.tdev.t6peer.noNotes": {
+    "description": "Empty state of the notes."
+  },
+  "inst.tdev.t6peer.lessonOver": "Lesson over: sort notes",
+  "@inst.tdev.t6peer.lessonOver": {
+    "description": "Button: the lesson ended; sort the notes."
+  },
+  "inst.tdev.t6peer.backToNotes": "Back to notes",
+  "@inst.tdev.t6peer.backToNotes": {
+    "description": "Button back to taking notes."
+  },
+  "inst.tdev.t6peer.sortTitle": "Sort and describe",
+  "@inst.tdev.t6peer.sortTitle": {
+    "description": "Heading: sort the notes and pick levels."
+  },
+  "inst.tdev.t6peer.criterion": "Criterion",
+  "@inst.tdev.t6peer.criterion": {
+    "description": "Label: a rubric criterion."
+  },
+  "inst.tdev.t6peer.unsorted": "Not sorted",
+  "@inst.tdev.t6peer.unsorted": {
+    "description": "Option: a note not under any criterion."
+  },
+  "inst.tdev.t6peer.focusIs": "Look at: {list}",
+  "@inst.tdev.t6peer.focusIs": {
+    "description": "{list}: the criteria to look at."
+  },
+  "inst.tdev.t6peer.yours": "Your observation",
+  "@inst.tdev.t6peer.yours": {
+    "description": "Title: an observation of your lesson."
+  },
+  "inst.tdev.t6peer.thank": "Thank",
+  "@inst.tdev.t6peer.thank": {
+    "description": "Button: thank the observer."
+  },
+  "inst.tdev.t6peer.thanksBody": "Thank you for observing my lesson.",
+  "@inst.tdev.t6peer.thanksBody": {
+    "description": "The message the Thank button sends to the observer."
+  },
+  "inst.tdev.t6peer.reply": "Reply",
+  "@inst.tdev.t6peer.reply": {
+    "description": "Button: write to the observer."
+  },
+  "inst.tdev.t6peer.replyTo": "Write to {name}",
+  "@inst.tdev.t6peer.replyTo": {
+    "description": "{name}: the observer."
+  },
+  "inst.tdev.t6peer.messageSent": "{name} has your message.",
+  "@inst.tdev.t6peer.messageSent": {
+    "description": "{name}: the observer. Toast."
+  },
+  "inst.tdev.t6peer.openConversation": "Open the conversation",
+  "@inst.tdev.t6peer.openConversation": {
+    "description": "Link to the conversation in Messages."
+  },
+  "inst.tdev.t6peer.goal": "Make it a goal",
+  "@inst.tdev.t6peer.goal": {
+    "description": "Button and heading: turn a criterion into training."
+  },
+  "inst.tdev.t6peer.goalWhat": "A rehearsal with short simulations that practise the criterion’s techniques. Only you see it.",
+  "@inst.tdev.t6peer.goalWhat": {
+    "description": "What Make it a goal does."
+  },
+  "inst.tdev.t6peer.goalGo": "Start practising",
+  "@inst.tdev.t6peer.goalGo": {
+    "description": "Button: start that rehearsal."
+  },
+  "inst.tdev.t6peer.youDeclined": "You declined to observe {name}.",
+  "@inst.tdev.t6peer.youDeclined": {
+    "description": "{name}: the teacher observed."
+  },
+  "inst.tdev.t6peer.youSent": "You sent this to {name}.",
+  "@inst.tdev.t6peer.youSent": {
+    "description": "{name}: the teacher observed."
+  },
+  "inst.tdev.t6peer.theyDeclined": "{name} declined this time.",
+  "@inst.tdev.t6peer.theyDeclined": {
+    "description": "{name}: the observer."
+  },
+  "inst.tdev.t6peer.askSomeone": "Ask someone else",
+  "@inst.tdev.t6peer.askSomeone": {
+    "description": "Button: ask someone else."
+  },
+  "inst.tdev.t6peer.waiting": "Waiting for {name}.",
+  "@inst.tdev.t6peer.waiting": {
+    "description": "{name}: the observer."
+  },
+  "inst.tdev.t6peer.groupsSee": "Members see your name only",
+  "@inst.tdev.t6peer.groupsSee": {
+    "description": "Pill on practice groups."
+  },
+  "inst.tdev.t6peer.yourGroups": "Your groups · {n}",
+  "@inst.tdev.t6peer.yourGroups": {
+    "description": "{n}: how many. Heading."
+  },
+  "inst.tdev.t6peer.noMine": "You are in no group yet.",
+  "@inst.tdev.t6peer.noMine": {
+    "description": "Empty state."
+  },
+  "inst.tdev.t6peer.discover": "Discover",
+  "@inst.tdev.t6peer.discover": {
+    "description": "Heading: other groups."
+  },
+  "inst.tdev.t6peer.noOthers": "No other group in your school.",
+  "@inst.tdev.t6peer.noOthers": {
+    "description": "Empty state."
+  },
+  "inst.tdev.t6peer.askThem": "Ask to observe",
+  "@inst.tdev.t6peer.askThem": {
+    "description": "Link: ask this member to observe."
+  },
+  "inst.tdev.t6peer.askToObserve": "Ask to observe",
+  "@inst.tdev.t6peer.askToObserve": {
+    "description": "Button on a group: ask one of its members."
+  },
+  "inst.tdev.t6peer.startGroup": "Start a group",
+  "@inst.tdev.t6peer.startGroup": {
+    "description": "Button: start a new group."
+  },
+  "inst.tdev.t6peer.startIt": "Start and join",
+  "@inst.tdev.t6peer.startIt": {
+    "description": "Button: create the group and join it."
+  },
+  "inst.tdev.t6peer.joined": "You joined {subject}. Members see your name.",
+  "@inst.tdev.t6peer.joined": {
+    "description": "{subject}: the group. Toast."
+  },
+  "inst.tdev.t6peer.left": "You left {subject}.",
+  "@inst.tdev.t6peer.left": {
+    "description": "{subject}: the group. Toast."
+  },
+  "inst.tdev.t6peer.membersFold": "Members",
+  "@inst.tdev.t6peer.membersFold": {
+    "description": "The fold that lists a practice group's members."
+  },
+  "inst.tdev.view": "View",
+  "@inst.tdev.view": {
+    "description": "Label of the small control that switches between the views of one training screen (every training screen's, src/features/teacher-dev/ui/inst-base.ts viewSwitch)."
   }
 }

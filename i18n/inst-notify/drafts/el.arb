@@ -143,7 +143,7 @@
   "inst.notify.inbox.showAll": "Εμφάνιση όλων",
   "inst.notify.kind.grades.report.title": "Σου στάλθηκε αναφορά προόδου",
   "inst.notify.kind.grades.report.name": "Αναφορές προόδου",
-  "inst.notify.kind.tdev.observation.title": "Σου ζητήθηκε μια παρατήρηση, ή απαντήθηκε",
+  "inst.notify.kind.tdev.observation.title": "{event, select, requested {Σου ζητήθηκε να παρατηρήσεις ένα μάθημα} submitted {Το αίτημα παρατήρησής σου απαντήθηκε} declined {Το αίτημα παρατήρησής σου απορρίφθηκε} other {Νέα για μια παρατήρηση}}",
   "inst.notify.kind.tdev.observation.name": "Παρατηρήσεις συναδέλφων",
   "inst.notify.kind.wellbeing.escalated.title": "Σου παραδόθηκε μια ειδοποίηση ευημερίας",
   "inst.notify.kind.wellbeing.escalated.name": "Ειδοποιήσεις ευημερίας που σου παραδίδονται",

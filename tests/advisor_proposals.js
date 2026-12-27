@@ -256,12 +256,33 @@ const grades = v => [...keysOf(v)].filter(k => GRADING.test(k));
   ok(code(await rec({ lessonId: LS[0], went: 'partly', next: 'keep' }, 'zz')) === 'state.not_found', 'nor does someone outside');
   ok(code(await rec({ lessonId: 'al_nolesson1', went: 'partly', next: 'keep' })) === 'state.not_found', 'no such lesson');
 
+  /* ── list_taught_lessons ─────────────────────────────────────────────────────────────────────────────────────── */
+  const taught = await call('tdev.list_taught_lessons', { tenantId }, 't');
+  ok(code(taught) === 'ok', `t lists the lessons they taught (${why(taught)})`);
+  const TL = taught.value.data.lessons;
+  ok(
+    TL.map(x => x.lessonId).join() === [...LS].reverse().join() && TL.every(x => x.classId === classId && x.classTitle),
+    `the lessons of the classes t teaches, the newest first, with their class (${TL.map(x => x.lessonId).join()})`,
+  );
+  ok(TL.every(x => x.reflection && x.reflection.lessonId === x.lessonId), 'each with t’s reflection on it');
+  ok(TL.find(x => x.lessonId === LS[0])?.reflection?.note === NOTE, 'and t’s own note');
+  const short = (await call('tdev.list_taught_lessons', { tenantId, days: 6 }, 't')).value.data.lessons;
+  ok(short.map(x => x.lessonId).join() === [LS[3], LS[2]].join(), `the days asked for only (${short.map(x => x.lessonId).join()})`);
+  const uTaught = (await call('tdev.list_taught_lessons', { tenantId }, 'u')).value.data.lessons;
+  ok(uTaught.map(x => x.lessonId).join() === 'al_lessonb1' && !JSON.stringify(uTaught).includes(NOTE), 'another teacher: only their own lesson');
+  const oTaught = await call('tdev.list_taught_lessons', { tenantId }, 'o');
+  ok(code(oTaught) === 'ok' && oTaught.value.data.lessons.length === 0, 'the owner, who teaches no class here: none, no note');
+  ok(code(await call('tdev.list_taught_lessons', { tenantId }, 'a')) === 'auth.forbidden', 'a learner gets none');
+  ok(code(await call('tdev.list_taught_lessons', { tenantId, days: 32 }, 't')) === 'input.invalid', 'at most 31 days');
+
   /* ── get_insights ────────────────────────────────────────────────────────────────────────────────────────────── */
   const ins = await call('tdev.get_insights', { tenantId }, 't');
   ok(code(ins) === 'ok', `t reads their insights (${why(ins)})`);
   const I = ins.value.data;
   ok(I.notice === NOT_A_CAUSE_KEY && I.indications.every(x => x.notice === NOT_A_CAUSE_KEY), 'every indication: an indication, not a cause');
-  ok(I.classes === 1 && I.lessons === 5, `from the one class, five lessons reflected on (${I.classes}, ${I.lessons})`);
+  // the lead counts the lessons and the classes of the same set: the four lessons of the class t teaches, not the
+  // reflection on a plan taught without a lesson here (review R1-09; it counts among the taps below)
+  ok(I.classes === 1 && I.lessons === 4, `from the one class, its four lessons reflected on (${I.classes}, ${I.lessons})`);
   const shown = I.indications.filter(x => x.shown);
   const held = I.indications.filter(x => !x.shown);
   ok(shown.length > 0 && held.length > 0, `some shown (${shown.length}), some held back (${held.length})`);
@@ -339,7 +360,7 @@ const grades = v => [...keysOf(v)].filter(k => GRADING.test(k));
     stored.every(s => s.engineVersion === 'advisor@1.0.0' && s.evidenceIds.length && s.createdAt && s.pattern && s.term),
     'each record: what, why, the evidence ids, the engine version, when',
   );
-  ok(grades([I, W, w2, w3, uIns, stored]).length === 0, `never a score, a grade or a rank (${grades([I, W, w3, stored]).join(', ')})`);
+  ok(grades([I, W, w2, w3, uIns, stored, TL]).length === 0, `never a score, a grade or a rank (${grades([I, W, w3, stored]).join(', ')})`);
   const reflections = await store.transact('t', tx => tx.reflect.reflections(tenantId, { limit: 50 }));
   ok(grades(reflections).length === 0, 'not in the reflections either');
 
@@ -350,6 +371,13 @@ const grades = v => [...keysOf(v)].filter(k => GRADING.test(k));
   const w4 = (await weekly('t')).value.data;
   const first = (await store.transact('t', tx => tx.reflect.suggestion(tenantId, W.week)));
   ok(code(rh) === 'ok' && first?.outcome?.value === 1, `the outcome measured: taken up (${code(rh)}, ${JSON.stringify(first?.outcome)})`);
+  ok(
+    w4.history.length >= 2 &&
+      w4.history[0].weekStart > w4.history[1].weekStart &&
+      w4.history.some(h => h.week === W.week && h.outcome === 'taken_up' && h.technique.term === S.technique.term && h.scenario.title),
+    `the earlier weeks, the newest first, each with what came of it (${w4.history.map(h => h.week + ':' + h.outcome).join(', ')})`,
+  );
+  ok(W.history.length === 0 && !w4.history.some(h => h.week === w4.week), 'this week is never in its own history');
   ok(w4.advisor.measured >= 1, `the advisor's outcomes counted (${w4.advisor.measured} measured, ${w4.advisor.followed} followed)`);
 
   /* ── nobody else ─────────────────────────────────────────────────────────────────────────────────────────────── */

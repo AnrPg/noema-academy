@@ -18,10 +18,10 @@ export interface ReflectionQuery {
 
 export interface TeacherReflectionStore {
   /**
-   * Keep a reflection: a new one when `expected` is 0 (refused when the person already has one on that lesson, or on that
-   * plan without a lesson: unique), or the person's own again when its stored revision is still `expected` (it keeps its
-   * id, teacher, class, lesson, plan and creation; its revision moves on by one). False when the revision moved on or
-   * the row is another's.
+   * Keep a reflection: a new one when `expected` is 0, or the person's own again when its stored revision is still
+   * `expected` (it keeps its id, teacher, class, lesson, plan and creation; its revision moves on by one). False when the
+   * revision moved on, the row is another's, or — a new one — the person already has one on that lesson, or on that plan
+   * without a lesson (unique: two first saves at once, the second finds the first; review R1-11).
    */
   saveReflection(r: Reflection, expected: number): Promise<boolean>;
   /** One of the person's reflections (null: none, or another's). */

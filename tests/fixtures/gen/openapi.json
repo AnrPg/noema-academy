@@ -57378,6 +57378,3094 @@
         }
       }
     },
+    "/v1/cred/check-progress": {
+      "get": {
+        "operationId": "cred.check_progress",
+        "summary": "The degree audit: for each programme of the learner with a rule, the version of their intake year evaluated over their completed courses and gradebook grades — met or not, the progress, every requirement as an explanation tree (what it has, needs, the courses that count) and what is missing, the same answer the final check gives; and their courses with the requirements each counts in. For oneself; a guardian, the office and whoever may see the learner for them.",
+        "tags": [
+          "cred"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C10",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "cred:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "personId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "programmeId": {
+                      "type": "string",
+                      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "personId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "audits": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "programmeId": {
+                                "type": "string",
+                                "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "ruleId": {
+                                "type": "string",
+                                "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "version": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "intakeYear": {
+                                "type": "integer",
+                                "minimum": 1950,
+                                "maximum": 2200
+                              },
+                              "evaluator": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "met": {
+                                "type": "boolean"
+                              },
+                              "progress": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 10000
+                              },
+                              "tree": {
+                                "type": "object",
+                                "description": "the explanation tree: each node {id, kind, label?, met, measure, have, need, progress (basis points), shown?, counted (course ids), missing, children?}"
+                              },
+                              "missing": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "description": "what is missing: {kind: course|grade|ects|over|average|programme|choose, node, …}"
+                                }
+                              },
+                              "ectsLeft": {
+                                "type": "number"
+                              },
+                              "unavailable": {
+                                "enum": [
+                                  "no_rule",
+                                  "no_version"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "programmeId",
+                              "met",
+                              "progress"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "courses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "courseId": {
+                                "type": "string",
+                                "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "ects": {
+                                "type": "number"
+                              },
+                              "termId": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "completed": {
+                                "type": "boolean"
+                              },
+                              "grade": {
+                                "type": "string"
+                              },
+                              "scale": {
+                                "type": "string"
+                              },
+                              "hypothetical": {
+                                "type": "boolean"
+                              },
+                              "countedIn": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "courseId",
+                              "code",
+                              "ects",
+                              "completed",
+                              "countedIn"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "personId",
+                        "audits",
+                        "courses"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cred/define-rule": {
+      "post": {
+        "operationId": "cred.define_rule",
+        "summary": "Define a programme's graduation rule as a tree, or change its draft from the revision read: all of, any of, at least n of; a course passed, a course with a minimum grade (in a scale), every course of a set passed, at least or at most so many ECTS from a set (overall, a group, a level by the code's first digit, a unit, a programme's compulsory or electives; with caps), a minimum average in a scale (ECTS-weighted or plain), admitted to a programme (a specialisation). Up to 300 nodes, 10 levels; a node without a key gets one. One rule per programme. Published versions never change: publish the draft as a new version. The office, or a role that manages enrolments in the programme's unit.",
+        "tags": [
+          "cred"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C10",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "CredentialRuleDefined"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "cred:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "ruleId": {
+                    "type": "string",
+                    "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "programmeId": {
+                    "type": "string",
+                    "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "\\S"
+                  },
+                  "tree": {
+                    "type": "object",
+                    "description": "a rule tree: a node {kind, id?, label?, …} of all_of/any_of {children}, at_least {n, children}, course_passed {courseId}, course_grade {courseId, min, scale}, all_passed {from}, min_ects {min, from?, caps?: [{from, max}]}, max_ects {max, from}, min_average {min, scale, from?, weighting: ects|plain}, in_programme {programmeId}; a set of courses {courses?, programmeId?, kind?, unitId?, codePrefixes?, level?}"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "programmeId",
+                  "name",
+                  "tree"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "tenantId": {
+                          "type": "string",
+                          "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "programmeId": {
+                          "type": "string",
+                          "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "draft": {
+                          "type": "object",
+                          "description": "a rule tree: a node {kind, id?, label?, …} of all_of/any_of {children}, at_least {n, children}, course_passed {courseId}, course_grade {courseId, min, scale}, all_passed {from}, min_ects {min, from?, caps?: [{from, max}]}, max_ects {max, from}, min_average {min, scale, from?, weighting: ects|plain}, in_programme {programmeId}; a set of courses {courses?, programmeId?, kind?, unitId?, codePrefixes?, level?}"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "draftChanged": {
+                          "type": "boolean"
+                        },
+                        "versions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "version": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "intakeYear": {
+                                "type": "integer",
+                                "minimum": 1950,
+                                "maximum": 2200
+                              },
+                              "evaluator": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "digest": {
+                                "type": "string"
+                              },
+                              "note": {
+                                "type": "string"
+                              },
+                              "publishedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "publishedBy": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "learners": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "version",
+                              "intakeYear",
+                              "evaluator",
+                              "digest",
+                              "publishedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "tenantId",
+                        "programmeId",
+                        "name",
+                        "draft",
+                        "revision",
+                        "versions"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "state.stale_revision",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cred/get-rule": {
+      "get": {
+        "operationId": "cred.get_rule",
+        "summary": "A graduation rule with its draft and every published version (its intake year, evaluator, digest and, for the office, how many learners are bound to it); a version’s tree; and the changes between two of them (the draft or version numbers: \"compare with last year\"). Without a rule or programme: the institution’s rules. Any member reads them.",
+        "tags": [
+          "cred"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C10",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "cred:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "ruleId": {
+                      "type": "string",
+                      "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "programmeId": {
+                      "type": "string",
+                      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "compareFrom": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "compareTo": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "rules": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "programmeId": {
+                                "type": "string",
+                                "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "versions": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "revision": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "programmeId",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "rule": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "tenantId": {
+                              "type": "string",
+                              "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "programmeId": {
+                              "type": "string",
+                              "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "draft": {
+                              "type": "object",
+                              "description": "a rule tree: a node {kind, id?, label?, …} of all_of/any_of {children}, at_least {n, children}, course_passed {courseId}, course_grade {courseId, min, scale}, all_passed {from}, min_ects {min, from?, caps?: [{from, max}]}, max_ects {max, from}, min_average {min, scale, from?, weighting: ects|plain}, in_programme {programmeId}; a set of courses {courses?, programmeId?, kind?, unitId?, codePrefixes?, level?}"
+                            },
+                            "revision": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            },
+                            "draftChanged": {
+                              "type": "boolean"
+                            },
+                            "versions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "version": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "intakeYear": {
+                                    "type": "integer",
+                                    "minimum": 1950,
+                                    "maximum": 2200
+                                  },
+                                  "evaluator": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "digest": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "type": "string"
+                                  },
+                                  "publishedAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  },
+                                  "publishedBy": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  "learners": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "version",
+                                  "intakeYear",
+                                  "evaluator",
+                                  "digest",
+                                  "publishedAt"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "tenantId",
+                            "programmeId",
+                            "name",
+                            "draft",
+                            "revision",
+                            "versions"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "version": {
+                          "type": "object",
+                          "properties": {
+                            "version": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "intakeYear": {
+                              "type": "integer",
+                              "minimum": 1950,
+                              "maximum": 2200
+                            },
+                            "evaluator": {
+                              "type": "integer"
+                            },
+                            "tree": {
+                              "type": "object",
+                              "description": "a rule tree: a node {kind, id?, label?, …} of all_of/any_of {children}, at_least {n, children}, course_passed {courseId}, course_grade {courseId, min, scale}, all_passed {from}, min_ects {min, from?, caps?: [{from, max}]}, max_ects {max, from}, min_average {min, scale, from?, weighting: ects|plain}, in_programme {programmeId}; a set of courses {courses?, programmeId?, kind?, unitId?, codePrefixes?, level?}"
+                            }
+                          },
+                          "required": [
+                            "version",
+                            "intakeYear",
+                            "evaluator",
+                            "tree"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "compare": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "to": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "changes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "description": "a change between two trees: {change: added|removed|changed|moved, id, …}"
+                              }
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to",
+                            "changes"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cred/issue-transcript": {
+      "post": {
+        "operationId": "cred.issue_transcript",
+        "summary": "Issue signed transcripts of records for one learner or a batch (up to 100): each a snapshot of the record now in a language, signed with the institution's key (Ed25519) and printed as a PDF the same snapshot always gives byte for byte; with onlyMet, a learner whose audit is not met is skipped with the reason. The office, or a role that manages enrolments in the programme's unit.",
+        "tags": [
+          "cred"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C9",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "TranscriptIssued"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "cred:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "programmeId": {
+                    "type": "string",
+                    "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "personIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "language": {
+                    "enum": [
+                      "en",
+                      "el",
+                      "ru",
+                      "de",
+                      "fr"
+                    ]
+                  },
+                  "scale": {
+                    "type": "string",
+                    "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                  },
+                  "onlyMet": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "programmeId",
+                  "personIds",
+                  "language"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "transcripts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "personId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "programmeId": {
+                                "type": "string",
+                                "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "language": {
+                                "enum": [
+                                  "en",
+                                  "el",
+                                  "ru",
+                                  "de",
+                                  "fr"
+                                ]
+                              },
+                              "digest": {
+                                "type": "string"
+                              },
+                              "pdfDigest": {
+                                "type": "string"
+                              },
+                              "kid": {
+                                "type": "string"
+                              },
+                              "issuedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "issuedBy": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "pdf": {
+                                "type": "string",
+                                "description": "the signed PDF, base64 (one learner only)"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "personId",
+                              "digest",
+                              "pdfDigest"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "skipped": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "personId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "rule": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "personId",
+                              "rule"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "transcripts",
+                        "skipped"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "state.stale_revision",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "dependency.unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cred/list-scenarios": {
+      "get": {
+        "operationId": "cred.list_scenarios",
+        "summary": "A learner’s saved what-if scenarios, newest first; with evaluate, each with its audit in short (met, progress, ECTS left) to compare them as cards. Who may read the audit.",
+        "tags": [
+          "cred"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C10",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "cred:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "personId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "evaluate": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "personId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "scenarios": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^ws_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "personId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "changes": {
+                                "type": "object",
+                                "properties": {
+                                  "programmeId": {
+                                    "type": "string",
+                                    "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "addProgrammes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                                    },
+                                    "maxItems": 10
+                                  },
+                                  "removeProgrammes": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                                    },
+                                    "maxItems": 10
+                                  },
+                                  "planned": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "courseId": {
+                                          "type": "string",
+                                          "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                                        },
+                                        "grade": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 40,
+                                          "pattern": "\\S"
+                                        },
+                                        "scale": {
+                                          "type": "string",
+                                          "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                                        }
+                                      },
+                                      "required": [
+                                        "courseId"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "maxItems": 60
+                                  },
+                                  "grades": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "courseId": {
+                                          "type": "string",
+                                          "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                                        },
+                                        "grade": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 40,
+                                          "pattern": "\\S"
+                                        },
+                                        "scale": {
+                                          "type": "string",
+                                          "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                                        }
+                                      },
+                                      "required": [
+                                        "courseId",
+                                        "grade",
+                                        "scale"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "maxItems": 60
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "revision": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "result": {
+                                "type": "object",
+                                "properties": {
+                                  "met": {
+                                    "type": "boolean"
+                                  },
+                                  "progress": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 10000
+                                  },
+                                  "ectsLeft": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "met",
+                                  "progress",
+                                  "ectsLeft"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "personId",
+                              "name",
+                              "changes",
+                              "revision",
+                              "updatedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "personId",
+                        "scenarios"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cred/preview-transcript": {
+      "get": {
+        "operationId": "cred.preview_transcript",
+        "summary": "A transcript of records: as it will print for a learner and programme now (the snapshot and, with pdf, the PDF marked as a preview), an issued one (its snapshot and signed PDF again, the same bytes as issued), the transcripts issued to a learner, or (batch, the office) the programme’s learners each ready or not by their audit. The learner, their guardian and the office.",
+        "tags": [
+          "cred"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C9",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "cred:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "personId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "programmeId": {
+                      "type": "string",
+                      "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "transcriptId": {
+                      "type": "string",
+                      "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "language": {
+                      "enum": [
+                        "en",
+                        "el",
+                        "ru",
+                        "de",
+                        "fr"
+                      ]
+                    },
+                    "scale": {
+                      "type": "string",
+                      "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                    },
+                    "pdf": {
+                      "type": "boolean"
+                    },
+                    "batch": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "transcript": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "snapshot": {
+                              "type": "object",
+                              "description": "what the transcript says: {format, institution, learnerName, programme, intakeYear, language, lines: [{courseId, code, title, ects, termId, grade, completedOn}], totals: {ects, average, scale}, audit, issuedOn, words}"
+                            },
+                            "digest": {
+                              "type": "string"
+                            },
+                            "pdf": {
+                              "type": "string",
+                              "description": "the PDF, base64"
+                            },
+                            "pdfDigest": {
+                              "type": "string"
+                            },
+                            "reproduced": {
+                              "type": "boolean"
+                            },
+                            "signatureValid": {
+                              "type": "boolean"
+                            },
+                            "preview": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "snapshot",
+                            "digest",
+                            "preview"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "issued": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^tr_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "personId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "programmeId": {
+                                "type": "string",
+                                "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "language": {
+                                "enum": [
+                                  "en",
+                                  "el",
+                                  "ru",
+                                  "de",
+                                  "fr"
+                                ]
+                              },
+                              "digest": {
+                                "type": "string"
+                              },
+                              "pdfDigest": {
+                                "type": "string"
+                              },
+                              "kid": {
+                                "type": "string"
+                              },
+                              "issuedAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "issuedBy": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "personId",
+                              "programmeId",
+                              "language",
+                              "digest",
+                              "pdfDigest",
+                              "kid",
+                              "issuedAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "batch": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "personId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "met": {
+                                "type": "boolean"
+                              },
+                              "ectsEarned": {
+                                "type": "number"
+                              },
+                              "ectsLeft": {
+                                "type": "number"
+                              },
+                              "unavailable": {
+                                "enum": [
+                                  "no_rule",
+                                  "no_version"
+                                ]
+                              },
+                              "lastIssued": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              }
+                            },
+                            "required": [
+                              "personId",
+                              "met",
+                              "ectsEarned"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "dependency.unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cred/publish-rule-version": {
+      "post": {
+        "operationId": "cred.publish_rule_version",
+        "summary": "Publish a rule’s draft (at the revision read) as a new version for the learners admitted from an intake year on, read by today’s evaluator for ever. A version never moves a learner already bound: its year comes after every published one (or before every one, for intakes that had none). The office, or a role that manages enrolments in the programme’s unit.",
+        "tags": [
+          "cred"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C10",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "RuleVersionPublished"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "cred:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "ruleId": {
+                    "type": "string",
+                    "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "intakeYear": {
+                    "type": "integer",
+                    "minimum": 1950,
+                    "maximum": 2200
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "tenantId",
+                  "ruleId",
+                  "revision",
+                  "intakeYear"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "intakeYear": {
+                          "type": "integer",
+                          "minimum": 1950,
+                          "maximum": 2200
+                        },
+                        "evaluator": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "digest": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "type": "string"
+                        },
+                        "publishedAt": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "publishedBy": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "learners": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "intakeYear",
+                        "evaluator",
+                        "digest",
+                        "publishedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "state.stale_revision",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cred/save-scenario": {
+      "post": {
+        "operationId": "cred.save_scenario",
+        "summary": "Keep a what-if scenario to compare later (up to 20 a learner), change one from the revision read, or delete it. For oneself; whoever may see the learner (an adviser) for them.",
+        "tags": [
+          "cred"
+        ],
+        "x-noema-kind": "command",
+        "x-noema-context": "C10",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [
+          "WhatIfScenarioSaved"
+        ],
+        "security": [
+          {
+            "oauth2": [
+              "cred:write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tenantId": {
+                    "type": "string",
+                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "personId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "scenarioId": {
+                    "type": "string",
+                    "pattern": "^ws_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "pattern": "\\S"
+                  },
+                  "changes": {
+                    "type": "object",
+                    "properties": {
+                      "programmeId": {
+                        "type": "string",
+                        "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                      },
+                      "addProgrammes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "maxItems": 10
+                      },
+                      "removeProgrammes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "maxItems": 10
+                      },
+                      "planned": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "courseId": {
+                              "type": "string",
+                              "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "grade": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40,
+                              "pattern": "\\S"
+                            },
+                            "scale": {
+                              "type": "string",
+                              "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                            }
+                          },
+                          "required": [
+                            "courseId"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 60
+                      },
+                      "grades": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "courseId": {
+                              "type": "string",
+                              "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "grade": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40,
+                              "pattern": "\\S"
+                            },
+                            "scale": {
+                              "type": "string",
+                              "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                            }
+                          },
+                          "required": [
+                            "courseId",
+                            "grade",
+                            "scale"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 60
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "delete": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tenantId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "scenario": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^ws_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "personId": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "changes": {
+                              "type": "object",
+                              "properties": {
+                                "programmeId": {
+                                  "type": "string",
+                                  "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                                },
+                                "addProgrammes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "maxItems": 10
+                                },
+                                "removeProgrammes": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "maxItems": 10
+                                },
+                                "planned": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "courseId": {
+                                        "type": "string",
+                                        "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                                      },
+                                      "grade": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 40,
+                                        "pattern": "\\S"
+                                      },
+                                      "scale": {
+                                        "type": "string",
+                                        "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                                      }
+                                    },
+                                    "required": [
+                                      "courseId"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 60
+                                },
+                                "grades": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "courseId": {
+                                        "type": "string",
+                                        "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                                      },
+                                      "grade": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 40,
+                                        "pattern": "\\S"
+                                      },
+                                      "scale": {
+                                        "type": "string",
+                                        "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                                      }
+                                    },
+                                    "required": [
+                                      "courseId",
+                                      "grade",
+                                      "scale"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 60
+                                }
+                              },
+                              "additionalProperties": false
+                            },
+                            "revision": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                            },
+                            "result": {
+                              "type": "object",
+                              "properties": {
+                                "met": {
+                                  "type": "boolean"
+                                },
+                                "progress": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 10000
+                                },
+                                "ectsLeft": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "met",
+                                "progress",
+                                "ectsLeft"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "personId",
+                            "name",
+                            "changes",
+                            "revision",
+                            "updatedAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "deleted": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "deleted"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "state.stale_revision",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cred/what-if": {
+      "get": {
+        "operationId": "cred.what_if",
+        "summary": "What if: the audit now and after a change tried — another programme or specialisation, courses planned (with a grade assumed or none), grades assumed — side by side, requirement by requirement. Writes nothing. A saved scenario is named by its id. Who may read the audit.",
+        "tags": [
+          "cred"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C10",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "cred:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "personId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "scenarioId": {
+                      "type": "string",
+                      "pattern": "^ws_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "changes": {
+                      "type": "object",
+                      "properties": {
+                        "programmeId": {
+                          "type": "string",
+                          "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "addProgrammes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                          },
+                          "maxItems": 10
+                        },
+                        "removeProgrammes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                          },
+                          "maxItems": 10
+                        },
+                        "planned": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "courseId": {
+                                "type": "string",
+                                "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "grade": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "pattern": "\\S"
+                              },
+                              "scale": {
+                                "type": "string",
+                                "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                              }
+                            },
+                            "required": [
+                              "courseId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 60
+                        },
+                        "grades": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "courseId": {
+                                "type": "string",
+                                "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "grade": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40,
+                                "pattern": "\\S"
+                              },
+                              "scale": {
+                                "type": "string",
+                                "pattern": "^(gs_[A-Za-z0-9_-]{6,64}|gr20|gr10|percent|letter_af|ects)$"
+                              }
+                            },
+                            "required": [
+                              "courseId",
+                              "grade",
+                              "scale"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 60
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "personId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "now": {
+                          "type": "object",
+                          "properties": {
+                            "programmeId": {
+                              "type": "string",
+                              "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "ruleId": {
+                              "type": "string",
+                              "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "version": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "intakeYear": {
+                              "type": "integer",
+                              "minimum": 1950,
+                              "maximum": 2200
+                            },
+                            "evaluator": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "met": {
+                              "type": "boolean"
+                            },
+                            "progress": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "tree": {
+                              "type": "object",
+                              "description": "the explanation tree: each node {id, kind, label?, met, measure, have, need, progress (basis points), shown?, counted (course ids), missing, children?}"
+                            },
+                            "missing": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "description": "what is missing: {kind: course|grade|ects|over|average|programme|choose, node, …}"
+                              }
+                            },
+                            "ectsLeft": {
+                              "type": "number"
+                            },
+                            "unavailable": {
+                              "enum": [
+                                "no_rule",
+                                "no_version"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "programmeId",
+                            "met",
+                            "progress"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "after": {
+                          "type": "object",
+                          "properties": {
+                            "programmeId": {
+                              "type": "string",
+                              "pattern": "^pg_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "ruleId": {
+                              "type": "string",
+                              "pattern": "^rl_[A-Za-z0-9_-]{6,64}$"
+                            },
+                            "version": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "intakeYear": {
+                              "type": "integer",
+                              "minimum": 1950,
+                              "maximum": 2200
+                            },
+                            "evaluator": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "met": {
+                              "type": "boolean"
+                            },
+                            "progress": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 10000
+                            },
+                            "tree": {
+                              "type": "object",
+                              "description": "the explanation tree: each node {id, kind, label?, met, measure, have, need, progress (basis points), shown?, counted (course ids), missing, children?}"
+                            },
+                            "missing": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "description": "what is missing: {kind: course|grade|ects|over|average|programme|choose, node, …}"
+                              }
+                            },
+                            "ectsLeft": {
+                              "type": "number"
+                            },
+                            "unavailable": {
+                              "enum": [
+                                "no_rule",
+                                "no_version"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "programmeId",
+                            "met",
+                            "progress"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "compare": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "now": {
+                                "type": "object",
+                                "description": "met, have, need, progress"
+                              },
+                              "after": {
+                                "type": "object",
+                                "description": "met, have, need, progress"
+                              },
+                              "changed": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "changed"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "courses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "courseId": {
+                                "type": "string",
+                                "pattern": "^co_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "ects": {
+                                "type": "number"
+                              },
+                              "termId": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "completed": {
+                                "type": "boolean"
+                              },
+                              "grade": {
+                                "type": "string"
+                              },
+                              "scale": {
+                                "type": "string"
+                              },
+                              "hypothetical": {
+                                "type": "boolean"
+                              },
+                              "countedIn": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "courseId",
+                              "code",
+                              "ects",
+                              "completed",
+                              "countedIn"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "personId",
+                        "now",
+                        "after",
+                        "compare",
+                        "courses"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "input.constraint",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/enrol/accept-invitation": {
       "post": {
         "operationId": "enrol.accept_invitation",
@@ -76600,12 +79688,13 @@
                         "WellbeingRulesSet",
                         "WellbeingScanned",
                         "WellbeingSuggested",
+                        "WhatIfScenarioSaved",
                         "WorkloadWarningRaised",
                         "XapiExportRequested"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 262
+                    "maxItems": 263
                   },
                   "description": {
                     "type": "string",
@@ -108417,7 +111506,8 @@
                                   "report_exports",
                                   "programme_learning",
                                   "lrs",
-                                  "wellbeing_alerts"
+                                  "wellbeing_alerts",
+                                  "graduation"
                                 ]
                               },
                               "enabled": {
@@ -111374,7 +114464,8 @@
                       "report_exports",
                       "programme_learning",
                       "lrs",
-                      "wellbeing_alerts"
+                      "wellbeing_alerts",
+                      "graduation"
                     ]
                   },
                   "enabled": {
@@ -111443,7 +114534,8 @@
                             "report_exports",
                             "programme_learning",
                             "lrs",
-                            "wellbeing_alerts"
+                            "wellbeing_alerts",
+                            "graduation"
                           ]
                         },
                         "enabled": {
@@ -145312,6 +148404,193 @@
         }
       }
     },
+    "/v1/tdev/find-colleagues": {
+      "get": {
+        "operationId": "tdev.find_colleagues",
+        "summary": "Colleagues of the tenant’s teaching staff (owners, admins, teachers) whose name holds the text asked, to ask one of them to observe a lesson: their names only, nothing of their training; you are left out.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "q": {
+                      "type": "string",
+                      "minLength": 2,
+                      "maxLength": 80
+                    }
+                  },
+                  "required": [
+                    "tenantId",
+                    "q"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "colleagues": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "personId": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "displayName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "personId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "colleagues"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tdev/get-diagnostic-profile": {
       "get": {
         "operationId": "tdev.get_diagnostic_profile",
@@ -147249,6 +150528,15 @@
                                   "any"
                                 ],
                                 "description": "Whom it fits: class (a class teacher: the virtual class), tutor (the practicum), any."
+                              },
+                              "partner": {
+                                "type": "string",
+                                "enum": [
+                                  "parent",
+                                  "learner",
+                                  "colleague"
+                                ],
+                                "description": "A difficult conversation (a dialogue@1 scenario): whom it is with. Absent: not a conversation."
                               }
                             },
                             "required": [
@@ -148236,6 +151524,123 @@
                           ],
                           "description": "why there is no suggestion this week"
                         },
+                        "history": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "week": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-W(0[1-9]|[1-4]\\d|5[0-3])$"
+                              },
+                              "weekStart": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "pattern": {
+                                "type": "string",
+                                "enum": [
+                                  "misconceptions_in_class",
+                                  "stuck_items",
+                                  "learners_need_help",
+                                  "diagnostic_accuracy",
+                                  "diagnostic_probing",
+                                  "diagnostic_reconstruction",
+                                  "diagnostic_assessment",
+                                  "first_steps",
+                                  "misconception_after_reteach",
+                                  "plans_without_retrieval",
+                                  "unused_distractors",
+                                  "feedback_self_level",
+                                  "predictions_off",
+                                  "lessons_off_plan"
+                                ]
+                              },
+                              "technique": {
+                                "type": "object",
+                                "properties": {
+                                  "term": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                    "maxLength": 80
+                                  },
+                                  "unit": {
+                                    "type": "object",
+                                    "properties": {
+                                      "axis": {
+                                        "type": "string",
+                                        "pattern": "^[a-z][a-z0-9-]{1,79}$"
+                                      },
+                                      "term": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                        "maxLength": 80
+                                      }
+                                    },
+                                    "required": [
+                                      "axis",
+                                      "term"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "term",
+                                  "unit"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "scenario": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z0-9-]{2,60}$"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "minutes": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "title",
+                                  "minutes"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "outcome": {
+                                "type": "string",
+                                "enum": [
+                                  "taken_up",
+                                  "not_taken_up",
+                                  "open"
+                                ],
+                                "description": "whether the technique was practised or planned within 14 days of its week; open until then"
+                              },
+                              "due": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                                "description": "the day the outcome is measured"
+                              }
+                            },
+                            "required": [
+                              "week",
+                              "weekStart",
+                              "pattern",
+                              "technique",
+                              "scenario",
+                              "outcome",
+                              "due"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 12,
+                          "description": "the earlier weeks’ suggestions, the newest first (this week’s is `suggestion`)"
+                        },
                         "advisor": {
                           "type": "object",
                           "properties": {
@@ -148273,6 +151678,7 @@
                         "timeZone",
                         "weekStart",
                         "weekEnd",
+                        "history",
                         "advisor"
                       ],
                       "additionalProperties": false
@@ -148915,17 +152321,21 @@
                                 "type": "string",
                                 "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
                               },
-                              "lessonId": {
-                                "type": "string",
-                                "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-                              },
                               "lessonAt": {
                                 "type": "string",
                                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                               },
+                              "classTitle": {
+                                "type": "string",
+                                "description": "the class’s title, copied when asked"
+                              },
                               "planId": {
                                 "type": "string",
                                 "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "planTitle": {
+                                "type": "string",
+                                "description": "the plan’s title, copied when asked"
                               },
                               "focus": {
                                 "type": "array",
@@ -149089,17 +152499,21 @@
                                 "type": "string",
                                 "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
                               },
-                              "lessonId": {
-                                "type": "string",
-                                "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-                              },
                               "lessonAt": {
                                 "type": "string",
                                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                               },
+                              "classTitle": {
+                                "type": "string",
+                                "description": "the class’s title, copied when asked"
+                              },
                               "planId": {
                                 "type": "string",
                                 "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "planTitle": {
+                                "type": "string",
+                                "description": "the plan’s title, copied when asked"
                               },
                               "focus": {
                                 "type": "array",
@@ -149539,6 +152953,297 @@
                       "required": [
                         "groups",
                         "subjects"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "required": [
+                        "operation",
+                        "version",
+                        "correlationId",
+                        "at",
+                        "events",
+                        "replayed"
+                      ],
+                      "properties": {
+                        "operation": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "idempotencyKey": {
+                          "type": "string"
+                        },
+                        "correlationId": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        },
+                        "events": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "replayed": {
+                          "type": "boolean"
+                        },
+                        "reduced": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "reasons": {
+                      "type": "array"
+                    },
+                    "nextActions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array"
+                    },
+                    "provenance": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "input.invalid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "auth.forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "state.not_found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tdev/list-taught-lessons": {
+      "get": {
+        "operationId": "tdev.list_taught_lessons",
+        "summary": "The lessons you taught lately, to reflect on: the lessons of the classes you teach (their attendance lessons) that started in the last days (14 unless given, at most 31) and before now, the newest first, each with its class and, once you reflected on it, your reflection. Only lessons of classes you teach; only you read your reflections.",
+        "tags": [
+          "tdev"
+        ],
+        "x-noema-kind": "query",
+        "x-noema-context": "C18",
+        "x-noema-version": "1.0.0",
+        "x-noema-emits": [],
+        "security": [
+          {
+            "oauth2": [
+              "tdev:read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tenantId": {
+                      "type": "string",
+                      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "days": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 31
+                    }
+                  },
+                  "required": [
+                    "tenantId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "receipt",
+                    "reasons",
+                    "nextActions",
+                    "warnings",
+                    "provenance"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "lessons": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "lessonId": {
+                                "type": "string",
+                                "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "classId": {
+                                "type": "string",
+                                "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                              },
+                              "classTitle": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "startsAt": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "reflection": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^rf_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "tenantId": {
+                                    "type": "string",
+                                    "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "classId": {
+                                    "type": "string",
+                                    "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "lessonId": {
+                                    "type": "string",
+                                    "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "planId": {
+                                    "type": "string",
+                                    "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+                                  },
+                                  "taughtAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  },
+                                  "subject": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+                                  },
+                                  "terms": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                                      "maxLength": 80
+                                    }
+                                  },
+                                  "went": {
+                                    "type": "string",
+                                    "enum": [
+                                      "as_planned",
+                                      "partly",
+                                      "not_as_planned"
+                                    ]
+                                  },
+                                  "next": {
+                                    "type": "string",
+                                    "enum": [
+                                      "keep",
+                                      "adjust",
+                                      "change"
+                                    ]
+                                  },
+                                  "note": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500,
+                                    "description": "your private note: yours alone"
+                                  },
+                                  "createdAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  },
+                                  "updatedAt": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                  },
+                                  "revision": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "tenantId",
+                                  "taughtAt",
+                                  "terms",
+                                  "went",
+                                  "next",
+                                  "createdAt",
+                                  "updatedAt",
+                                  "revision"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "lessonId",
+                              "classId",
+                              "classTitle",
+                              "startsAt"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 60
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "lessons"
                       ],
                       "additionalProperties": false
                     },
@@ -150564,7 +154269,7 @@
     "/v1/tdev/request-observation": {
       "post": {
         "operationId": "tdev.request_observation",
-        "summary": "Ask a colleague (a teacher, admin or owner of the tenant; `peer`) or a mentor (`mentor`) to observe one of your lessons with the common rubric: optionally a lesson of a class you teach or one of your lesson plans, and the rubric’s criteria to look at (all of them when none are named). The observer is told. Only the two of you read the observation.",
+        "summary": "Ask a colleague (a teacher, admin or owner of the tenant; `peer`) or a mentor (`mentor`) to observe one of your lessons with the common rubric: optionally a lesson of a class you teach (`classId` and when it starts, `lessonAt`: a meeting of its timetable, or any time within 400 days of today) or a lesson plan (one you made or of a class you teach; not a discarded one; of the lesson’s class when a lesson is named too), and the rubric’s criteria to look at (all of them when none are named). The class’s and the plan’s titles are copied for the observer. The observer is told. Only the two of you read the observation.",
         "tags": [
           "tdev"
         ],
@@ -150614,9 +154319,13 @@
                       "mentor"
                     ]
                   },
-                  "lessonId": {
+                  "classId": {
                     "type": "string",
-                    "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
+                    "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                  },
+                  "lessonAt": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                   },
                   "planId": {
                     "type": "string",
@@ -150713,17 +154422,21 @@
                           "type": "string",
                           "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
                         },
-                        "lessonId": {
-                          "type": "string",
-                          "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-                        },
                         "lessonAt": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                         },
+                        "classTitle": {
+                          "type": "string",
+                          "description": "the class’s title, copied when asked"
+                        },
                         "planId": {
                           "type": "string",
                           "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "planTitle": {
+                          "type": "string",
+                          "description": "the plan’s title, copied when asked"
                         },
                         "focus": {
                           "type": "array",
@@ -152040,17 +155753,21 @@
                           "type": "string",
                           "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
                         },
-                        "lessonId": {
-                          "type": "string",
-                          "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-                        },
                         "lessonAt": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
                         },
+                        "classTitle": {
+                          "type": "string",
+                          "description": "the class’s title, copied when asked"
+                        },
                         "planId": {
                           "type": "string",
                           "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+                        },
+                        "planTitle": {
+                          "type": "string",
+                          "description": "the plan’s title, copied when asked"
                         },
                         "focus": {
                           "type": "array",
@@ -158758,6 +162475,8 @@
               "code:write": "code:write",
               "comm:read": "comm:read",
               "comm:write": "comm:write",
+              "cred:read": "cred:read",
+              "cred:write": "cred:write",
               "enrol:read": "enrol:read",
               "enrol:write": "enrol:write",
               "grade:read": "grade:read",

@@ -1,0 +1,2 @@
+inst.cred.problem.*     # inst.cred.problem.<rule>: a refusal of a graduation or transcript operation (src/contracts/graduation.ts GRAD_RULES, error params.rule)
+inst.cred.transcript.*  # inst.cred.transcript.<word>: the words printed on a transcript (TRANSCRIPT_WORDS; src/features/credentials/application/rules/rules.ts)

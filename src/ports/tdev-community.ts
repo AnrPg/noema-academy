@@ -32,6 +32,12 @@ export interface CommunityStore {
    * entries, and (`plans`) their own published lesson plans (by publication); null for plans when not asked.
    */
   progressStamp(tenantId: string, plans: boolean): Promise<SourceStamp>;
+  /**
+   * Hold the person's progress fold in the tenant until the transaction ends, so two folds at once (the training home asks
+   * for the rehearsal and the progress side by side) do not both append the same changed records; read the head again
+   * after it (docs/adr/100).
+   */
+  lockProgress(tenantId: string): Promise<void>;
   /** The person's head (null: never folded). */
   progressHead(tenantId: string): Promise<ProgressHead | null>;
   /** Write the person's head (one per person and tenant: replaces it). */
@@ -64,12 +70,20 @@ export interface CommunityStore {
    * only to a member of the teaching staff (otherwise empty).
    */
   colleagues(tenantId: string, personIds: readonly string[]): Promise<readonly Colleague[]>;
+  /**
+   * The tenant's teaching staff whose display name holds `q` (any case), but the person, by name then id, at most `limit`;
+   * answered only to a member of the teaching staff (otherwise empty).
+   */
+  findColleagues(tenantId: string, q: string, limit: number): Promise<readonly Colleague[]>;
 
   // ── practice groups ──
   /** The tenant's groups, by subject. */
   groups(tenantId: string): Promise<readonly PracticeGroup[]>;
-  /** Keep a new group (created by the person); refused (it throws) when its subject has one. */
-  addGroup(g: PracticeGroup): Promise<void>;
+  /**
+   * Keep a new group (created by the person); false when its subject has one already (two people starting the same
+   * subject's group at once: the second joins the first's; review R1-11).
+   */
+  addGroup(g: PracticeGroup): Promise<boolean>;
   /** Join a group (the person themselves); false when already in it. */
   join(m: GroupMember): Promise<boolean>;
   /** Leave a group; false when not in it. */

@@ -49,7 +49,8 @@ export function reflectionFor(db: { t: ReflectionTables }, f: RowFacts): Teacher
             x.personId === r.personId &&
             (r.lessonId !== null ? x.lessonId === r.lessonId : x.lessonId === null && x.planId === r.planId),
         );
-        if (clash) return fails('unique: one reflection per lesson per teacher');
+        // as `on conflict do nothing`: the first of two saves at once is kept, the second is told
+        if (clash) return Promise.resolve(false);
         db.t.tdevReflections = [...db.t.tdevReflections, frozen(r)];
         return Promise.resolve(true);
       }
@@ -79,9 +80,7 @@ export function reflectionFor(db: { t: ReflectionTables }, f: RowFacts): Teacher
     reflectionOn(tenantId, lessonId, planId) {
       const r = db.t.tdevReflections.find(
         x =>
-          x.tenantId === tenantId &&
-          sees(x) &&
-          (lessonId !== null ? x.lessonId === lessonId : x.lessonId === null && x.planId === planId),
+          x.tenantId === tenantId && sees(x) && (lessonId !== null ? x.lessonId === lessonId : x.lessonId === null && x.planId === planId),
       );
       return Promise.resolve(r ?? null);
     },

@@ -24,6 +24,7 @@ import {
   type TeacherBadge,
 } from '../../contracts/tdev-community.ts';
 import type { CommunityStore } from '../../ports/tdev-community.ts';
+import { jsonb } from './jsonb.ts';
 
 export interface CommunityTables {
   tdevStudies: StudyEntry[];
@@ -111,6 +112,10 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
         plans: plans ? stampOf(published.map(p => p.publishedAt ?? 0)) : null,
       });
     },
+    lockProgress() {
+      // one transaction at a time in memory: nothing to wait for
+      return Promise.resolve();
+    },
     progressHead(tenantId) {
       const h = db.t.tdevHeads.get(k(tenantId, me));
       return Promise.resolve(h && rowAllowed(P.head.select, own(h), f) ? h : null);
@@ -118,7 +123,7 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
     saveProgressHead(h) {
       const had = db.t.tdevHeads.has(k(h.tenantId, h.personId));
       if (!rowAllowed(had ? (P.head.update ?? P.head.insert) : P.head.insert, own(h), f)) return refused('this progress head');
-      db.t.tdevHeads.set(k(h.tenantId, h.personId), Object.freeze(structuredClone(h)));
+      db.t.tdevHeads.set(k(h.tenantId, h.personId), Object.freeze({ ...structuredClone(h), stamp: jsonb(h.stamp) }));
       return Promise.resolve();
     },
     addProgressRecords(rs) {
@@ -127,7 +132,10 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
         if (!rowAllowed(P.prog.insert, own(r), f)) return refused('this progress record');
         if (db.t.tdevProgress.some(x => x.id === r.id)) return fails(`record ${r.id} exists`);
       }
-      db.t.tdevProgress = [...db.t.tdevProgress, ...rs.map(r => Object.freeze(structuredClone(r)))];
+      db.t.tdevProgress = [
+        ...db.t.tdevProgress,
+        ...rs.map(r => Object.freeze({ ...structuredClone(r), state: jsonb(r.state), sources: jsonb(r.sources) })),
+      ];
       return Promise.resolve();
     },
     progressRecords(tenantId) {
@@ -191,9 +199,10 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
         'observerId',
         'kind',
         'classId',
-        'lessonId',
         'lessonAt',
+        'classTitle',
         'planId',
+        'planTitle',
         'rubric',
         'rubricVersion',
         'requestedAt',
@@ -223,6 +232,27 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
         .map(m => ({ personId: m.personId, displayName: db.t.names.get(`${tenantId}|${m.personId}`) ?? null, roles: [...m.roles] }));
       return Promise.resolve(out);
     },
+    findColleagues(tenantId, q, limit) {
+      // inst.tdev_find_colleagues: answered only to an active member of the teaching staff
+      const want = q.trim().toLowerCase();
+      if (!want || !f.holds(tenantId, TRAINERS)) return Promise.resolve([]);
+      const name = (id: string): string | null => db.t.names.get(`${tenantId}|${id}`) ?? null;
+      const out = [...db.t.members.values()]
+        .filter(m => m.tenantId === tenantId && m.personId !== me && holds(m, TRAINERS))
+        .filter(m => (name(m.personId) ?? '').toLowerCase().includes(want))
+        .map(m => ({ personId: m.personId, displayName: name(m.personId), roles: [...m.roles] }))
+        .sort((a, b) =>
+          (a.displayName ?? '') < (b.displayName ?? '')
+            ? -1
+            : (a.displayName ?? '') > (b.displayName ?? '')
+              ? 1
+              : a.personId < b.personId
+                ? -1
+                : 1,
+        )
+        .slice(0, limit);
+      return Promise.resolve(out);
+    },
     groups(tenantId) {
       return Promise.resolve(
         db.t.tdevGroups
@@ -233,10 +263,11 @@ export function communityFor(db: { t: World }, f: RowFacts): CommunityStore {
     addGroup(g) {
       if (!new RegExp(PRACTICE_GROUP_ID_PATTERN).test(g.id)) return fails(`bad group id ${g.id}`);
       if (!rowAllowed(P.group.insert, { tenant_id: g.tenantId, created_by: g.createdBy }, f)) return refused('this group');
+      // as `on conflict do nothing`: a subject that has a group keeps it
       if (db.t.tdevGroups.some(x => x.id === g.id || (x.tenantId === g.tenantId && x.subjectKey === g.subjectKey)))
-        return fails('duplicate key value violates unique constraint "tdev_practice_groups_subject"');
+        return Promise.resolve(false);
       db.t.tdevGroups = [...db.t.tdevGroups, Object.freeze({ ...g })];
-      return Promise.resolve();
+      return Promise.resolve(true);
     },
     join(m) {
       if (!rowAllowed(P.member.insert, own(m), f)) return refused('this membership of a group');
@@ -314,7 +345,13 @@ export function exportTdevCommunity(
   tenant: string,
   s: string,
 ): Record<
-  'tdev_studies' | 'tdev_progress' | 'tdev_progress_heads' | 'tdev_badges' | 'tdev_observations' | 'tdev_group_members',
+  | 'tdev_studies'
+  | 'tdev_progress'
+  | 'tdev_progress_heads'
+  | 'tdev_badges'
+  | 'tdev_observations'
+  | 'tdev_practice_groups'
+  | 'tdev_group_members',
   Record<string, unknown>[]
 > {
   const inT = (x: { tenantId: string }) => x.tenantId === tenant;
@@ -326,6 +363,7 @@ export function exportTdevCommunity(
     tdev_progress_heads: copy(t.tdevHeads.values(), x => inT(x) && x.personId === s),
     tdev_badges: copy(t.tdevBadges, x => inT(x) && x.personId === s),
     tdev_observations: copy(t.tdevObservations.values(), x => inT(x) && (x.personId === s || x.observerId === s)),
+    tdev_practice_groups: copy(t.tdevGroups, x => inT(x) && x.createdBy === s),
     tdev_group_members: copy(t.tdevGroupMembers, x => inT(x) && x.personId === s),
   };
 }

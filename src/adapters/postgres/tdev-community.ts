@@ -62,9 +62,10 @@ interface ObservationRow {
   observer_id: string;
   kind: ObservationKind;
   class_id: string | null;
-  lesson_id: string | null;
   lesson_at: Num | null;
+  class_title: string | null;
   plan_id: string | null;
+  plan_title: string | null;
   focus: string[];
   rubric: string;
   rubric_version: string;
@@ -86,7 +87,7 @@ interface GroupRow {
 
 const RECORD = 'id, tenant_id, person_id, unit, engine, computed_at, through, state, sources';
 const OBSERVATION =
-  'id, tenant_id, person_id, observer_id, kind, class_id, lesson_id, lesson_at, plan_id, focus, rubric, rubric_version, status, notes, comment, requested_at, answered_at, revision';
+  'id, tenant_id, person_id, observer_id, kind, class_id, lesson_at, class_title, plan_id, plan_title, focus, rubric, rubric_version, status, notes, comment, requested_at, answered_at, revision';
 
 const recordOf = (r: RecordRow): ProgressRecord => ({
   id: r.id,
@@ -106,9 +107,10 @@ const observationOf = (r: ObservationRow): Observation => ({
   observerId: r.observer_id,
   kind: r.kind,
   classId: r.class_id,
-  lessonId: r.lesson_id,
   lessonAt: nn(r.lesson_at),
+  classTitle: r.class_title,
   planId: r.plan_id,
+  planTitle: r.plan_title,
   focus: r.focus,
   rubric: r.rubric,
   rubricVersion: r.rubric_version,
@@ -166,6 +168,11 @@ export function pgCommunityStore(tx: SqlClient): CommunityStore {
         [tenantId],
       );
       return { ...out, plans: pair(p) };
+    },
+    async lockProgress(tenantId) {
+      await tx.query("select pg_advisory_xact_lock(hashtextextended('tdev_progress:' || $1 || ':' || inst.current_person(), 0))", [
+        tenantId,
+      ]);
     },
     async progressHead(tenantId) {
       const rows = await tx.query<{ tenant_id: string; person_id: string; engine: string; stamp: SourceStamp; refreshed_at: Num }>(
@@ -233,7 +240,7 @@ export function pgCommunityStore(tx: SqlClient): CommunityStore {
     async addObservation(o) {
       await tx.query(
         `insert into inst.tdev_observations (${OBSERVATION})
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::text[], $11, $12, $13, ($14::text)::jsonb, $15, $16, $17, $18)`,
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::text[], $12, $13, $14, ($15::text)::jsonb, $16, $17, $18, $19)`,
         [
           o.id,
           o.tenantId,
@@ -241,9 +248,10 @@ export function pgCommunityStore(tx: SqlClient): CommunityStore {
           o.observerId,
           o.kind,
           o.classId,
-          o.lessonId,
           o.lessonAt,
+          o.classTitle,
           o.planId,
+          o.planTitle,
           o.focus,
           o.rubric,
           o.rubricVersion,
@@ -283,6 +291,15 @@ export function pgCommunityStore(tx: SqlClient): CommunityStore {
       );
       return rows.map((r): Colleague => ({ personId: r.person_id, displayName: r.display_name, roles: r.roles }));
     },
+    async findColleagues(tenantId, q, limit) {
+      const want = q.trim();
+      if (!want) return [];
+      const rows = await tx.query<{ person_id: string; display_name: string | null; roles: string[] }>(
+        'select person_id, display_name, roles from inst.tdev_find_colleagues($1, $2, $3)',
+        [tenantId, want, limit],
+      );
+      return rows.map((r): Colleague => ({ personId: r.person_id, displayName: r.display_name, roles: r.roles }));
+    },
     async groups(tenantId) {
       const rows = await tx.query<GroupRow>(
         'select id, tenant_id, subject, subject_key, created_by, created_at from inst.tdev_practice_groups where tenant_id = $1 order by subject_key',
@@ -291,10 +308,12 @@ export function pgCommunityStore(tx: SqlClient): CommunityStore {
       return rows.map(groupOf);
     },
     async addGroup(g) {
-      await tx.query(
-        'insert into inst.tdev_practice_groups (id, tenant_id, subject, subject_key, created_by, created_at) values ($1, $2, $3, $4, $5, $6)',
+      const rows = await tx.query<{ id: string }>(
+        `insert into inst.tdev_practice_groups (id, tenant_id, subject, subject_key, created_by, created_at) values ($1, $2, $3, $4, $5, $6)
+         on conflict do nothing returning id`,
         [g.id, g.tenantId, g.subject, g.subjectKey, g.createdBy, g.createdAt],
       );
+      return rows.length === 1;
     },
     async join(m: GroupMember) {
       const rows = await tx.query<{ person_id: string }>(

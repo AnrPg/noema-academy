@@ -799,6 +799,22 @@ begin
       execute 'update inst.wellbeing_reviews set reviewed_by = $3 where tenant_id = $1 and reviewed_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('wellbeing_reviews_reviewed_by', n);
     end if;
+    -- graduation rules, scenarios and transcripts (064_graduation.sql): the person's what-if scenarios and the transcripts
+    -- issued to them go; their name on the rules, versions, scenarios and transcripts they wrote stays, anonymised
+    if to_regclass('inst.transcripts') is not null then
+      execute 'delete from inst.what_if_scenarios where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('what_if_scenarios', n);
+      execute 'delete from inst.transcripts where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
+      get diagnostics n = row_count; e := e || jsonb_build_object('transcripts', n);
+      execute 'update inst.what_if_scenarios set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('what_if_scenarios_updated_by', n);
+      execute 'update inst.transcripts set issued_by = $3 where tenant_id = $1 and issued_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('transcripts_issued_by', n);
+      execute 'update inst.grad_rules set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('grad_rules_updated_by', n);
+      execute 'update inst.grad_rule_versions set published_by = $3 where tenant_id = $1 and published_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('grad_rule_versions_published_by', n);
+    end if;
     -- tutoring (019–021): the person's clients, as a learner or as a tutor. A client with money on record (ledger entries
     -- or packages, 020) stays as tax law requires, anonymised: its name and the person's id go, with its notes, reports
     -- and the bookings no entry charges; the ledger, the packages and the charged bookings wait for the retention

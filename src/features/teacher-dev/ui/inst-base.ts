@@ -10,12 +10,19 @@
  * read after someone else's change). Switched off (org.set_feature tdev, docs/adr/016): org.get_features is read with the
  * screen, and while training is off — or when an operation answers `switched_off` — the screen shows one quiet line
  * instead of its content or an error; nothing of the teacher's training is touched.
+ *
+ * Views (UI-6, review R1-05): a screen with a second way to show itself draws `viewSwitch` (the one small segmented
+ * "View" control of every training screen) and shows `viewIn(c, views, default)`: the view picked on the screen, else the
+ * address's `view` (a link may open one), else the owner's choice. Switching changes no address and nothing is kept on
+ * the device (no training screen remembers a view).
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
 import { adoptInstCss, errorText, InstCommand, InstLoad, instLoading, InstScreen, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
+import type { I18n } from '../../../ports/i18n.ts';
 import type { TdevLocale } from '../../../contracts/tdev.ts';
+import type { TdevGetSimulationViewOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { TRAINING_CSS } from './inst-css.ts';
 import { isSwitchedOff, outOfTen, tdevLocale } from './model.ts';
 
@@ -42,8 +49,65 @@ export const linkBtn = (label: string, ic: IconName, href: string, main = false)
 export const row = (...items: unknown[]): TemplateResult => html`<div class="ia-actions">${items}</div>`;
 export const muted = (text: string | TemplateResult): TemplateResult => html`<p class="ia-muted">${text}</p>`;
 
-/** the route of a run by its engine */
-export const runScreen = (engine: string): string => (engine === 'diagnosis@1' ? 'training.diagnose' : 'training.sim');
+/**
+ * the route of a run by its engine; a dialogue that is a difficult conversation (its scenario card's `partner`) opens as
+ * a conversation (docs/adr/098)
+ */
+/**
+ * The words of a training error: a refused input's rule in training's own words (inst.tdev.problem.<rule>: the
+ * observation, group, progress and reflection rules), else errorText's (the app's words for its code).
+ */
+export function trainingErrorText(i18n: I18n, e: unknown): string {
+  const o = typeof e === 'object' && e !== null ? (e as { code?: unknown; params?: unknown }) : {};
+  const params = typeof o.params === 'object' && o.params !== null ? (o.params as Record<string, string | number>) : {};
+  const key = o.code === 'input.constraint' && typeof params['rule'] === 'string' ? 'inst.tdev.problem.' + params['rule'] : '';
+  return key && i18n.has(key) ? i18n.t(key, params) : errorText(i18n, e);
+}
+
+/** the view the address asks for (`view`), when it is one of `views`; else `fallback` */
+export const viewOf = <V extends string>(c: InstContext, views: readonly V[], fallback: V): V => {
+  const q = c.query['view'];
+  return q !== undefined && (views as readonly string[]).includes(q) ? (q as V) : fallback;
+};
+
+/** the "View" control of a training screen: its label, one button per view, the current one pressed; `pick` shows another */
+export const viewSwitch = <V extends string>(
+  t: (k: string) => string,
+  views: readonly { readonly id: V; readonly label: string }[],
+  current: V,
+  pick: (v: V) => void,
+): TemplateResult =>
+  html`<div class="it-views" role="group" aria-label=${t('inst.tdev.view')}>
+    <span class="ia-muted" aria-hidden="true">${t('inst.tdev.view')}</span>
+    ${views.map(
+      v =>
+        html`<button
+          type="button"
+          class="it-view"
+          aria-pressed=${String(v.id === current)}
+          data-view=${v.id}
+          @click=${() => {
+            pick(v.id);
+          }}
+        >
+          ${v.label}
+        </button>`,
+    )}
+  </div>`;
+
+export const runScreen = (engine: string, partner?: string | null): string =>
+  engine === 'diagnosis@1'
+    ? 'training.diagnose'
+    : engine === 'classroom@1'
+      ? 'training.class-run'
+      : engine === 'practicum@1'
+        ? 'training.practicum-run'
+        : partner
+          ? 'training.talk-run'
+          : 'training.sim';
+
+/** a run as the screens read it (tdev.get_simulation_view, tdev.act, tdev.start_simulation, tdev.complete_episode) */
+export type SimRun = TdevGetSimulationViewOutput;
 
 export { isSwitchedOff };
 
@@ -59,6 +123,8 @@ export class TrainScreen extends InstScreen {
   #again = new Map<string, () => void>();
   /** an operation answered switched_off while the screen was open */
   #off = false;
+  /** the view picked on the screen (null: none yet, the address's or the default) */
+  #view: string | null = null;
   /** whether training is on in the tenant (org.get_features; unread: as if on, the operations say it otherwise) */
   #features = new InstLoad(this, ctx => ctx.ops.orgGetFeatures({ tenantId: ctx.tenant.id }));
   protected get busy(): string {
@@ -80,6 +146,17 @@ export class TrainScreen extends InstScreen {
     if (this.#off) return true;
     const f = this.#features.value?.features.find(x => x.feature === 'tdev');
     return f ? !f.enabled : false;
+  }
+
+  /** the view shown: the one picked, else the address's, else `fallback` (the owner's choice) */
+  protected viewIn<V extends string>(c: InstContext, views: readonly V[], fallback: V): V {
+    return this.#view !== null && (views as readonly string[]).includes(this.#view) ? (this.#view as V) : viewOf(c, views, fallback);
+  }
+
+  /** shows another view */
+  protected pickView(v: string): void {
+    this.#view = v;
+    this.requestUpdate();
   }
 
   /** the quiet line of training switched off */
@@ -110,7 +187,7 @@ export class TrainScreen extends InstScreen {
   protected errorState(e: unknown, retry: () => void): TemplateResult {
     return html`<div class="ia-state ia-error" role="alert">
       <span class="ia-ico" aria-hidden="true">${icon('alert')}</span>
-      <p>${isGone(e) ? this.goneText : errorText(this.i18n, e)}</p>
+      <p>${isGone(e) ? this.goneText : trainingErrorText(this.i18n, e)}</p>
       <button type="button" class="ia-btn" @click=${retry}>${icon('regenerate')}<span>${this.t('inst.state.retry')}</span></button>
     </div>`;
   }
@@ -131,7 +208,7 @@ export class TrainScreen extends InstScreen {
    */
   protected async run<T>(what: string, input: unknown, fn: (idempotencyKey: string) => Promise<T>, again?: () => void): Promise<T | null> {
     if (again) this.#again.set(what, again);
-    const r = await this.#cmd.run(what, input, fn);
+    const r = await this.#cmd.run(what, input, fn, e => trainingErrorText(this.i18n, e));
     if (r === null && isSwitchedOff(this.#cmd.failed?.error)) {
       this.#off = true;
       this.requestUpdate();
@@ -183,14 +260,47 @@ export class TrainScreen extends InstScreen {
     </div>`;
   }
 
-  /** starts a run of a scenario and opens it (its screen by engine) */
-  protected async startRun(c: InstContext, scenarioId: string, more: { seed?: number; rehearsalId?: string } = {}): Promise<void> {
+  /** starts a run of a scenario and opens it (its screen by engine, or `screen`) */
+  protected async startRun(
+    c: InstContext,
+    scenarioId: string,
+    more: { seed?: number; rehearsalId?: string } = {},
+    screen?: string,
+  ): Promise<void> {
     const sim = await this.run(
       'start:' + scenarioId,
       { scenarioId, ...more },
       idempotencyKey => c.ops.tdevStartSimulation({ tenantId: c.tenant.id, scenarioId, locale: this.locale, ...more }, { idempotencyKey }),
-      () => void this.startRun(c, scenarioId, more),
+      () => void this.startRun(c, scenarioId, more, screen),
     );
-    if (sim) c.go(c.href(runScreen(sim.engine), { simulationId: sim.id }));
+    if (sim) c.go(c.href(screen ?? runScreen(sim.engine), { simulationId: sim.id }));
+  }
+
+  /**
+   * a new run of `sim`'s scenario with the same seed that takes `moves` first (a replay from a point, a branch: ADR 062),
+   * then — `complete` — closes it (tdev.complete_episode); → the new run, or null when it failed (the failure shows under
+   * `what`, with Try again)
+   */
+  protected async replayRun(
+    c: InstContext,
+    sim: Pick<SimRun, 'id' | 'scenarioId' | 'seed'>,
+    moves: readonly string[],
+    what = 'replay',
+    complete = false,
+  ): Promise<SimRun | null> {
+    return this.run(
+      what,
+      { from: sim.id, moves, complete },
+      async idempotencyKey => {
+        const tenantId = c.tenant.id,
+          locale = this.locale;
+        let run = await c.ops.tdevStartSimulation({ tenantId, scenarioId: sim.scenarioId, seed: sim.seed, locale }, { idempotencyKey });
+        for (const choice of moves)
+          run = await c.ops.tdevAct({ tenantId, simulationId: run.id, choice, expectedRevision: run.revision, locale });
+        if (complete) run = await c.ops.tdevCompleteEpisode({ tenantId, simulationId: run.id, locale });
+        return run;
+      },
+      () => void this.replayRun(c, sim, moves, what, complete),
+    );
   }
 }

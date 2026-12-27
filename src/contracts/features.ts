@@ -24,7 +24,8 @@
  * and the exports of reports (`report_exports`, all docs/adr/095),
  * the school's learning aggregates for its managers and heads of units (`programme_learning`, docs/adr/096; it needs
  *   `school` on too), and
- * a school's learning record store (`lrs`) and wellbeing alerts to the counsellor (`wellbeing_alerts`, both docs/adr/097).
+ * a school's learning record store (`lrs`) and wellbeing alerts to the counsellor (`wellbeing_alerts`, both docs/adr/097), and
+ * graduation rules, the degree audit, what-if and transcripts (`graduation`, docs/adr/101, 102; it needs `programmes` on too).
  * Each is the setting `<feature>.enabled` of the settings registry (levels platform and tenant, `off_only` from the
  * tenant down). The platform's level is the operator's: a row of `inst.platform_settings` (039; no release needed), else
  * the registry's default for this app version. A manager sets the tenant's level with org.set_feature, kept in
@@ -63,6 +64,7 @@ export const FEATURES = [
   'programme_learning',
   'lrs',
   'wellbeing_alerts',
+  'graduation',
 ] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -86,6 +88,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'tdev.get_diagnostic_profile',
     'tdev.get_training_suggestions',
     'tdev.record_reflection',
+    'tdev.list_taught_lessons',
     'tdev.get_insights',
     'tdev.get_weekly_suggestion',
     // the teacher's progress and community (docs/adr/100)
@@ -94,6 +97,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'tdev.request_observation',
     'tdev.submit_observation',
     'tdev.list_observations',
+    'tdev.find_colleagues',
     'tdev.join_practice_group',
     'tdev.leave_practice_group',
     'tdev.list_practice_groups',
@@ -437,6 +441,19 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'agents.get_wellbeing_alert',
     'agents.review_wellbeing_alert',
     'agents.route_wellbeing_alert',
+  ],
+  // graduation rules, the degree audit, what-if and transcripts (docs/adr/101, 102); off, no rule is defined or published,
+  // no audit, what-if or transcript is made; the rules, versions, scenarios and issued transcripts stay
+  graduation: [
+    'cred.define_rule',
+    'cred.get_rule',
+    'cred.publish_rule_version',
+    'cred.check_progress',
+    'cred.what_if',
+    'cred.save_scenario',
+    'cred.list_scenarios',
+    'cred.preview_transcript',
+    'cred.issue_transcript',
   ],
 };
 

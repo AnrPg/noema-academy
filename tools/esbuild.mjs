@@ -185,12 +185,29 @@ export const ENTRIES = [
     budgetKB: 96,
   }, // 💬→📖 a chat used to improve a lesson (docs/LESSON_UPDATES.md): the windows, the service, the gate; loaded the first time one is opened (NoemaShell.lessonUpdates)   // 👁 the file viewer (src/features/viewer: readers, libraries' loader, screen) on build/ui.js's Lit; loaded the first time a file is opened or read (NoemaCore.viewer)
   { name: 'account', in: 'src/composition/account-piece.ts', kind: 'lazy', shared: 'ui', out: 'account.js', budgetKB: 64 }, // the account pages (Me › Profile, AI, Data and sync, Help: src/features/account, from engine/src/70_account.js) on build/ui.js's Lit; loaded the first time one opens (NoemaCore.accountUi)
-  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 104 }, // (104: the phase-3 review round 4 (sub-tab short names, the tucked tutor) with S1-HIER's units on main; 96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
+  { name: 'inst', in: 'src/composition/inst-piece.ts', kind: 'lazy', shared: 'ui', templates: 'collapse', out: 'inst.js', budgetKB: 112 }, // (112: phase 4's screens (UI-4: the areas school, enrol, course, comm, load, exam, reports, their lists of screens and the spaces' new sections) and UI-6's training screens met in one merge, 104.9 KB built; 104: the phase-3 review round 4 (sub-tab short names, the tucked tutor) with S1-HIER's units on main; 96: each area's screens are their own piece below since the phase-2 review, S3-16; 256 while it held them all) the institutions area (docs/adr/054): its frame, the typed client of noema-api and its HTTP transport, and every area's list of screens (src/features/*/ui/inst.ts; their elements are the pieces below) on build/ui.js's Lit and kit; loaded the first time #/inst opens (src/composition/inst-door.ts), only when the site switches the area on
   // each area's screens of the institutions area (phase-2 review S3-16, docs/adr/054): build/inst-<area>.js, on build/inst.js's
   // frame and kit (src/composition/inst-shared.ts) and build/ui.js's Lit, loaded the first time a screen of that area opens
   // (teach, catalog, training: phase 3's Teaching page and lesson plans, the pedagogy catalogue, teacher training; UI-3)
   // (reports, UI-4: the school's reports, learning across the school, course evaluations, exports and the LRS, wellbeing alerts)
-  ...['tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training', 'school', 'enrol', 'course', 'comm', 'load', 'exam', 'reports'].map(area => ({
+  ...[
+    'tutor',
+    'class',
+    'assign',
+    'grades',
+    'admin',
+    'notify',
+    'teach',
+    'catalog',
+    'training',
+    'school',
+    'enrol',
+    'course',
+    'comm',
+    'load',
+    'exam',
+    'reports',
+  ].map(area => ({
     name: 'inst-' + area,
     in: `src/composition/inst-${area}-piece.ts`,
     kind: 'lazy',
@@ -222,7 +239,26 @@ export const ENTRIES = [
     // grades, 84: phase 4's "Grades & reports" — the gradebook's early warnings and
     // their digest, progress reports (list, one by one, the family's view), normalisation with its undo and the portfolio,
     // 78 KB built; every other area 64
-    budgetKB: area === 'teach' ? 104 : area === 'grades' ? 84 : area === 'course' ? 96 : area === 'admin' ? 72 : area === 'school' ? 88 : area === 'exam' ? 96 : 64,
+    // and the plan, sign-in's two tabs, import with its preview; 80.3 KB built) on the admin area's form rules; training,
+    // 176 (166 KB built): UI-6's screens (docs/adr/098–100): the training home in three groups, the advisor's week,
+    // reflecting on a lesson, insights, progress & reviews, badges, a virtual class and its debrief, the practicum,
+    // difficult conversations, observations and practice groups; every other area 64
+    budgetKB:
+      area === 'teach'
+        ? 104
+        : area === 'grades'
+          ? 84
+          : area === 'course'
+            ? 96
+            : area === 'admin'
+              ? 72
+              : area === 'school'
+                ? 88
+                : area === 'exam'
+                  ? 96
+                  : area === 'training'
+                    ? 176
+                    : 64,
   })),
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6160 }, // (6160: fusion@1 and the environment companion, docs/adr/084 — its descriptor, Fusion's probe parser, the pack's local in the validator, 6150.9 KB built; 6144: the explanation facades' extract, parity, lint, tasks and round trip, src/features/languages/domain/facade-*.ts, which replace tools/lang_facade.py; 6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38

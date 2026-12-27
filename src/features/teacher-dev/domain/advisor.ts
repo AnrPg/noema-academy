@@ -92,7 +92,10 @@ export function isoWeekOf(at: number, timeZone: string): IsoWeek {
 }
 
 /** The suggestion a week proposes from the rules' output, in the advisor's order (null: none fits). */
-export function chooseWeekly(suggestions: readonly Suggestion[], lastTerm: string | null): { chosen: Suggestion; considered: Suggestion[] } | null {
+export function chooseWeekly(
+  suggestions: readonly Suggestion[],
+  lastTerm: string | null,
+): { chosen: Suggestion; considered: Suggestion[] } | null {
   const eligible = ADVISOR_ORDER.flatMap(code => {
     const s = suggestions.find(x => x.code === code);
     return s && s.technique !== null && s.axis !== null && s.scenarios.length && s.evidence > 0 ? [s] : [];
@@ -149,7 +152,12 @@ export function weeklySuggestion(i: WeeklyInput): { suggestion: AdvisorSuggestio
     reasons: [why(`tdev_${c.code}`, { evidence: c.evidence, classes: c.classes })],
     detail: `${c.code}:${c.scenarios[0] ?? ''}`,
   }));
-  const decided = govern(board, proposals.slice(0, 1), { applied: 0, lastAt: null }, { policy: TEACHER_DEV_POLICY, agents: TEACHER_AGENTS });
+  const decided = govern(
+    board,
+    proposals.slice(0, 1),
+    { applied: 0, lastAt: null },
+    { policy: TEACHER_DEV_POLICY, agents: TEACHER_AGENTS },
+  );
   const draft = decided[0]?.draft;
   if (!draft) return null;
   const record = makeRecord({
@@ -201,13 +209,14 @@ export interface TakenUp {
 
 /**
  * The outcome loop's measure `technique_taken_up` (docs/adr/024): once due, 1 when the teacher practised (a completed
- * run of a scenario with the term, a rehearsal with it) or planned or taught with the term (a plan, a reflection) within
- * ADVISOR_OUTCOME_DAYS of the suggestion; 0 otherwise. Null while it is not due. It measures the advisor, never the
+ * run of a scenario with the term, a rehearsal with it) or planned or taught with the term (a plan, a reflection) in the
+ * ADVISOR_OUTCOME_DAYS after the suggestion's week started (the window its decision declares, `outcome.due`, whenever the
+ * suggestion was first read in that week); 0 otherwise. Null while it is not due. It measures the advisor, never the
  * teacher.
  */
 export function takenUp(s: AdvisorSuggestion, did: readonly TakenUp[], now: number): 0 | 1 | null {
-  const until = s.createdAt + ADVISOR_OUTCOME_DAYS * DAY;
-  const hit = did.some(x => x.at >= s.createdAt && x.at < until && x.terms.includes(s.term));
+  const until = s.weekStart + ADVISOR_OUTCOME_DAYS * DAY;
+  const hit = did.some(x => x.at >= s.weekStart && x.at < until && x.terms.includes(s.term));
   if (hit) return 1;
   return now >= until ? 0 : null;
 }

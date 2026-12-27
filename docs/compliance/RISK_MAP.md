@@ -73,10 +73,12 @@ tasks here in the same way before it closes.
 | S1-GRD | high-risk | yes | high | P32 |
 | U1-LTI | no AI system | yes | medium | P33, P10 |
 | U1-PROG | no AI system | yes | low | P37, P20 |
+| U1-GRAD | no AI system | yes | medium | P38, P37, P10 |
 | S1-REP | no AI system | yes | medium | P34 |
 | LX-INST | no AI system | yes | medium | P35 |
 | S1-LRS | high-risk | yes | high | P36 |
 | TD1-SIM | not high-risk | yes | medium | P17 |
+| UI-6 | no AI system | no | medium | — |
 
 ## Tasks
 
@@ -594,6 +596,20 @@ tasks here in the same way before it closes.
 - **Oversight:** the office keeps the catalogue, the programmes, the sections and the window, and can switch
   `programmes` off with the data kept; every change and refusal is in the audit log.
 
+### U1-GRAD
+
+- **AI Act:** no AI system. Graduation rules, the degree audit, what-if and transcripts (ADR 101, 102; codes Η1–Η3) follow
+  rules the institution wrote as data, read by a fixed, versioned interpreter; nothing is predicted, ranked or inferred,
+  and no model takes part.
+- **Personal data:** yes. A learner's audit is worked out from their programmes, completed courses and grades (P37, P10)
+  and not kept; their saved what-if scenarios; the transcripts issued to them, a signed snapshot of their record (P38).
+- **Risk:** medium. The audit and the transcript speak about a learner's degree: a wrong answer or a rule changed under
+  them matters. The evaluator is deterministic and explains every requirement; a learner stays bound to the version of
+  their intake year; transcripts are signed and reproducible; grades are shown only to those who read them in the
+  gradebook.
+- **Oversight:** the office writes and publishes the rules (a version is frozen once published); a manager issues
+  transcripts and sees, before issuing, who met the rule and who did not; every change and refusal is in the audit log.
+
 ### S1-REP
 
 - **AI Act:** no AI system. The school's reports, the staff's workload, the anonymous course evaluation and the exports
@@ -671,3 +687,14 @@ tasks here in the same way before it closes.
   teacher (`tests/advisor_proposals.js`).
 - **Oversight:** the teacher decides whether to follow a suggestion; the advisor only informs; a manager switches the
   feature off per tenant (`tdev.enabled`), which keeps the data; erasure deletes it.
+
+### UI-6
+
+- **AI Act:** no AI system. The screens of phase 6 (the virtual class, the practicum, difficult conversations,
+  reflection, insights, the weekly advisor, progress and reviews, observations, practice groups, badges); they add no
+  processing of their own. The advisor's suggestion is TD1-SIM's, shown as a suggestion the teacher may set aside.
+- **Personal data:** no. They show what the operations of TD1-SIM serve, to whom those operations allow; a teacher's
+  training stays on that teacher's own screens, and an observation only on the observer's and the observed teacher's.
+- **Risk:** medium. Screens decide what people actually see: no number may read as a score of the teacher (levels in
+  words only), and a feature switched off for the tenant (ADR 016) must not show.
+- **Oversight:** the owner reviews the screens against this map.

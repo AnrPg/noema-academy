@@ -6,20 +6,41 @@ inst.tdev.profile.line.* # inst.tdev.profile.line.<criterion>: the line under a 
 inst.tdev.rh.status.*    # inst.tdev.rh.status.<open|running|completed>: a rehearsal's simulation
 inst.tdev.sim.tone.*     # inst.tdev.sim.tone.<best|good|weak>: a branch of the simulation's map (dialogue@1 debrief)
 inst.tdev.failure.*      # inst.tdev.failure.<subtype>: the failure subtypes the diagnoses' libraries are tagged with
-inst.tdev.audience.*     # inst.tdev.audience.<class|tutor|any>: whom a scenario fits (src/contracts/tdev.ts AUDIENCES)
-inst.tdev.classroom.*    # inst.tdev.classroom.effect.<code> and .noise.<band>: a virtual class's effects and noise (src/engines/teaching/classroom.ts)
-inst.tdev.practicum.*    # inst.tdev.practicum.<content|feedback|hidden|homework|note>.<code>: a practicum's plans and weeks (src/engines/teaching/practicum.ts)
-inst.tdev.reference.*    # inst.tdev.reference.<id>: the reference plays a virtual class or a practicum is scored against (docs/adr/098)
+inst.tdev.classroom.effect.*   # inst.tdev.classroom.effect.<code>: a virtual class's effects (src/engines/teaching/classroom.ts)
+inst.tdev.classroom.noise.*    # inst.tdev.classroom.noise.<band>: a virtual class's noise
+inst.tdev.practicum.content.*  # inst.tdev.practicum.content.<code>: a practicum week's content (src/engines/teaching/practicum.ts)
+inst.tdev.practicum.feedback.* # inst.tdev.practicum.feedback.<code>: a practicum week's feedback
+inst.tdev.practicum.hidden.*   # inst.tdev.practicum.hidden.<code>: what a virtual learner hides
+inst.tdev.practicum.homework.* # inst.tdev.practicum.homework.<code>: a practicum week's homework
+inst.tdev.practicum.note.*     # inst.tdev.practicum.note.<code>: a practicum's notes
 inst.tdev.advisor.reason.*     # inst.tdev.advisor.reason.<pattern>: why the advisor proposes the week's technique (src/contracts/tdev-reflection.ts TRAINING_PATTERNS; docs/adr/099)
 inst.tdev.advisor.none.*       # inst.tdev.advisor.none.<reason>: the week without a suggestion (tdev.get_weekly_suggestion's `none`)
-inst.tdev.advisor.*            # inst.tdev.advisor.<title|evidence|observeOnly>: the advisor's card (UI-6)
-inst.tdev.reflection.*         # inst.tdev.reflection.<went|next>.<tap> and ask.<went|next>, note: the quick reflection after a lesson (REFLECTION_WENT, REFLECTION_NEXT)
-inst.tdev.insight.*            # inst.tdev.insight.measure.<measure>, held.<reason>, comparison.<comparison>, not_a_cause, sample, range: the insights (INSIGHT_MEASURES, HELD_BACK_REASONS)
-inst.tdev.study.kind.*   # inst.tdev.study.kind.<learned|reviewed>: tdev.record_study's kinds (docs/adr/100)
+inst.tdev.reflection.went.*    # inst.tdev.reflection.went.<tap>: the quick reflection's first question (REFLECTION_WENT)
+inst.tdev.reflection.next.*    # inst.tdev.reflection.next.<tap>: the quick reflection's second question (REFLECTION_NEXT)
+inst.tdev.insight.measure.*    # inst.tdev.insight.measure.<measure>: the insights' measures (INSIGHT_MEASURES)
+inst.tdev.insight.held.*       # inst.tdev.insight.held.<reason>: why an indication is held back (HELD_BACK_REASONS)
 inst.tdev.obs.kind.*     # inst.tdev.obs.kind.<peer|mentor>: an observation's kind
 inst.tdev.obs.status.*   # inst.tdev.obs.status.<requested|declined|submitted>: an observation's state
-inst.tdev.problem.*      # inst.tdev.problem.<rule>: why a request of the progress or community is refused
-inst.tdev.progress.*     # the progress screen of UI-6 (docs/adr/100)
-inst.tdev.badge.*        # the badges of UI-6
-inst.tdev.obs.*          # the observation screens of UI-6
-inst.tdev.group.*        # the practice groups of UI-6
+inst.tdev.problem.*      # inst.tdev.problem.<rule>: a refused input's rule in training's words (src/features/teacher-dev/ui/inst-base.ts trainingErrorText)
+inst.tdev.t6home.group.*            # inst.tdev.t6home.group.<practise|back|peers>: the training home's groups of tiles (UI-6)
+inst.tdev.t6home.tile.*             # inst.tdev.t6home.tile.<key>: a tile of the training home (src/features/teacher-dev/ui/inst-home.ts)
+inst.tdev.t6home.tip.*              # inst.tdev.t6home.tip.<key>: a tile's line when it has nothing to count
+inst.tdev.t6home.advisor.status.*   # inst.tdev.t6home.advisor.status.<draft|published|discarded>: a lesson plan's state (PLAN_STATUSES)
+inst.tdev.t6home.advisor.outcome.*  # inst.tdev.t6home.advisor.outcome.<taken_up|not_taken_up|open>: what came of a past week's suggestion
+inst.tdev.t6home.progress.col.*     # inst.tdev.t6home.progress.col.<unit|progress|reviews|next>: the progress table's sortable columns
+inst.tdev.t6home.progress.mark.*    # inst.tdev.t6home.progress.mark.<learned|practised|applied|reviewed>: a unit's four marks
+inst.tdev.t6home.badges.crit.*      # inst.tdev.t6home.badges.crit.<learned|practised|reviewed>: a badge's criteria (docs/adr/100)
+inst.tdev.t6home.badges.left.*      # inst.tdev.t6home.badges.left.<learned|practised|reviewed>: what is left before a badge
+inst.tdev.t6sim.move.*              # inst.tdev.t6sim.move.<move>: a move of a simulation (UI-6)
+inst.tdev.t6sim.level.*             # inst.tdev.t6sim.level.<level>: a level a criterion of a run reached
+inst.tdev.t6sim.critTip.*           # inst.tdev.t6sim.critTip.<criterion>: what a criterion of a run measures
+inst.tdev.t6sim.trait.pace.*        # inst.tdev.t6sim.trait.pace.<pace>: a virtual learner's pace
+inst.tdev.t6sim.trait.moved.*       # inst.tdev.t6sim.trait.moved.<lot|some|little>: how much a virtual learner moved
+inst.tdev.t6sim.trait.exit.*        # inst.tdev.t6sim.trait.exit.<exit>: a virtual learner's exit trait
+inst.tdev.t6sim.trait.attention.*   # inst.tdev.t6sim.trait.attention.<attention>: a virtual learner's attention
+inst.tdev.t6sim.prac.short.*        # inst.tdev.t6sim.prac.short.<content>: a past practicum week's content, in short
+inst.tdev.t6sim.prac.hard.*         # inst.tdev.t6sim.prac.hard.<hard|mid|easy>: how hard a virtual learner finds the subject
+inst.tdev.t6sim.talk.partner.*      # inst.tdev.t6sim.talk.partner.<partner>: whom a difficult conversation is with
+inst.tdev.t6sim.class.seat.answer.* # inst.tdev.t6sim.class.seat.answer.<kind>: the kind of a seat's answer in a virtual class
+inst.tdev.t6sim.class.needs.*       # inst.tdev.t6sim.class.needs.<need>: what the virtual class needs now
+inst.tdev.t6sim.class.group.*       # inst.tdev.t6sim.class.group.<group>: a group of the virtual class's seats

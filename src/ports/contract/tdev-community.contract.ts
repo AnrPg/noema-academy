@@ -49,9 +49,10 @@ const request = (id: string, by: string, observer: string, over: Partial<Observa
   observerId: observer,
   kind: 'peer',
   classId: null,
-  lessonId: null,
   lessonAt: null,
+  classTitle: null,
   planId: null,
+  planTitle: null,
   focus: ['feedback', 'climate'],
   rubric: 'common',
   rubricVersion: '1.0.0',
@@ -119,10 +120,24 @@ export function communityContract(name: string, make: TenancyFactory): void {
       for (const p of ['u', 'o']) assert.deepEqual(await run(p, tx => tx.tdevCommunity.progressRecords(TN)), [], `${p} reads none`);
 
       const head = { tenantId: TN, personId: 't', engine: 'tdev-progress@1', stamp, refreshedAt: T0 };
+      // the fold's lock: held to the end of the transaction, and taken again in the same one without waiting (review R2-01)
+      await run('t', async tx => {
+        await tx.tdevCommunity.lockProgress(TN);
+        await tx.tdevCommunity.lockProgress(TN);
+      });
       await run('t', tx => tx.tdevCommunity.saveProgressHead(head));
       await run('t', tx => tx.tdevCommunity.saveProgressHead({ ...head, refreshedAt: T0 + 5 }));
       assert.equal((await run('t', tx => tx.tdevCommunity.progressHead(TN)))?.refreshedAt, T0 + 5);
       assert.deepEqual((await run('t', tx => tx.tdevCommunity.progressHead(TN)))?.stamp, stamp);
+      // stored values come back as jsonb gives them: keys shorter first, then bytewise, never in the order written, so a
+      // fold compares them by content (review R1-02); the memory adapter does the same, so the tests meet this order too
+      assert.deepEqual(Object.keys((await run('t', tx => tx.tdevCommunity.progressHead(TN)))?.stamp ?? {}), ['runs', 'plans', 'studies']);
+      assert.deepEqual(Object.keys((await run('t', tx => tx.tdevCommunity.progressRecords(TN)))[0]?.state ?? {}), [
+        'terms',
+        'minutes',
+        'completed',
+        'scenarios',
+      ]);
       assert.equal(await run('o', tx => tx.tdevCommunity.progressHead(TN)), null);
 
       const badge = {
@@ -200,13 +215,37 @@ export function communityContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run('l', tx => tx.tdevCommunity.colleagues(TN, ['t'])), [], 'answered only to the teaching staff');
     });
 
+    test('a search of the teaching staff by name: the person left out, learners never, answered only to the staff', async () => {
+      const run = await school(make);
+      for (const [who, name] of [
+        ['t', 'Ana Rossi'],
+        ['u', 'Rosa Haddad'],
+        ['v', 'Mark Ioannou'],
+        ['l', 'Rosie Learner'],
+      ] as const)
+        await run(who, tx => tx.tenancy.setDisplayName(TN, name, T0 + 1));
+      const found = (who: string, q: string, limit = 20) =>
+        run(who, tx => tx.tdevCommunity.findColleagues(TN, q, limit)).then(xs => xs.map(c => c.personId));
+      assert.deepEqual(await found('v', 'ros'), ['t', 'u'], 'any case, by name; never a learner');
+      assert.deepEqual(await found('t', 'ros'), ['u'], 'never the person');
+      assert.deepEqual(await found('v', 'ros', 1), ['t'], 'at most the limit');
+      assert.deepEqual(await found('v', '   '), [], 'nothing asked, nothing found');
+      assert.deepEqual(await found('l', 'ros'), [], 'answered only to the teaching staff');
+    });
+
     test('practice groups: one per subject, open to the teaching staff; a person joins and leaves only themselves', async () => {
       const run = await school(make);
       const g = { id: 'tpg_group01', tenantId: TN, subject: 'Physics', subjectKey: 'physics', createdBy: 't', createdAt: T0 };
-      await run('t', tx => tx.tdevCommunity.addGroup(g));
-      await assert.rejects(
-        run('u', tx => tx.tdevCommunity.addGroup({ ...g, id: 'tpg_group02', createdBy: 'u' })),
-        'one per subject',
+      assert.equal(await run('t', tx => tx.tdevCommunity.addGroup(g)), true);
+      assert.equal(
+        await run('u', tx => tx.tdevCommunity.addGroup({ ...g, id: 'tpg_group02', createdBy: 'u' })),
+        false,
+        'one per subject: a second start at once is told, not an error (review R1-11)',
+      );
+      assert.deepEqual(
+        (await run('u', tx => tx.tdevCommunity.groups(TN))).map(x => x.id),
+        ['tpg_group01'],
+        'the first is kept',
       );
       await assert.rejects(
         run('l', tx => tx.tdevCommunity.addGroup({ ...g, id: 'tpg_group03', subjectKey: 'maths', createdBy: 'l' })),
@@ -239,6 +278,22 @@ export function communityContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(
         (await run('o', tx => tx.tdevCommunity.groups(TN))).map(x => x.subject),
         ['Physics'],
+      );
+      // the person's export holds the groups they started (erasure anonymises their creator) and their memberships
+      const mine = await run('t', tx => tx.retention.exportParts(TN, 't'));
+      assert.ok(mine);
+      assert.deepEqual(
+        mine.tdev_practice_groups.map(x => [x['id'], x['subject'], x['createdBy']]),
+        [['tpg_group01', 'Physics', 't']],
+      );
+      assert.deepEqual(
+        mine.tdev_group_members.map(x => x['groupId']),
+        ['tpg_group01'],
+      );
+      assert.deepEqual(
+        (await run('u', tx => tx.retention.exportParts(TN, 'u')))?.tdev_practice_groups,
+        [],
+        'not a group one did not start',
       );
     });
   });

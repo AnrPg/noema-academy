@@ -24,7 +24,8 @@ export const NOTIFY_KINDS = [
   'office.reminder',
   // a progress report sent to a learner and their guardians (S1-GRD, docs/adr/091)
   'grades.report',
-  // a peer observation asked of the person, or answered for them (TD1-SIM, docs/adr/100)
+  // a peer observation asked of the person, or answered or declined for them (TD1-SIM, docs/adr/100); params
+  // { observationId, event: OBSERVATION_EVENTS }
   'tdev.observation',
   // wellbeing alerts (S1-LRS, docs/adr/097): an alert handed to the counsellors; a counsellor's invitation to talk (no signal,
   // no note: only who would like to talk, and about whom)
@@ -32,6 +33,9 @@ export const NOTIFY_KINDS = [
   'wellbeing.contact',
 ] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
+/** What happened to a peer observation, the `event` of a notification of kind tdev.observation (its words choose by it). */
+export const OBSERVATION_EVENTS = ['requested', 'submitted', 'declined'] as const;
+export type ObservationEvent = (typeof OBSERVATION_EVENTS)[number];
 export const isNotifyKind = (k: string): k is NotifyKind => (NOTIFY_KINDS as readonly string[]).includes(k);
 
 /** Channels besides the app itself, which always gets every notification. */

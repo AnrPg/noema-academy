@@ -242,12 +242,14 @@ export const EXPORT_PARTS = [
   'tdev_rehearsals',
   'tdev_simulations',
   // C18/C10 the teacher's progress and community (TD1-SIM, docs/adr/100): their study entries, progress records (with their
-  // history) and head, badges, the observations they asked for or made, their memberships of practice groups
+  // history) and head, badges, the observations they asked for or made, the practice groups they started (erasure
+  // anonymises their creator) and their memberships of practice groups
   'tdev_studies',
   'tdev_progress',
   'tdev_progress_heads',
   'tdev_badges',
   'tdev_observations',
+  'tdev_practice_groups',
   'tdev_group_members',
   // C5 a teacher's predictions (LX-PED)
   'class_predictions',
@@ -310,6 +312,9 @@ export const EXPORT_PARTS = [
   'lti_accounts',
   // C3 programmes (U1-PROG, docs/adr/093): the person's places in programmes (their sections are their enrolments)
   'programme_members',
+  // C10 graduation (U1-GRAD, docs/adr/101, 102): the person's what-if scenarios and the transcripts issued to them
+  'what_if_scenarios',
+  'transcripts',
   // C19 the anonymous course evaluation and exports (S1-REP): which evaluations the person answered (never what: the
   // answers name no one, docs/adr/095), and the receipts of the exports they made
   'evaluation_ledger',

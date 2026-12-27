@@ -821,6 +821,18 @@
       }
     },
     {
+      "name": "WhatIfScenarioSaved",
+      "type": "noema.cred.WhatIfScenarioSaved.v1",
+      "context": "C10",
+      "from": ["cred.save_scenario"],
+      "process": false,
+      "codes": ["Η2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "WorkspaceOpened",
       "type": "noema.code.WorkspaceOpened.v1",
       "context": "C13",
@@ -2543,7 +2555,7 @@
             "type": "string",
             "enum": ["peer", "mentor"]
           },
-          "lessonId": {
+          "classId": {
             "type": "string"
           },
           "planId": {

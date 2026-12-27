@@ -572,9 +572,9 @@
   "@inst.notify.kind.grades.report.name": {
     "description": "The kind grades.report as a row of the settings (a short name of what is told)."
   },
-  "inst.notify.kind.tdev.observation.title": "An observation was asked of you, or answered",
+  "inst.notify.kind.tdev.observation.title": "{event, select, requested {A colleague asked you to observe a lesson} submitted {Your observation request was answered} declined {Your observation request was declined} other {An observation has news}}",
   "@inst.notify.kind.tdev.observation.title": {
-    "description": "A notification of kind tdev.observation in the list (what happened). One short sentence."
+    "description": "A notification of kind tdev.observation in the list (what happened). {event}: requested (asked of the observer), submitted (answered, to the teacher observed), declined (declined, to the teacher observed). One short sentence each."
   },
   "inst.notify.kind.tdev.observation.name": "Peer observations",
   "@inst.notify.kind.tdev.observation.name": {

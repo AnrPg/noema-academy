@@ -338,6 +338,10 @@ catalogue and Training; every screen below keeps the section selected and its su
 | **Predict and compare** (`…/predict`) | Your share per exercise before the lesson, the class's after it; one at a time in sets of three or five |
 | **Pedagogy policy** (`…/policy`) | What the plan's pedagogy makes the app do, "Why this?" per move, what each term does |
 | **Outcomes and coverage** (`teaching/outcomes`) | A framework's outcomes, covered or not, with a fix; import a framework |
+| **Observations** (`teaching/training/observe`) | Peer observations (docs/adr/100): to observe, received, asked; only the two people of each read it |
+| **Ask for an observation** (`teaching/training/observe/ask`) | Who, a lesson or plan, up to three criteria; or start from your lessons (a second view) |
+| **Observation** (`teaching/training/observe/:observationId`) | The observer's form (whole, or notes first) or the answer received: levels in words, Thank, Reply, Make it a goal |
+| **Practice groups** (`teaching/training/groups`) | Your groups, then others to join; start one for a subject |
 
 Lesson plans open on the person's own (Mine), as the Overview's tiles count them; owners and admins can show All in the
 school, and a plan by someone else names its author (phase-3 review S3-08).

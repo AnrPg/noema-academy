@@ -32,7 +32,10 @@ common rubric, practice groups per subject, and badges a teacher may later carry
 - **The head** (`inst.tdev_progress_heads`, one per teacher) keeps the engine and a stamp of the sources (the count and
   latest change of the runs, study entries and plans). A read compares it with the sources' own stamp and the engine in
   force: equal, it answers the kept records; different (new source rows, or a new engine version), it folds again and
-  appends only the records that changed. So a new engine recomputes everything and the old records stay as history. A
+  appends only the records that changed. So a new engine recomputes everything and the old records stay as history.
+  Two folds of the same teacher at once (the training home asks for the rehearsal and the progress side by side) wait
+  for each other on a lock held to the end of the transaction (`lockProgress`, an advisory lock per tenant and teacher
+  on PostgreSQL), and the second reads the head again, so it appends nothing the first already did (review R2-01). A
   read writes no event (records are derived, not facts) and no audit entry (practice is not audited).
 - **Units are the pedagogy catalogue's terms** (the newest release's; their names in the reader's language). Per unit:
   `learned` (first study entry), `practised` (runs that practised the term, each scenario and seed counted once, ADR
@@ -60,8 +63,16 @@ common rubric, practice groups per subject, and badges a teacher may later carry
 
 - `tdev.request_observation` (event `ObservationRequested`): the teacher observed asks a colleague of the tenant's teaching
   staff (owner, admin or teacher; `peer`) or a mentor (`mentor`: the app has no mentor role, so it is a kind of request)
-  to observe, optionally a lesson of a class they teach (rule `not_your_lesson`) or one of their lesson plans, with the
-  rubric's criteria to look at (`focus`; all when none). Nobody observes themselves (rule `self`).
+  to observe, optionally a lesson of a class they teach or one of their lesson plans, with the rubric's criteria to look
+  at (`focus`; all when none). Nobody observes themselves (rule `self`). **A lesson is named by its class and when it
+  starts** (`classId` and `lessonAt`, both or neither, rule `lesson`): a meeting of the class's timetable (docs/adr/080),
+  or any time within 400 days (rule `lesson_time`), of a class the person teaches (rule `not_your_lesson`). UI-6 replaced
+  the attendance sheet's id (`lessonId`, docs/adr/081) the first version took: a sheet exists only once attendance is
+  opened, so a lesson still to come could not be named. The class's and the plan's titles are copied into the request
+  (`classTitle`, `planTitle`), as the lesson's start is, because the observer may read neither the class nor the plan.
+  A plan named is one the person made or a plan of a class they teach (rule `not_your_plan`), never a discarded one
+  (rule `discarded`), and a plan of the lesson's class when a lesson is named too (rule `plan_class`), as for a
+  reflection (docs/adr/099).
 - `tdev.submit_observation`, by the observer only (rule `not_observer`), once (rule `answered`), with the revision read:
   per criterion of the focus a level 1…4 and what was seen, and a free comment (event `ObservationSubmitted`); or a
   decline (event `ObservationDeclined`, a new event: a decline is a different fact from an answer). No overall score.
@@ -71,10 +82,17 @@ common rubric, practice groups per subject, and badges a teacher may later carry
   version it was asked with; a new version refuses an old request's answer (rule `rubric_changed`).
 - `tdev.list_observations` (a query, added because the two parties need to find what was asked of them and by them): the
   caller's observations as observed (`asked`) and as observer (`askedOfMe`), the rubric, and colleagues from the caller's
-  practice groups as suggested observers.
+  practice groups as suggested observers. `tdev.find_colleagues` (a query, added with UI-6 for "Someone else": a mentor
+  or colleague outside one's groups): the teaching staff whose name holds the text asked (at least two characters), the
+  caller left out, at most 20, names only (`CommunityStore.findColleagues`, the security-definer
+  `inst.tdev_find_colleagues`, answered only to the teaching staff, as `inst.tdev_colleagues`).
 - **Only the two read it** (row-level security: person observed or observer). Both are told through the notifications
-  (TH1-NOT, kind `tdev.observation`, e-mail by default, its link the training home until the screens of UI-6): the
-  observer when asked, the teacher observed when it is answered or declined.
+  (TH1-NOT, kind `tdev.observation`, e-mail by default, its link the observation's own screen,
+  `#/inst/teaching/training/observe/<id>`): the observer when asked, the teacher observed when it is answered or
+  declined.
+  Its params are the observation's id and what happened (`event`: `requested`, `submitted` or `declined`,
+  `OBSERVATION_EVENTS` in src/contracts/notify.ts), so the list item, the e-mail and the push choose their words by it
+  (an ICU `select`) instead of hedging; still no name and no text of the observation.
 - Colleagues' names come from `inst.tdev_colleagues` (security definer: a teacher may not read others' memberships), only
   for the tenant's active teaching staff and only to them.
 
@@ -94,14 +112,43 @@ common rubric, practice groups per subject, and badges a teacher may later carry
   they answered stays for the teacher observed (it is that teacher's record of their lesson), with the observer
   anonymised (`observer_id` → `erased:<request>`); a group they created stays, its `created_by` anonymised.
 - Export (`EXPORT_PARTS`, `028_iam.sql`): `tdev_studies`, `tdev_progress`, `tdev_progress_heads`, `tdev_badges`,
-  `tdev_observations` (both sides) and `tdev_group_members`.
+  `tdev_observations` (both sides), `tdev_practice_groups` (the groups the person started: who started a group, its
+  subject and when are theirs, as erasure anonymising `created_by` says) and `tdev_group_members`.
 - Every write checks the erasure lock (trigger `inst.tdev_community_write_allowed`). Everything is behind the switch `tdev`.
+
+### The screens of observation and practice groups (UI-6, the owner's phase 6 choices, 2026-12-26)
+
+- Under the Teaching section's Training (`src/features/teacher-dev/ui`, `build/inst-training.js`): the observations hub
+  (`#/inst/teaching/training/observe`: to observe, received, asked and waiting, answered by you), asking for an
+  observation (`…/observe/ask`), one observation (`…/observe/<id>`, the notification's link) and practice groups
+  (`#/inst/teaching/training/groups`). Every screen says who reads it ("Only you and …"); no score in numbers anywhere.
+- **Asking** — "A · One form" (who: colleagues from your groups, or "Someone else" found by name; a lesson of your
+  timetable's next two weeks or one of your plans; up to three criteria, none meaning all; "as my mentor"), and
+  "C · From a lesson" as a second view of the same screen (your lessons by day; a lesson opens a sheet with who and the
+  focus as chips). A lesson plan's ⋮ menu offers "Ask for an observation" with the plan filled in. The mockup's free
+  message is left out: the request has no message (a note goes through Messages).
+- **Observing** — "B · The whole form" (each criterion of the focus with its four described levels and what was seen,
+  a comment, Send, Save for later, Decline) and "C · Notes during, levels after" as a second view; both share one draft
+  kept on the observer's device (`localStorage`, `noema-inst:tdev-obs:<person>:<tenant>:<observation>`) until it is
+  sent or declined, so it is never on the server before the observer sends it. A decline gives no reason (the operation
+  takes none).
+- **Received** — "A · Read, then act": each criterion with its level drawn as four marks and read as words, the
+  rubric's descriptor, the evidence and the comment; Thank and Reply write to the observer through Messages
+  (`comm.send_message`, the school's messaging rules apply); Make it a goal starts a rehearsal of the chosen criterion's
+  catalogue terms (`tdev.start_rehearsal`), the training's own way to practise.
+- **Practice groups** — "B · Mine, then discover": your groups as cards (the members, Ask to observe, Leave), the other
+  groups to join, and Start a group for a subject. The mockup's "available to observe" switch is left out: a group is
+  the pool of suggested observers, and each request can be declined.
+- A screen's second view is a row of pressed buttons ("View"); the owner's choice is the default and the choice is not
+  remembered, as no other screen remembers one.
+  It is the one View control of the training screens (docs/adr/098 §The screens), so the address's `view` may open a
+  view here too.
 
 ### Operations and storage
 
 - Operations (`src/contracts/operations/catalog/tdev.ts`, noema-api, scopes `tdev:read` / `tdev:write`, audiences teacher
   and admin): `tdev.get_progress`, `tdev.record_study`, `tdev.request_observation`, `tdev.submit_observation`,
-  `tdev.list_observations`, `tdev.join_practice_group`, `tdev.leave_practice_group`, `tdev.list_practice_groups`.
+  `tdev.list_observations`, `tdev.find_colleagues`, `tdev.join_practice_group`, `tdev.leave_practice_group`, `tdev.list_practice_groups`.
 - The port `CommunityStore` (`src/ports/tdev-community.ts`, `TenancyTx.tdevCommunity`), memory and PostgreSQL adapters,
   contract tests; tables in `cloud/sql/institutions/062_tdev_community.sql` with their policies in `TABLE_POLICIES`.
 - The gate is `tests/teacher_community.js`.

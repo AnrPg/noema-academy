@@ -93,6 +93,10 @@ teacher's own; events carry ids only.
   languages, and no LLM is called: the locked rule allows an LLM only to give the characters natural speech, and with
   authored lines every run of a seed says the same, so the grading stays fair and checkable and nothing is sent anywhere.
   A later version may let an LLM rephrase a line, never choose the branch or the score.
+  A difficult conversation says whom it is with: `partner` (`parent`, `learner` or `colleague`; `CONVERSATION_PARTNERS`),
+  a field of a `dialogue@1` scenario only (`scenarioProblems` refuses it elsewhere), carried by `tdev.get_rehearsal`'s
+  scenario cards. The screens list the conversations by it and open them as a conversation; the other dialogues stay
+  classroom moments. Adding it changes no run, so the scenarios keep their versions (UI-6).
 - **Whom a scenario fits.** Every scenario has `audience`: `class` (a class teacher), `tutor` (a tutor of one learner or
   a few) or `any` (`AUDIENCES`); the virtual classes are `class`, the practicums `tutor`, the dialogues and diagnoses
   `any`. `tdev.get_rehearsal`'s scenario cards carry it, so the screens offer a class simulation to school teachers and
@@ -136,3 +140,37 @@ teacher's own; events carry ids only.
   kernel, used by both.
 - **Let an LLM play the parent, the learner or the colleague.** Rejected for now: the state and the grading must be
   deterministic; an LLM may at most voice authored lines, and authored lines alone already keep the run fair.
+
+## The screens (UI-6)
+
+The owner's choices of phase 6 (the mockups' CHOICES.md), built into the training area (`src/features/teacher-dev/ui`,
+paths `teaching/training/…`, the lazy piece `build/inst-training.js`):
+
+- **A virtual class** — `training.class` (`teaching/training/class`, the virtual classes) and `training.class-run`
+  (`…/class/:simulationId`). Playing: "B · Room with a side panel", the panel **below** the room on every width: the
+  segment, the room as the view gives it (tables of four, each seat on or off task, a hand up, talking, the answer shown
+  after a check), what one sees (on task, hands, noise in words, the visible effects of the last move); below, your move
+  and whom it is for (tap a learner or a table; "Whole class"), the moves in folds by purpose, Play the segment, Start
+  again (the same seed), the timeline. The debrief: "B · A story in folds" by default, with "A · Room, then segments" and
+  "C · Compare with a branch" as views of the same debrief; a branch is a new run of the same seed with one move changed,
+  played to its end and closed, then compared (the address's `vs`).
+- **A virtual practicum** — `training.practicum`, `training.practicum-run` (`…/practicum/:simulationId`) and
+  `training.practicum-learner` (`…/practicum/:simulationId/:learnerId`). The week planner: "B · One learner per tab" by
+  default with "C · Grid of learners and weeks" as a view; a plan starts as the learner's last one without its question;
+  Finish the week sends the plans as one action. A learner's file: "A · Tabs" (history, found out, memory, results), the
+  end of the practicum as a button once it is over.
+- **Difficult conversations** — `training.talk` (`teaching/training/talk`) and `training.talk-run`
+  (`…/talk/:simulationId`): "A · As a chat" by default, with "C · Prepare, talk, map" as a view; the lines so far of a run
+  opened again are read with `tdev.replay`; at the end, the map of every branch with yours marked, what follows each and
+  the catalogue's terms, Replay from any turn.
+- The practice list shows every engine (the guard "until UI-6" is gone): classroom moments, diagnoses, virtual classes,
+  practicums and conversations, each opening on its own screen.
+- **No number about the teacher.** A run's criterion is a level in words — near the weakest reference play, between them,
+  near the best (`score` below a third, below two thirds, above) — with what it measures in its ⓘ; the practice list says
+  how often a scenario was done, not a best or last score; a conversation's branches carry no tone. Numbers about the
+  virtual learners (on task, the exit ticket, a unit's recall) are the simulation's, not the teacher's.
+- A view is switched by a small "View" control (the chosen letter first); the address's `view` may open another; no view
+  is remembered on the device (no training screen remembers one).
+  Every training screen with views (the simulations', the observations' and the badges') draws the same control and
+  picks its view the same way: one `viewSwitch` and `TrainScreen.viewIn` in src/features/teacher-dev/ui/inst-base.ts
+  (phase-6 review R1-05).

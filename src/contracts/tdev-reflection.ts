@@ -105,6 +105,12 @@ export const ADVISOR_AGENT = 'advisor';
 export const ADVISOR_VERSION = '1.0.0';
 /** the advisor's outcome: did the teacher practise or plan with the suggested term within this many days? */
 export const ADVISOR_OUTCOME_DAYS = 14;
+/** the earlier weeks tdev.get_weekly_suggestion gives back with this week's (its `history`) */
+export const ADVISOR_HISTORY = 12;
+/** tdev.list_taught_lessons: how many days back it looks by default, at most, and how many lessons it answers at most */
+export const TAUGHT_LESSON_DAYS = 14;
+export const MAX_TAUGHT_LESSON_DAYS = 31;
+export const MAX_TAUGHT_LESSONS = 60;
 
 /** The advisor's decision, as the L2 framework records it (docs/adr/024), without the candidates' internal weights. */
 export interface AdvisorDecision {

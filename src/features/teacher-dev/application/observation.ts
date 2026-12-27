@@ -12,7 +12,15 @@
  */
 import { err, ok } from '../../../kernel/result.ts';
 import { textIn, type TdevLocale } from '../../../contracts/tdev.ts';
-import { RUBRIC_LEVELS, type CriterionNote, type Observation, type ObservationKind } from '../../../contracts/tdev-community.ts';
+import {
+  MAX_FOUND_COLLEAGUES,
+  MAX_OBSERVED_TITLE,
+  OBSERVED_LESSON_DAYS,
+  RUBRIC_LEVELS,
+  type CriterionNote,
+  type Observation,
+  type ObservationKind,
+} from '../../../contracts/tdev-community.ts';
 import type { TenancyTx, TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import type { OperationBus } from '../../platform/application/operation-bus.ts';
 import { featureOn } from '../../org/application/features.ts';
@@ -20,6 +28,7 @@ import { tell } from '../../communication/application/notify.ts';
 import { criterionOf, focusProblem, notesProblem, RUBRIC } from '../domain/observation.ts';
 import { iso, localeOf, notFound, rule, safeId, stale, tdevEvent } from './progress.ts';
 import { trainingGate } from './gate.ts';
+import type { ObservationEvent } from '../../../contracts/notify.ts';
 
 export interface ObservationDeps {
   readonly transact: TenancyUnitOfWork;
@@ -28,6 +37,7 @@ export interface ObservationDeps {
 }
 
 const LISTED = 200;
+const DAY_MS = 86_400_000;
 
 /** an observation as one of its two people reads it */
 export function observationView(
@@ -52,9 +62,10 @@ export function observationView(
     ...(name(o.observerId) ? { observerName: name(o.observerId) } : {}),
     kind: o.kind,
     ...(o.classId !== null ? { classId: o.classId } : {}),
-    ...(o.lessonId !== null ? { lessonId: o.lessonId } : {}),
     ...(o.lessonAt !== null ? { lessonAt: iso(o.lessonAt) } : {}),
+    ...(o.classTitle !== null ? { classTitle: o.classTitle } : {}),
     ...(o.planId !== null ? { planId: o.planId } : {}),
+    ...(o.planTitle !== null ? { planTitle: o.planTitle } : {}),
     focus: o.focus.map(c => {
       const x = criterionOf(c);
       return { criterion: c, label: label(c), summary: x ? textIn(x.summary, locale) : '' };
@@ -114,7 +125,8 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
         tenantId: string;
         observerId: string;
         kind: ObservationKind;
-        lessonId?: string;
+        classId?: string;
+        lessonAt?: string;
         planId?: string;
         focus?: readonly string[];
         locale?: string;
@@ -126,25 +138,38 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
       const focus = input.focus?.length ? [...input.focus] : RUBRIC.criteria.map(c => c.id);
       if (focusProblem(focus)) return err(rule('focus', 'the focus names criteria of the common rubric, each once'));
       if (input.observerId === me) return err(rule('self', 'someone else observes your lesson'));
+      if ((input.classId === undefined) !== (input.lessonAt === undefined))
+        return err(rule('lesson', 'a lesson is named by its class and when it starts, both'));
+      const at = input.lessonAt === undefined ? null : Date.parse(input.lessonAt);
+      if (at !== null && (!Number.isFinite(at) || Math.abs(at - now) > OBSERVED_LESSON_DAYS * DAY_MS))
+        return err(rule('lesson_time', `a lesson observed starts within ${String(OBSERVED_LESSON_DAYS)} days of now`));
       return d.transact(me, async tx => {
         const no = await trainingGate(tx, ctx, now, 'tdev.request_observation', input.tenantId, true);
         if (no) return err(no);
         const colleagues = await tx.tdevCommunity.colleagues(input.tenantId, [input.observerId, me]);
         if (!colleagues.some(c => c.personId === input.observerId)) return err(notFound('colleague', input.observerId));
-        let classId: string | null = null;
-        let lessonAt: number | null = null;
-        if (input.lessonId !== undefined) {
-          const lesson = await tx.lessons.lesson(input.lessonId);
-          if (lesson?.tenantId !== input.tenantId) return err(notFound('lesson', input.lessonId));
+        const standings = await tx.classroom.standings(input.tenantId);
+        const teaches = (classId: string | null): boolean => classId !== null && standings.get(classId)?.teacher === true;
+        let classTitle: string | null = null;
+        if (input.classId !== undefined) {
           // a lesson of a class the person teaches
-          if (!(await tx.classroom.standings(input.tenantId)).get(lesson.classId)?.teacher)
-            return err(rule('not_your_lesson', 'you are observed in a lesson of a class you teach'));
-          classId = lesson.classId;
-          lessonAt = lesson.startsAt;
+          if (!teaches(input.classId)) return err(rule('not_your_lesson', 'you are observed in a lesson of a class you teach'));
+          const space = await tx.classroom.space(input.classId);
+          if (space?.tenantId !== input.tenantId) return err(notFound('class', input.classId));
+          classTitle = space.title.slice(0, MAX_OBSERVED_TITLE);
         }
+        let planTitle: string | null = null;
         if (input.planId !== undefined) {
           const plan = (await featureOn(tx, input.tenantId, 'plan')) ? await tx.plans.plan(input.planId) : null;
           if (plan?.tenantId !== input.tenantId) return err(notFound('lesson_plan', input.planId));
+          // one of the person's own plans, or a plan of a class they teach (as tdev.record_reflection), never discarded,
+          // and of the lesson's class when a lesson is named too
+          if (plan.madeBy !== me && !teaches(plan.classId))
+            return err(rule('not_your_plan', 'you are observed with one of your lesson plans or a plan of a class you teach'));
+          if (plan.status === 'discarded') return err(rule('discarded', 'a discarded lesson plan is never taught'));
+          if (input.classId !== undefined && plan.classId !== null && plan.classId !== input.classId)
+            return err(rule('plan_class', 'the plan is for another class'));
+          planTitle = plan.title.slice(0, MAX_OBSERVED_TITLE);
         }
         const o: Observation = {
           id: safeId('tob_', d.newId()),
@@ -152,10 +177,11 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
           personId: me,
           observerId: input.observerId,
           kind: input.kind,
-          classId,
-          lessonId: input.lessonId ?? null,
-          lessonAt,
+          classId: input.classId ?? null,
+          lessonAt: at,
+          classTitle,
           planId: input.planId ?? null,
+          planTitle,
           focus,
           rubric: RUBRIC.id,
           rubricVersion: RUBRIC.version,
@@ -171,14 +197,15 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
           tenantId: o.tenantId,
           observationId: o.id,
           kind: o.kind,
-          ...(o.lessonId !== null ? { lessonId: o.lessonId } : {}),
+          ...(o.classId !== null ? { classId: o.classId } : {}),
           ...(o.planId !== null ? { planId: o.planId } : {}),
         });
         await tx.outbox.append([e]);
         await tell(tx, {
           tenantId: o.tenantId,
           kind: 'tdev.observation',
-          params: { observationId: o.id },
+          // what happened, so the words need not hedge (review R1-13): ids and the event's name only, never a name or text
+          params: { observationId: o.id, event: 'requested' satisfies ObservationEvent },
           source: `ObservationRequested:${o.id}`,
           by: me,
           at: now,
@@ -245,7 +272,7 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
         await tell(tx, {
           tenantId: o.tenantId,
           kind: 'tdev.observation',
-          params: { observationId: o.id },
+          params: { observationId: o.id, event: (decline ? 'declined' : 'submitted') satisfies ObservationEvent },
           source: `${decline ? 'ObservationDeclined' : 'ObservationSubmitted'}:${o.id}`,
           by: me,
           at: now,
@@ -257,6 +284,19 @@ export function handleObservationOperations(bus: OperationBus, d: ObservationDep
       });
     },
   );
+
+  bus.handle('tdev.find_colleagues', async (input: { tenantId: string; q: string }, ctx) => {
+    const now = d.now();
+    const me = ctx.principal.id;
+    return d.transact(me, async tx => {
+      const no = await trainingGate(tx, ctx, now, 'tdev.find_colleagues', input.tenantId, false);
+      if (no) return err(no);
+      const found = await tx.tdevCommunity.findColleagues(input.tenantId, input.q, MAX_FOUND_COLLEAGUES);
+      return ok({
+        data: { colleagues: found.map(c => ({ personId: c.personId, ...(c.displayName ? { displayName: c.displayName } : {}) })) },
+      });
+    });
+  });
 
   bus.handle('tdev.list_observations', async (input: { tenantId: string; locale?: string }, ctx) => {
     const now = d.now();

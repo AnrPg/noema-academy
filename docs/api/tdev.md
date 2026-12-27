@@ -345,6 +345,87 @@ Example (teacher): Done
 {"tenantId":"tn_abc123","simulationId":"sim_abc123"}
 ```
 
+## `tdev.find_colleagues`
+
+Colleagues of the tenant’s teaching staff (owners, admins, teachers) whose name holds the text asked, to ask one of them to observe a lesson: their names only, nothing of their training; you are left out.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C18 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tdev/find-colleagues` |
+| MCP | — |
+| Scopes | `tdev:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "q": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80
+    }
+  },
+  "required": [
+    "tenantId",
+    "q"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "colleagues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "personId"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    }
+  },
+  "required": [
+    "colleagues"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): Find Maria
+
+```json
+{"tenantId":"tn_abc123","q":"maria"}
+```
+
 ## `tdev.get_diagnostic_profile`
 
 Your diagnostic competence over the diagnoses you made: per criterion (accuracy, probing, reconstruction, assessment) the mean, the mean of the latest three and the latest, and the weakest. Only you read it; nobody else can ask for it.
@@ -1949,6 +2030,15 @@ Output:
               "any"
             ],
             "description": "Whom it fits: class (a class teacher: the virtual class), tutor (the practicum), any."
+          },
+          "partner": {
+            "type": "string",
+            "enum": [
+              "parent",
+              "learner",
+              "colleague"
+            ],
+            "description": "A difficult conversation (a dialogue@1 scenario): whom it is with. Absent: not a conversation."
           }
         },
         "required": [
@@ -2618,6 +2708,123 @@ Output:
       ],
       "description": "why there is no suggestion this week"
     },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "type": "string",
+            "pattern": "^\\d{4}-W(0[1-9]|[1-4]\\d|5[0-3])$"
+          },
+          "weekStart": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "pattern": {
+            "type": "string",
+            "enum": [
+              "misconceptions_in_class",
+              "stuck_items",
+              "learners_need_help",
+              "diagnostic_accuracy",
+              "diagnostic_probing",
+              "diagnostic_reconstruction",
+              "diagnostic_assessment",
+              "first_steps",
+              "misconception_after_reteach",
+              "plans_without_retrieval",
+              "unused_distractors",
+              "feedback_self_level",
+              "predictions_off",
+              "lessons_off_plan"
+            ]
+          },
+          "technique": {
+            "type": "object",
+            "properties": {
+              "term": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                "maxLength": 80
+              },
+              "unit": {
+                "type": "object",
+                "properties": {
+                  "axis": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{1,79}$"
+                  },
+                  "term": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "axis",
+                  "term"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "term",
+              "unit"
+            ],
+            "additionalProperties": false
+          },
+          "scenario": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{2,60}$"
+              },
+              "title": {
+                "type": "string"
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "minutes"
+            ],
+            "additionalProperties": false
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "taken_up",
+              "not_taken_up",
+              "open"
+            ],
+            "description": "whether the technique was practised or planned within 14 days of its week; open until then"
+          },
+          "due": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "the day the outcome is measured"
+          }
+        },
+        "required": [
+          "week",
+          "weekStart",
+          "pattern",
+          "technique",
+          "scenario",
+          "outcome",
+          "due"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 12,
+      "description": "the earlier weeks’ suggestions, the newest first (this week’s is `suggestion`)"
+    },
     "advisor": {
       "type": "object",
       "properties": {
@@ -2655,6 +2862,7 @@ Output:
     "timeZone",
     "weekStart",
     "weekEnd",
+    "history",
     "advisor"
   ],
   "additionalProperties": false
@@ -2953,17 +3161,21 @@ Output:
             "type": "string",
             "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
           },
-          "lessonId": {
-            "type": "string",
-            "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-          },
           "lessonAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
           },
+          "classTitle": {
+            "type": "string",
+            "description": "the class’s title, copied when asked"
+          },
           "planId": {
             "type": "string",
             "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+          },
+          "planTitle": {
+            "type": "string",
+            "description": "the plan’s title, copied when asked"
           },
           "focus": {
             "type": "array",
@@ -3127,17 +3339,21 @@ Output:
             "type": "string",
             "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
           },
-          "lessonId": {
-            "type": "string",
-            "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-          },
           "lessonAt": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
           },
+          "classTitle": {
+            "type": "string",
+            "description": "the class’s title, copied when asked"
+          },
           "planId": {
             "type": "string",
             "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+          },
+          "planTitle": {
+            "type": "string",
+            "description": "the plan’s title, copied when asked"
           },
           "focus": {
             "type": "array",
@@ -3480,6 +3696,191 @@ Example (teacher): Practice groups
 
 ```json
 {"tenantId":"tn_abc123"}
+```
+
+## `tdev.list_taught_lessons`
+
+The lessons you taught lately, to reflect on: the lessons of the classes you teach (their attendance lessons) that started in the last days (14 unless given, at most 31) and before now, the newest first, each with its class and, once you reflected on it, your reflection. Only lessons of classes you teach; only you read your reflections.
+
+| | |
+|---|---|
+| Kind | query |
+| Context | C18 |
+| Version | 1.0.0 |
+| HTTP | `GET /v1/tdev/list-taught-lessons` |
+| MCP | — |
+| Scopes | `tdev:read` |
+| Emits | — |
+| Errors | `auth.forbidden`, `input.invalid`, `state.not_found` |
+| Runs | server |
+
+Input:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 31
+    }
+  },
+  "required": [
+    "tenantId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Output:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "lessons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "lessonId": {
+            "type": "string",
+            "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classId": {
+            "type": "string",
+            "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+          },
+          "classTitle": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+          },
+          "reflection": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^rf_[A-Za-z0-9_-]{6,64}$"
+              },
+              "tenantId": {
+                "type": "string",
+                "pattern": "^tn_[A-Za-z0-9_-]{6,64}$"
+              },
+              "classId": {
+                "type": "string",
+                "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+              },
+              "lessonId": {
+                "type": "string",
+                "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
+              },
+              "planId": {
+                "type": "string",
+                "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+              },
+              "taughtAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "subject": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]{1,120}$"
+              },
+              "terms": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "maxLength": 80
+                }
+              },
+              "went": {
+                "type": "string",
+                "enum": [
+                  "as_planned",
+                  "partly",
+                  "not_as_planned"
+                ]
+              },
+              "next": {
+                "type": "string",
+                "enum": [
+                  "keep",
+                  "adjust",
+                  "change"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "description": "your private note: yours alone"
+              },
+              "createdAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "updatedAt": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "id",
+              "tenantId",
+              "taughtAt",
+              "terms",
+              "went",
+              "next",
+              "createdAt",
+              "updatedAt",
+              "revision"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "lessonId",
+          "classId",
+          "classTitle",
+          "startsAt"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 60
+    }
+  },
+  "required": [
+    "from",
+    "lessons"
+  ],
+  "additionalProperties": false
+}
+```
+
+Example (teacher): What can I reflect on?
+
+```json
+{"tenantId":"tn_abc123","days":1}
 ```
 
 ## `tdev.record_reflection`
@@ -4043,7 +4444,7 @@ Example (teacher): Watch it again
 
 ## `tdev.request_observation`
 
-Ask a colleague (a teacher, admin or owner of the tenant; `peer`) or a mentor (`mentor`) to observe one of your lessons with the common rubric: optionally a lesson of a class you teach or one of your lesson plans, and the rubric’s criteria to look at (all of them when none are named). The observer is told. Only the two of you read the observation.
+Ask a colleague (a teacher, admin or owner of the tenant; `peer`) or a mentor (`mentor`) to observe one of your lessons with the common rubric: optionally a lesson of a class you teach (`classId` and when it starts, `lessonAt`: a meeting of its timetable, or any time within 400 days of today) or a lesson plan (one you made or of a class you teach; not a discarded one; of the lesson’s class when a lesson is named too), and the rubric’s criteria to look at (all of them when none are named). The class’s and the plan’s titles are copied for the observer. The observer is told. Only the two of you read the observation.
 
 | | |
 |---|---|
@@ -4079,9 +4480,13 @@ Input:
         "mentor"
       ]
     },
-    "lessonId": {
+    "classId": {
       "type": "string",
-      "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "lessonAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
     "planId": {
       "type": "string",
@@ -4164,17 +4569,21 @@ Output:
       "type": "string",
       "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
     },
-    "lessonId": {
-      "type": "string",
-      "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-    },
     "lessonAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
+    "classTitle": {
+      "type": "string",
+      "description": "the class’s title, copied when asked"
+    },
     "planId": {
       "type": "string",
       "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "planTitle": {
+      "type": "string",
+      "description": "the plan’s title, copied when asked"
     },
     "focus": {
       "type": "array",
@@ -4998,17 +5407,21 @@ Output:
       "type": "string",
       "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
     },
-    "lessonId": {
-      "type": "string",
-      "pattern": "^al_[A-Za-z0-9_-]{6,64}$"
-    },
     "lessonAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
+    "classTitle": {
+      "type": "string",
+      "description": "the class’s title, copied when asked"
+    },
     "planId": {
       "type": "string",
       "pattern": "^lp_[A-Za-z0-9_-]{6,64}$"
+    },
+    "planTitle": {
+      "type": "string",
+      "description": "the plan’s title, copied when asked"
     },
     "focus": {
       "type": "array",
