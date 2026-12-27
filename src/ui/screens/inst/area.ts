@@ -37,7 +37,6 @@ import {
   NO_TENANT,
   opens,
   sees,
-  type InstArea,
   type InstScreenPiece,
   type InstContext,
   type InstElements,
