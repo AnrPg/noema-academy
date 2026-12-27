@@ -32,25 +32,25 @@ const screen = (
 });
 
 export const REPORTS_SCREENS: readonly InstScreenDef[] = [
-  screen('school', 'reports', 'school.title', STAFF, { nav: { label: 'inst.reports.nav.school', icon: 'report', order: 70 } }),
+  screen('school', 'reports', 'school.title', STAFF, { nav: { label: 'inst.reports.nav.school', icon: 'report', order: 87 } }),
   screen('learning', 'reports/learning', 'learning.title', STAFF, {
-    nav: { label: 'inst.reports.nav.learning', icon: 'target', order: 71 },
+    nav: { label: 'inst.reports.nav.learning', icon: 'target', order: 88 },
     shows: learningShows,
   }),
   screen('evaluations', 'reports/evaluations', 'eval.title', STAFF, {
-    nav: { label: 'inst.reports.nav.evaluations', icon: 'chat', order: 72 },
+    nav: { label: 'inst.reports.nav.evaluations', icon: 'chat', order: 89 },
   }),
   screen('moderation', 'reports/evaluations/review', 'eval.reviewTitle', STAFF, { parent: 'reports.evaluations' }),
   screen('evaluation', 'reports/evaluations/:evaluationId', 'eval.results', STAFF, { parent: 'reports.evaluations' }),
   screen('exports', 'reports/exports', 'exports.title', MANAGERS, {
-    nav: { label: 'inst.reports.nav.exports', icon: 'download', order: 73 },
+    nav: { label: 'inst.reports.nav.exports', icon: 'download', order: 90 },
   }),
   screen('wellbeing', 'wellbeing', 'wb.title', STAFF, {
-    nav: { label: 'inst.reports.nav.wellbeing', icon: 'people', order: 74 },
+    nav: { label: 'inst.reports.nav.wellbeing', icon: 'people', order: 91 },
     shows: wellbeingShows,
   }),
   screen('alert', 'wellbeing/alert/:alertId', 'wb.one', STAFF, { parent: 'reports.wellbeing' }),
   screen('answer', 'reports/evaluate/:evaluationId?', 'eval.mineTitle', ['learner'], {
-    nav: { label: 'inst.reports.nav.answer', icon: 'chat', order: 75 },
+    nav: { label: 'inst.reports.nav.answer', icon: 'chat', order: 92 },
   }),
 ];

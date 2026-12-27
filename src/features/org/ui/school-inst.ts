@@ -20,7 +20,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.tree.title',
     roles: MANAGERS,
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.tree', icon: 'list', order: 80 },
+    nav: { label: 'inst.school.nav.tree', icon: 'list', order: 93 },
   },
   {
     id: 'school.calendar',
@@ -30,7 +30,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.cal.title',
     roles: MANAGERS,
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.calendar', icon: 'today', order: 81 },
+    nav: { label: 'inst.school.nav.calendar', icon: 'today', order: 94 },
   },
   {
     id: 'school.brand',
@@ -40,7 +40,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.brand.title',
     roles: MANAGERS,
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.brand', icon: 'star', order: 82 },
+    nav: { label: 'inst.school.nav.brand', icon: 'star', order: 95 },
   },
   {
     id: 'school.rooms',
@@ -50,7 +50,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     title: 'inst.school.rooms.title',
     roles: ['owner', 'admin', 'staff'],
     kinds: KINDS,
-    nav: { label: 'inst.school.nav.rooms', icon: 'map', order: 83 },
+    nav: { label: 'inst.school.nav.rooms', icon: 'map', order: 96 },
   },
   {
     id: 'school.signin',
@@ -63,7 +63,7 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     // its nav entry stays the managers' (a teacher comes by the notification's link to the cards)
     shows: ctx => Promise.resolve(ctx.can('owner', 'admin')),
     kinds: KINDS,
-    nav: { label: 'inst.sso.ui.nav', icon: 'lock', order: 84 },
+    nav: { label: 'inst.sso.ui.nav', icon: 'lock', order: 97 },
   },
   {
     id: 'school.roster',
