@@ -155,6 +155,8 @@ export const LTI_RULES = [
 export type LtiRule = (typeof LTI_RULES)[number];
 
 export const LTI_LIMITS = Object.freeze({
+  /** a platform's health names at most this many classes with refused or waiting grades */
+  healthClasses: 5,
   /** a login's state (and the browser's cookie) lasts this long */
   stateMs: 600_000,
   /** a launch the app has not taken by then is over */
@@ -317,6 +319,8 @@ export interface LtiPlatformHealth {
   readonly sent: number;
   readonly oldestPendingAt: number | null;
   readonly lastSentAt: number | null;
+  /** the classes with refused or waiting grades, most refused first (at most LTI_LIMITS.healthClasses; review 2 S2-R2-16) */
+  readonly gradeClasses: readonly { readonly classId: string; readonly failed: number; readonly pending: number }[];
 }
 
 /** A course whose class list is due a sync by the worker, with the manager it acts as. */

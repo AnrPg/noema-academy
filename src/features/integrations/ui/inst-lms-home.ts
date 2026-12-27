@@ -61,6 +61,22 @@ export class LmsHome extends LmsScreen {
     return [launch, picks, grades, roster];
   }
 
+  /** the classes whose grades were refused or wait, each a link to its gradebook (review 2 S2-R2-16) */
+  #gradeClasses(p: Platform): TemplateResult | typeof nothing {
+    const c = this.ctx;
+    const list = p.health.gradeClasses;
+    if (!c || !list.length) return nothing;
+    return html`<ul class="lm-classes">
+      ${list.map(
+        g =>
+          html`<li>
+            <a href=${c.href('grades.book', { classId: g.classId })}>${g.title || this.w('svc.untitled')}</a>
+            <span class="ia-muted">${g.failed ? this.w('svc.failed', { n: g.failed }) : this.w('svc.waiting', { n: g.pending })}</span>
+          </li>`,
+      )}
+    </ul>`;
+  }
+
   #card(p: Platform): TemplateResult {
     const lines = this.#lines(p);
     const look = lines.filter(l => l.level === 'warn' || l.level === 'bad').length;
@@ -89,6 +105,7 @@ export class LmsHome extends LmsScreen {
                 ></span
               >
               <span class="ia-muted">${l.detail}</span>
+              ${l.key === 'grades' && (l.level === 'bad' || l.level === 'warn') ? this.#gradeClasses(p) : nothing}
             </li>`,
         )}
       </ul>

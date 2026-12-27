@@ -36,7 +36,7 @@
   "inst.lms.svc.columns": "{n, plural, =0 {Нет колонок оценок} one {# колонка оценок} few {# колонки оценок} many {# колонок оценок} other {# колонки оценок}}",
   "inst.lms.svc.picksNone": "За неделю с платформы ничего не добавляли.",
   "inst.lms.svc.failed": "{n, plural, one {# оценка не отправлена} few {# оценки не отправлены} many {# оценок не отправлено} other {# оценки не отправлено}}",
-  "inst.lms.svc.failedDetail": "Платформа их отклонила. Открой журнал класса, чтобы увидеть какие, и отправь их снова.",
+  "inst.lms.svc.failedDetail": "Платформа их отклонила. Открой класс ниже, чтобы увидеть, какие, и отправить их снова.",
   "inst.lms.svc.waiting": "{n, plural, one {# оценка ждёт} few {# оценки ждут} many {# оценок ждут} other {# оценки ждут}}",
   "inst.lms.svc.oldest": "Ждёт с {when}.",
   "inst.lms.svc.retrying": "Noema продолжает пытаться.",
@@ -230,5 +230,6 @@
   "inst.lms.roster.syncNone": "Как в {lms}: применять нечего",
   "inst.lms.roster.source.join": "{n, plural, one {# добавится из {lms}} few {# добавятся из {lms}} many {# добавятся из {lms}} other {# добавятся из {lms}}}",
   "inst.lms.roster.sourceTip.join": "Они на курсе в {lms} и уже открывали оттуда Noema, но ещё не в этом классе. Добавятся при следующей синхронизации.",
-  "inst.lms.roster.source.class": "{n, plural, one {# в классе} few {# в классе} many {# в классе} other {# в классе}}"
+  "inst.lms.roster.source.class": "{n, plural, one {# в классе} few {# в классе} many {# в классе} other {# в классе}}",
+  "inst.lms.svc.untitled": "Класс без названия"
 }

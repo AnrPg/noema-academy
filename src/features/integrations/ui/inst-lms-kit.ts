@@ -205,6 +205,24 @@ export const LMS_CSS = css`
     width: 18px;
     height: 18px;
   }
+  .ia-lms .lm-classes {
+    display: grid;
+    gap: 4px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ia-lms .lm-classes li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ia-lms .lm-classes a {
+    min-height: 24px;
+    color: var(--ia-acc);
+  }
   .ia-lms .lm-note {
     display: flex;
     flex-wrap: wrap;

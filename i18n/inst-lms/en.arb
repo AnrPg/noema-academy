@@ -144,9 +144,9 @@
   "@inst.lms.svc.failed": {
     "description": "State: grades refused by the platform"
   },
-  "inst.lms.svc.failedDetail": "The platform refused them. Open the class’s gradebook to see which and send them again.",
+  "inst.lms.svc.failedDetail": "The platform refused them. Open a class below to see which and send them again.",
   "@inst.lms.svc.failedDetail": {
-    "description": "Detail of failed grades"
+    "description": "Detail of failed grades (the classes are listed below it, each a link to its gradebook)"
   },
   "inst.lms.svc.waiting": "{n, plural, one {# grade waiting} other {# grades waiting}}",
   "@inst.lms.svc.waiting": {
@@ -923,5 +923,9 @@
   "inst.lms.roster.source.class": "{n, plural, one {# in the class} other {# in the class}}",
   "@inst.lms.roster.source.class": {
     "description": "People view group when the LMS list could not be read: everyone in the class"
+  },
+  "inst.lms.svc.untitled": "Untitled class",
+  "@inst.lms.svc.untitled": {
+    "description": "A class with no title in the list of classes with refused grades"
   }
 }

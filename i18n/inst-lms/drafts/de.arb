@@ -36,7 +36,7 @@
   "inst.lms.svc.columns": "{n, plural, =0 {Keine Notenspalten} one {# Notenspalte} other {# Notenspalten}}",
   "inst.lms.svc.picksNone": "Diese Woche wurden keine Inhalte von der Plattform hinzugefügt.",
   "inst.lms.svc.failed": "{n, plural, one {# Note fehlgeschlagen} other {# Noten fehlgeschlagen}}",
-  "inst.lms.svc.failedDetail": "Die Plattform hat sie abgelehnt. Öffne das Notenbuch der Klasse, um zu sehen welche, und sende sie erneut.",
+  "inst.lms.svc.failedDetail": "Die Plattform hat sie abgelehnt. Öffne unten eine Klasse, um zu sehen, welche, und sende sie erneut.",
   "inst.lms.svc.waiting": "{n, plural, one {# Note wartet} other {# Noten warten}}",
   "inst.lms.svc.oldest": "Wartet seit {when}.",
   "inst.lms.svc.retrying": "Noema versucht es weiter.",
@@ -230,5 +230,6 @@
   "inst.lms.roster.syncNone": "Wie in {lms}: nichts zu übernehmen",
   "inst.lms.roster.source.join": "{n, plural, one {# kommt aus {lms} dazu} other {# kommen aus {lms} dazu}}",
   "inst.lms.roster.sourceTip.join": "Im Kurs in {lms} und haben Noema schon von dort geöffnet, aber noch nicht in dieser Klasse. Sie kommen beim nächsten Abgleich dazu.",
-  "inst.lms.roster.source.class": "{n, plural, one {# in der Klasse} other {# in der Klasse}}"
+  "inst.lms.roster.source.class": "{n, plural, one {# in der Klasse} other {# in der Klasse}}",
+  "inst.lms.svc.untitled": "Klasse ohne Titel"
 }

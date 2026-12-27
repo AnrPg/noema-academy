@@ -36,7 +36,7 @@
   "inst.lms.svc.columns": "{n, plural, =0 {Aucune colonne de notes} one {# colonne de notes} many {# colonnes de notes} other {# colonnes de notes}}",
   "inst.lms.svc.picksNone": "Aucun contenu ajouté depuis la plateforme cette semaine.",
   "inst.lms.svc.failed": "{n, plural, one {# note en échec} many {# notes en échec} other {# notes en échec}}",
-  "inst.lms.svc.failedDetail": "La plateforme les a refusées. Ouvre le carnet de notes de la classe pour voir lesquelles et renvoie-les.",
+  "inst.lms.svc.failedDetail": "La plateforme les a refusées. Ouvre une classe ci-dessous pour voir lesquelles et les renvoyer.",
   "inst.lms.svc.waiting": "{n, plural, one {# note en attente} many {# notes en attente} other {# notes en attente}}",
   "inst.lms.svc.oldest": "En attente depuis {when}.",
   "inst.lms.svc.retrying": "Noema continue d’essayer.",
@@ -230,5 +230,6 @@
   "inst.lms.roster.syncNone": "Comme dans {lms} : rien à appliquer",
   "inst.lms.roster.source.join": "{n, plural, one {# arrive de {lms}} other {# arrivent de {lms}}}",
   "inst.lms.roster.sourceTip.join": "Inscrits au cours dans {lms} et ont déjà ouvert Noema depuis là, mais pas encore dans cette classe. Ils arrivent à la prochaine synchro.",
-  "inst.lms.roster.source.class": "{n, plural, one {# dans la classe} other {# dans la classe}}"
+  "inst.lms.roster.source.class": "{n, plural, one {# dans la classe} other {# dans la classe}}",
+  "inst.lms.svc.untitled": "Classe sans titre"
 }

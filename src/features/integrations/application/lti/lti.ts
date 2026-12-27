@@ -694,6 +694,9 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
             sent: h.sent,
             ...(h.oldestPendingAt !== null ? { oldestPendingAt: iso(h.oldestPendingAt) } : {}),
             ...(h.lastSentAt !== null ? { lastSentAt: iso(h.lastSentAt) } : {}),
+            gradeClasses: await Promise.all(
+              h.gradeClasses.map(async g => ({ ...g, title: (await tx.classroom.space(g.classId))?.title ?? '' })),
+            ),
           },
         });
       }

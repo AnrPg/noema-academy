@@ -184,6 +184,14 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
         sent: sent.length,
         oldestPendingAt: min(waiting.map(x => x.createdAt)),
         lastSentAt: max(sent.map(x => x.updatedAt)),
+        gradeClasses: [...new Set([...waiting, ...scores.filter(x => x.status === 'failed')].map(x => x.classId))]
+          .map(classId => ({
+            classId,
+            failed: scores.filter(x => x.classId === classId && x.status === 'failed').length,
+            pending: waiting.filter(x => x.classId === classId).length,
+          }))
+          .sort((a, b) => b.failed - a.failed || b.pending - a.pending || a.classId.localeCompare(b.classId))
+          .slice(0, LTI_LIMITS.healthClasses),
       });
     },
 

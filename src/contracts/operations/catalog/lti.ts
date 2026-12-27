@@ -108,8 +108,24 @@ const health = obj(
     sent: count,
     oldestPendingAt: WHEN,
     lastSentAt: WHEN,
+    /** the classes with refused or waiting grades, most refused first (at most five), to open their gradebook */
+    gradeClasses: arr(
+      obj({ classId: CLASS_ID, title: str({ maxLength: 200 }), failed: count, pending: count }, ['classId', 'title', 'failed', 'pending']),
+    ),
   },
-  ['people', 'courses', 'gradeCourses', 'rosterCourses', 'rosterSyncing', 'picks', 'lineItems', 'pending', 'failed', 'sent'],
+  [
+    'people',
+    'courses',
+    'gradeCourses',
+    'rosterCourses',
+    'rosterSyncing',
+    'picks',
+    'lineItems',
+    'pending',
+    'failed',
+    'sent',
+    'gradeClasses',
+  ],
 );
 const person2 = obj({ personId: PERSON, role: oneOf(['teacher', 'learner']) }, ['personId', 'role']);
 

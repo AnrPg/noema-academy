@@ -44,6 +44,11 @@ const SHOTS = process.env.SHOTS || '';
       ok(await go(page, '#/inst/lms', 'noema-inst-lms-home [data-platform]'), 'the platforms: a card for Moodle');
       ok((await page.$$('noema-inst-lms-home [data-platform] [data-svc]')).length === 4, 'the card has its four services');
       ok(!!(await page.$('noema-inst-lms-home [data-svc="grades"][data-level="bad"]')), 'grades back: a refused grade shows red');
+      ok(
+        (await page.$$eval('noema-inst-lms-home [data-svc="grades"] .lm-classes a', l => l.map(a => [a.textContent.trim(), a.getAttribute('href')])))
+          .join() === `Maths B,#/inst/grades/class/${demo.classId}`,
+        'grades back: the class whose grade was refused, a link to its gradebook (review 2 S2-R2-16)',
+      );
       ok(/Moodle · moodle\.demo-school\.test/.test(await text(page)), 'the platform is named by its kind and host');
       ok(
         (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Setup',
