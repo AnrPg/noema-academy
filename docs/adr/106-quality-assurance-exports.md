@@ -66,7 +66,9 @@
   (its source's feature is off in the tenant: never a guess) or `manual`. The gap check is the manifest's list of gaps
   in the template's order, with their source and whether the standard requires them.
 - Each field is a number about the whole programme, not a row of a tree, so S1-REP's complementary suppression has no
-  siblings to apply to; a distribution's small bins are merged as S1-REP merges them.
+  siblings to apply to; a distribution's small bins are merged as S1-REP merges them. A distribution counts learners,
+  not grades: each learner once, at the mean of their finals over the pack's sections, so a bin's minimum group of five
+  is five people (phase-5 review S1-22; S1-REP's distribution is per section, one grade per learner already).
 - A field's `value` is a number (a flag is 1 or 0, so every value has one JSON type); a distribution's bins are in
   `bins` instead, and `value` is null there. In `fields.csv` the one `value` column writes the bins as
   `from-to:count;…`.

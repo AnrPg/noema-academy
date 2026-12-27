@@ -122,11 +122,17 @@ export interface FinalOf {
   readonly passes: boolean | null;
 }
 
-/** S1-REP's results over the sections: final grades, the share passing, their mean and distribution (small bins merged). */
+/**
+ * S1-REP's results over the sections: final grades, the share passing, their mean and distribution (small bins merged).
+ * The distribution counts learners, not grades: each learner once, at the mean of their finals over the pack's sections,
+ * so the minimum group of a bin is a group of people (phase-5 review S1-22).
+ */
 export function resultsMeasures(finals: readonly FinalOf[]): Measures {
-  const learners = new Set(finals.map(f => f.learnerId)).size;
+  const byLearner = new Map<string, number[]>();
+  for (const f of finals) byLearner.set(f.learnerId, [...(byLearner.get(f.learnerId) ?? []), f.final]);
+  const learners = byLearner.size;
   const judged = finals.filter(f => f.passes !== null);
-  const bins: QaBin[] = mergeBins(binned(finals.map(f => f.final)));
+  const bins: QaBin[] = mergeBins(binned([...byLearner.values()].map(xs => meanOf(xs) as number)));
   return {
     final_grades: about(finals.length ? finals.length : null, learners),
     pass_rate: about(shareOf(judged.filter(f => f.passes).length, judged.length), new Set(judged.map(f => f.learnerId)).size),

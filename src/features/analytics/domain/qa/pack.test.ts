@@ -150,3 +150,23 @@ test('stable JSON: keys sorted at every level, the same text for the same value'
   assert.equal(stableJson({ b: 1, a: { d: [2, { z: 1, y: 2 }], c: null } }), stableJson({ a: { c: null, d: [2, { y: 2, z: 1 }] }, b: 1 }));
   assert.match(stableJson({ b: 1, a: 2 }), /^\{\n {2}"a": 2,\n {2}"b": 1\n\}\n$/);
 });
+
+test('S1-22: a grade distribution counts each learner once — five finals of two learners are not a group of five', () => {
+  // two learners with three and two sections in the 80–100 band, five more learners in the 40–60 band
+  const finals = [
+    ...[9000, 9100, 9200].map(final => ({ learnerId: 'p_a', final, passes: true })),
+    ...[8500, 8600].map(final => ({ learnerId: 'p_b', final, passes: true })),
+    ...['p_c', 'p_d', 'p_e', 'p_f', 'p_g'].map(learnerId => ({ learnerId, final: 5000, passes: true })),
+  ];
+  const bins = resultsMeasures(finals).grade_distribution?.value as { from: number; to: number; count: number }[];
+  assert.equal(
+    bins.reduce((s, b) => s + b.count, 0),
+    7,
+    'one count per learner',
+  );
+  assert.ok(
+    bins.every(b => b.count === 0 || b.count >= 5),
+    `no bin holds fewer than five learners: ${JSON.stringify(bins)}`,
+  );
+  assert.ok(!bins.some(b => b.from === 8000 && b.count > 0), 'the two learners at the top are merged into a bigger bin');
+});
