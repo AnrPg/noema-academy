@@ -112,7 +112,9 @@ export function tileView(
 
 // prettier-ignore
 export const GRADES_CSS = css`
-.ia-grades .gr-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.ia-grades .gr-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,164px),1fr));gap:8px;margin:0;padding:0;list-style:none}
+/* a tile's name keeps its words whole (el "Βαθμολογημένοι", "Εκπρόθεσμες" were cut at 124 px: round 2 S3-R2-08) */
+.ia-grades .gr-tile-head>.ia-muted{min-width:0;overflow-wrap:normal;word-break:normal}
 .ia-grades .gr-tile{display:grid;align-content:start;gap:4px;min-width:0;padding:10px 12px;border:1px solid var(--ia-line);border-radius:12px;background:var(--ia-paper)}
 .ia-grades .gr-tile-head{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;min-width:0}
 .ia-grades .gr-num{font-size:1.3rem;font-weight:600;color:var(--ia-ink);text-decoration:none}

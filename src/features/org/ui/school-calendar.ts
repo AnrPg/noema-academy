@@ -216,7 +216,7 @@ export class SchoolCalendar extends SchoolScreen {
                     }}
                   />
                 </td>
-                <th scope="row">
+                <th scope="row" data-label=${head('name')}>
                   <label class="ia-vh" for=${id + 'n'}>${head('name')}</label>
                   <input
                     id=${id + 'n'}
@@ -272,7 +272,9 @@ export class SchoolCalendar extends SchoolScreen {
               p =>
                 html`<tr class="sk-inherited">
                   <td data-label=${head('colour')}><span class="sc-dot" style="background:${p.colour}"></span></td>
-                  <th scope="row">${p.name} <span class="ia-muted">${icon('up')} ${this.t('inst.school.cal.fromAbove')}</span></th>
+                  <th scope="row" data-label=${head('name')}>
+                    ${p.name} <span class="ia-muted">${icon('up')} ${this.t('inst.school.cal.fromAbove')}</span>
+                  </th>
                   <td data-label=${head('kind')}>${this.t('inst.school.period.' + p.kind)}</td>
                   <td data-label=${head('from')}>${this.#day(p.startsOn, { dateStyle: 'medium' })}</td>
                   <td data-label=${head('to')}>${this.#day(p.endsOn, { dateStyle: 'medium' })}</td>
