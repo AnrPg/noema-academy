@@ -84,6 +84,8 @@ export interface InstPiece {
   spaces(deps: InstPageDeps): Promise<readonly InstSpaceInfo[]>;
   /** draws "Where to?" (#/spaces) */
   where(host: HTMLElement, spaces: readonly InstWhereSpace[], pick: (key: string, remember: boolean) => void): void;
+  /** draws a page outside any institution (docs/adr/103): the public check (#/check/<code>) or the person's credentials (#/credentials) */
+  page(key: 'check' | 'credentials', args: readonly string[], host: HTMLElement, deps: InstPageDeps): Promise<void>;
 }
 
 /** The part of the frame the door uses (src/composition/shell/host.ts). */
@@ -338,6 +340,24 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
       say('inst.lti.door.failed');
     });
   });
+  // the public check of a credential (#/check/<code>, signed in or not) and the person's credentials for life in My
+  // learning (#/credentials, from Progress): elements of the area "cred", outside any institution (docs/adr/103)
+  for (const [key, title, back] of [
+    ['check', 'inst.creds.check.title', null],
+    ['credentials', 'inst.creds.wallet.pageTitle', '#/progress'],
+  ] as const)
+    shell.registerPage(key, args => {
+      const host = shell.page({
+        ...(back ? { tab: 'progress', back } : {}),
+        crumbs: back ? [[T('sh.progress'), back], [T(title)]] : [[T(title)]],
+      });
+      load()
+        .then(p => p.page(key, args, host, deps))
+        .catch((e: unknown) => {
+          console.error('[inst]', e);
+          host.textContent = T('inst.err.other');
+        });
+    });
   shell.registerPage('inst', () => {
     const hash = location.hash;
     tabNow = tabOf(hash);

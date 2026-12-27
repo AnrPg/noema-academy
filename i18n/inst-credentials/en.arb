@@ -1,0 +1,1059 @@
+{
+  "@@locale": "en",
+  "inst.p5.cancel": "Cancel",
+  "@inst.p5.cancel": {
+    "description": "Phase-5 pages: cancel a short form without doing anything"
+  },
+  "inst.creds.micros.title": "Micro-credentials",
+  "@inst.creds.micros.title": {
+    "description": "Heading of the list of micro-credentials (a school or a centre says badges)"
+  },
+  "inst.creds.micros.title.school": "Badges",
+  "@inst.creds.micros.title.school": {
+    "description": "Heading of the list of micro-credentials (a school or a centre says badges)"
+  },
+  "inst.creds.micros.title.centre": "Badges",
+  "@inst.creds.micros.title.centre": {
+    "description": "Heading of the list of micro-credentials (a school or a centre says badges)"
+  },
+  "inst.creds.nav.micros": "Micro-credentials",
+  "@inst.creds.nav.micros": {
+    "description": "Organisation › Academic: nav label of the micro-credentials"
+  },
+  "inst.creds.nav.certificates": "Certificates",
+  "@inst.creds.nav.certificates": {
+    "description": "Organisation › Academic: nav label of issuing certificates"
+  },
+  "inst.creds.nav.issued": "Issued",
+  "@inst.creds.nav.issued": {
+    "description": "Organisation › Academic: nav label of the credentials issued"
+  },
+  "inst.creds.micro.title": "Micro-credential",
+  "@inst.creds.micro.title": {
+    "description": "Screen name: one micro-credential’s definition"
+  },
+  "inst.creds.award.title": "Award",
+  "@inst.creds.award.title": {
+    "description": "Screen name: awarding a micro-credential"
+  },
+  "inst.creds.certificates.title": "Certificates",
+  "@inst.creds.certificates.title": {
+    "description": "Heading of the page that issues certificates"
+  },
+  "inst.creds.issued.title": "Issued credentials",
+  "@inst.creds.issued.title": {
+    "description": "Heading of the list of credentials issued"
+  },
+  "inst.creds.credential.title": "Credential",
+  "@inst.creds.credential.title": {
+    "description": "Screen name: one credential, the office’s"
+  },
+  "inst.creds.mine.title": "My credential",
+  "@inst.creds.mine.title": {
+    "description": "Screen name: one of the learner’s credentials"
+  },
+  "inst.creds.ects": "{n} ECTS",
+  "@inst.creds.ects": {
+    "description": "A number of ECTS credits; n is already formatted"
+  },
+  "inst.creds.eqf": "EQF level {n}",
+  "@inst.creds.eqf": {
+    "description": "The European Qualifications Framework level"
+  },
+  "inst.creds.qrLabel": "QR code of the check address",
+  "@inst.creds.qrLabel": {
+    "description": "Screen-reader name of the QR on a certificate"
+  },
+  "inst.creds.kind.certificate": "Certificate",
+  "@inst.creds.kind.certificate": {
+    "description": "A credential’s kind"
+  },
+  "inst.creds.kind.micro": "Micro-credential",
+  "@inst.creds.kind.micro": {
+    "description": "A credential’s kind: a micro-credential (a school or a centre says badge)"
+  },
+  "inst.creds.kind.micro.school": "Badge",
+  "@inst.creds.kind.micro.school": {
+    "description": "A credential’s kind at a school"
+  },
+  "inst.creds.kind.micro.centre": "Badge",
+  "@inst.creds.kind.micro.centre": {
+    "description": "A credential’s kind at a centre"
+  },
+  "inst.creds.status.valid": "Valid",
+  "@inst.creds.status.valid": {
+    "description": "A credential’s status"
+  },
+  "inst.creds.status.revoked": "Revoked",
+  "@inst.creds.status.revoked": {
+    "description": "A credential’s status"
+  },
+  "inst.creds.status.expired": "Expired",
+  "@inst.creds.status.expired": {
+    "description": "A credential’s status"
+  },
+  "inst.creds.format.ob3": "Open Badges 3.0 (VC 2.0)",
+  "@inst.creds.format.ob3": {
+    "description": "A credential’s format"
+  },
+  "inst.creds.format.pdf": "PDF with QR code",
+  "@inst.creds.format.pdf": {
+    "description": "A credential’s format"
+  },
+  "inst.creds.format.edc": "European Digital Credential (Europass)",
+  "@inst.creds.format.edc": {
+    "description": "A credential’s format"
+  },
+  "inst.creds.reason.issued_in_error": "Issued in error",
+  "@inst.creds.reason.issued_in_error": {
+    "description": "Why a credential was revoked"
+  },
+  "inst.creds.reason.misconduct": "Academic misconduct",
+  "@inst.creds.reason.misconduct": {
+    "description": "Why a credential was revoked"
+  },
+  "inst.creds.reason.replaced": "Replaced by a new one",
+  "@inst.creds.reason.replaced": {
+    "description": "Why a credential was revoked"
+  },
+  "inst.creds.reason.withdrawn": "Withdrawn",
+  "@inst.creds.reason.withdrawn": {
+    "description": "Why a credential was revoked"
+  },
+  "inst.creds.reason.other": "Other",
+  "@inst.creds.reason.other": {
+    "description": "Why a credential was revoked"
+  },
+  "inst.creds.view.form": "Form from outcomes",
+  "@inst.creds.view.form": {
+    "description": "View toggle (micro-credential: the form)"
+  },
+  "inst.creds.view.badge": "Badge preview beside",
+  "@inst.creds.view.badge": {
+    "description": "View toggle (micro-credential: the badge beside)"
+  },
+  "inst.creds.view.source": "From a module or Roadmap",
+  "@inst.creds.view.source": {
+    "description": "View toggle (micro-credential: from a module or a Roadmap)"
+  },
+  "inst.creds.view.review": "Automatic, with review",
+  "@inst.creds.view.review": {
+    "description": "View toggle (award: automatic with review)"
+  },
+  "inst.creds.view.meets": "Who meets it",
+  "@inst.creds.view.meets": {
+    "description": "View toggle (award: who meets the criteria)"
+  },
+  "inst.creds.view.evidence": "One student’s evidence",
+  "@inst.creds.view.evidence": {
+    "description": "View toggle (award: one learner’s evidence)"
+  },
+  "inst.creds.view.preview": "Preview, then issue",
+  "@inst.creds.view.preview": {
+    "description": "View toggle (certificates: preview and issue)"
+  },
+  "inst.creds.view.batch": "Template and batch",
+  "@inst.creds.view.batch": {
+    "description": "View toggle (certificates: template and batch)"
+  },
+  "inst.creds.view.together": "PDF and digital together",
+  "@inst.creds.view.together": {
+    "description": "View toggle (certificates: PDF and digital together)"
+  },
+  "inst.creds.view.answer": "The answer",
+  "@inst.creds.view.answer": {
+    "description": "View toggle (public check: the answer)"
+  },
+  "inst.creds.view.any": "Check any credential",
+  "@inst.creds.view.any": {
+    "description": "View toggle (public check: check any credential)"
+  },
+  "inst.creds.micros.new": "New",
+  "@inst.creds.micros.new": {
+    "description": "Button: start a new micro-credential"
+  },
+  "inst.creds.micros.lead": "Each certifies a few learning outcomes, from a module or a Roadmap.",
+  "@inst.creds.micros.lead": {
+    "description": "Lead of the micro-credentials list"
+  },
+  "inst.creds.micros.lead.school": "Each badge certifies a few learning outcomes.",
+  "@inst.creds.micros.lead.school": {
+    "description": "Lead of the badges list (a school)"
+  },
+  "inst.creds.micros.lead.centre": "Each badge certifies a few learning outcomes.",
+  "@inst.creds.micros.lead.centre": {
+    "description": "Lead of the badges list (a centre)"
+  },
+  "inst.creds.micros.none": "No micro-credentials yet. New starts one.",
+  "@inst.creds.micros.none": {
+    "description": "Empty list"
+  },
+  "inst.creds.micros.none.school": "No badges yet. New starts one.",
+  "@inst.creds.micros.none.school": {
+    "description": "Empty list (a school)"
+  },
+  "inst.creds.micros.none.centre": "No badges yet. New starts one.",
+  "@inst.creds.micros.none.centre": {
+    "description": "Empty list (a centre)"
+  },
+  "inst.creds.micros.issued": "{n, plural, one {# issued} other {# issued}}",
+  "@inst.creds.micros.issued": {
+    "description": "How many were issued"
+  },
+  "inst.creds.micros.held": "{n, plural, one {# waiting} other {# waiting}}",
+  "@inst.creds.micros.held": {
+    "description": "How many wait for review"
+  },
+  "inst.creds.micros.retired": "{n, plural, one {Retired · #} other {Retired · #}}",
+  "@inst.creds.micros.retired": {
+    "description": "Fold of the retired ones"
+  },
+  "inst.creds.mode.manual": "By hand",
+  "@inst.creds.mode.manual": {
+    "description": "How a micro-credential is awarded"
+  },
+  "inst.creds.mode.manualSub": "a person awards each one",
+  "@inst.creds.mode.manualSub": {
+    "description": "What the award mode does"
+  },
+  "inst.creds.mode.review": "With review",
+  "@inst.creds.mode.review": {
+    "description": "How a micro-credential is awarded"
+  },
+  "inst.creds.mode.reviewSub": "who meets it waits for a person",
+  "@inst.creds.mode.reviewSub": {
+    "description": "What the award mode does"
+  },
+  "inst.creds.mode.auto": "Automatic",
+  "@inst.creds.mode.auto": {
+    "description": "How a micro-credential is awarded"
+  },
+  "inst.creds.mode.autoSub": "issued once the criteria are met",
+  "@inst.creds.mode.autoSub": {
+    "description": "What the award mode does"
+  },
+  "inst.creds.mode.now": "Awarding: {mode}",
+  "@inst.creds.mode.now": {
+    "description": "Toast after changing how it is awarded"
+  },
+  "inst.creds.crit.outcome.mastered": "{what}: mastered",
+  "@inst.creds.crit.outcome.mastered": {
+    "description": "A criterion: the outcome at mastered"
+  },
+  "inst.creds.crit.outcome.developing": "{what}: at least developing",
+  "@inst.creds.crit.outcome.developing": {
+    "description": "A criterion: the outcome at least developing"
+  },
+  "inst.creds.crit.course": "{what} completed",
+  "@inst.creds.crit.course": {
+    "description": "A criterion: a course completed"
+  },
+  "inst.creds.crit.courseGrade": "{what} with at least {grade}",
+  "@inst.creds.crit.courseGrade": {
+    "description": "A criterion: a course with a minimum grade"
+  },
+  "inst.creds.crit.someCourse": "a course",
+  "@inst.creds.crit.someCourse": {
+    "description": "A course no longer in the catalogue"
+  },
+  "inst.creds.crit.someOutcome": "an outcome",
+  "@inst.creds.crit.someOutcome": {
+    "description": "An outcome no longer known"
+  },
+  "inst.creds.state.mastered": "Mastered",
+  "@inst.creds.state.mastered": {
+    "description": "A criterion’s state for a learner"
+  },
+  "inst.creds.state.developing": "Developing",
+  "@inst.creds.state.developing": {
+    "description": "A criterion’s state for a learner"
+  },
+  "inst.creds.state.not_yet": "Not yet",
+  "@inst.creds.state.not_yet": {
+    "description": "A criterion’s state for a learner"
+  },
+  "inst.creds.state.no_evidence": "No evidence",
+  "@inst.creds.state.no_evidence": {
+    "description": "A criterion’s state for a learner"
+  },
+  "inst.creds.ev.gradebook": "{n, plural, one {# grade · mean {mean}% of {need}%} other {# grades · mean {mean}% of {need}%}}",
+  "@inst.creds.ev.gradebook": {
+    "description": "Evidence: gradebook entries, their mean and the threshold (in %)"
+  },
+  "inst.creds.ev.exam": "Exam: {state}",
+  "@inst.creds.ev.exam": {
+    "description": "Evidence: an approved exam diagnosis"
+  },
+  "inst.creds.ev.courseDone": "Course completed",
+  "@inst.creds.ev.courseDone": {
+    "description": "Evidence: the course completed"
+  },
+  "inst.creds.ev.courseGrade": "Course completed with {grade}",
+  "@inst.creds.ev.courseGrade": {
+    "description": "Evidence: completed with a grade"
+  },
+  "inst.creds.ev.courseOpen": "Course not completed",
+  "@inst.creds.ev.courseOpen": {
+    "description": "Evidence: not completed"
+  },
+  "inst.creds.ev.none": "Nothing recorded yet",
+  "@inst.creds.ev.none": {
+    "description": "Evidence: none"
+  },
+  "inst.creds.def.newTitle": "New micro-credential",
+  "@inst.creds.def.newTitle": {
+    "description": "Heading of a new definition"
+  },
+  "inst.creds.def.newTitle.school": "New badge",
+  "@inst.creds.def.newTitle.school": {
+    "description": "Heading of a new definition (a school)"
+  },
+  "inst.creds.def.newTitle.centre": "New badge",
+  "@inst.creds.def.newTitle.centre": {
+    "description": "Heading of a new definition (a centre)"
+  },
+  "inst.creds.def.name": "Name",
+  "@inst.creds.def.name": {
+    "description": "Field"
+  },
+  "inst.creds.def.description": "Description (optional)",
+  "@inst.creds.def.description": {
+    "description": "Field"
+  },
+  "inst.creds.def.outcomes": "Outcomes it certifies",
+  "@inst.creds.def.outcomes": {
+    "description": "Fieldset legend"
+  },
+  "inst.creds.def.outcomesTip": "Each ticked outcome is a criterion. Evidence comes from the gradebooks and approved exams.",
+  "@inst.creds.def.outcomesTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.def.levelOf": "Level needed for {what}",
+  "@inst.creds.def.levelOf": {
+    "description": "Screen-reader name of an outcome’s level select"
+  },
+  "inst.creds.def.level.mastered": "Mastered",
+  "@inst.creds.def.level.mastered": {
+    "description": "Level option"
+  },
+  "inst.creds.def.level.developing": "At least developing",
+  "@inst.creds.def.level.developing": {
+    "description": "Level option"
+  },
+  "inst.creds.def.noOutcomes": "No learning outcomes yet. Import them under Academic first.",
+  "@inst.creds.def.noOutcomes": {
+    "description": "No outcomes in the tenant"
+  },
+  "inst.creds.def.otherOutcomes": "Other outcomes",
+  "@inst.creds.def.otherOutcomes": {
+    "description": "Group of outcomes without a subject"
+  },
+  "inst.creds.def.remove": "Remove {what}",
+  "@inst.creds.def.remove": {
+    "description": "Screen-reader name of a remove button"
+  },
+  "inst.creds.def.ects": "ECTS (optional)",
+  "@inst.creds.def.ects": {
+    "description": "Field"
+  },
+  "inst.creds.def.eqf": "EQF level",
+  "@inst.creds.def.eqf": {
+    "description": "Field"
+  },
+  "inst.creds.def.eqfTip": "The European Qualifications Framework level, 1 to 8. A bachelor’s degree is 6.",
+  "@inst.creds.def.eqfTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.def.none": "None",
+  "@inst.creds.def.none": {
+    "description": "Select option: none"
+  },
+  "inst.creds.def.language": "Language of the credential",
+  "@inst.creds.def.language": {
+    "description": "Field"
+  },
+  "inst.creds.def.formats": "Formats",
+  "@inst.creds.def.formats": {
+    "description": "Fieldset legend"
+  },
+  "inst.creds.def.formatsTip": "The digital credential is always issued; wallets read it. The PDF and the Europass mapping when ticked.",
+  "@inst.creds.def.formatsTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.def.mode": "How it is awarded",
+  "@inst.creds.def.mode": {
+    "description": "Fieldset legend"
+  },
+  "inst.creds.def.badgePreview": "The badge as the learner sees it",
+  "@inst.creds.def.badgePreview": {
+    "description": "Screen-reader name of the badge preview"
+  },
+  "inst.creds.def.untitled": "Untitled",
+  "@inst.creds.def.untitled": {
+    "description": "Badge preview before a name"
+  },
+  "inst.creds.def.fromModule": "From a module",
+  "@inst.creds.def.fromModule": {
+    "description": "Heading"
+  },
+  "inst.creds.def.fromRoadmap": "From a Roadmap",
+  "@inst.creds.def.fromRoadmap": {
+    "description": "Heading"
+  },
+  "inst.creds.def.roadmapTip": "The Roadmaps attached to your classes. Tick the subjects whose outcomes it certifies.",
+  "@inst.creds.def.roadmapTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.def.noModules": "No module has outcomes yet.",
+  "@inst.creds.def.noModules": {
+    "description": "No modules with outcomes"
+  },
+  "inst.creds.def.noRoadmaps": "No Roadmap is attached to a class.",
+  "@inst.creds.def.noRoadmaps": {
+    "description": "No roadmaps"
+  },
+  "inst.creds.def.roadmap": "Roadmap",
+  "@inst.creds.def.roadmap": {
+    "description": "Field"
+  },
+  "inst.creds.def.subjects": "Subjects",
+  "@inst.creds.def.subjects": {
+    "description": "Fieldset legend"
+  },
+  "inst.creds.def.fill": "Fill in",
+  "@inst.creds.def.fill": {
+    "description": "Button: fill the criteria from the Roadmap"
+  },
+  "inst.creds.def.trim": "{n, plural, one {# criterion: untick what to leave out} other {# criteria: untick what to leave out}}",
+  "@inst.creds.def.trim": {
+    "description": "Heading over the criteria filled in, to trim"
+  },
+  "inst.creds.def.save": "Save",
+  "@inst.creds.def.save": {
+    "description": "Button"
+  },
+  "inst.creds.def.create": "Create",
+  "@inst.creds.def.create": {
+    "description": "Button"
+  },
+  "inst.creds.def.award": "Award",
+  "@inst.creds.def.award": {
+    "description": "Link to awarding it"
+  },
+  "inst.creds.def.retire": "Retire",
+  "@inst.creds.def.retire": {
+    "description": "Button: stop awarding it"
+  },
+  "inst.creds.def.restore": "Restore",
+  "@inst.creds.def.restore": {
+    "description": "Button: award it again"
+  },
+  "inst.creds.def.isRetired": "Retired",
+  "@inst.creds.def.isRetired": {
+    "description": "Pill"
+  },
+  "inst.creds.def.saved": "Saved: {name}",
+  "@inst.creds.def.saved": {
+    "description": "Toast"
+  },
+  "inst.creds.def.retired": "Retired: {name}",
+  "@inst.creds.def.retired": {
+    "description": "Toast"
+  },
+  "inst.creds.def.nameNeeded": "Give it a name first.",
+  "@inst.creds.def.nameNeeded": {
+    "description": "Error"
+  },
+  "inst.creds.award.define": "Definition",
+  "@inst.creds.award.define": {
+    "description": "Link back to the definition"
+  },
+  "inst.creds.award.auto": "Award automatically",
+  "@inst.creds.award.auto": {
+    "description": "Switch"
+  },
+  "inst.creds.award.autoSub": "When the criteria are met",
+  "@inst.creds.award.autoSub": {
+    "description": "Under the switch"
+  },
+  "inst.creds.award.confirmFirst": "A person confirms each one first",
+  "@inst.creds.award.confirmFirst": {
+    "description": "Checkbox: review mode"
+  },
+  "inst.creds.award.sweep": "Check now",
+  "@inst.creds.award.sweep": {
+    "description": "Button: look for who meets it now"
+  },
+  "inst.creds.award.waiting": "{n, plural, one {Waiting for you · #} other {Waiting for you · #}}",
+  "@inst.creds.award.waiting": {
+    "description": "Heading: awards waiting for review"
+  },
+  "inst.creds.award.noneWaiting": "Nobody is waiting.",
+  "@inst.creds.award.noneWaiting": {
+    "description": "Empty"
+  },
+  "inst.creds.award.confirm": "Confirm",
+  "@inst.creds.award.confirm": {
+    "description": "Button: issue a held award"
+  },
+  "inst.creds.award.notYet": "Not yet",
+  "@inst.creds.award.notYet": {
+    "description": "Button: decline a held award"
+  },
+  "inst.creds.award.award": "Award",
+  "@inst.creds.award.award": {
+    "description": "Button: award one learner"
+  },
+  "inst.creds.award.log": "Log",
+  "@inst.creds.award.log": {
+    "description": "Heading of the awards log"
+  },
+  "inst.creds.award.noLog": "Nothing awarded yet.",
+  "@inst.creds.award.noLog": {
+    "description": "Empty log"
+  },
+  "inst.creds.award.meet": "{n, plural, one {Meet the criteria · #} other {Meet the criteria · #}}",
+  "@inst.creds.award.meet": {
+    "description": "Heading: who meets the criteria"
+  },
+  "inst.creds.award.nobodyReady": "Nobody new meets the criteria.",
+  "@inst.creds.award.nobodyReady": {
+    "description": "Empty"
+  },
+  "inst.creds.award.awardN": "{n, plural, one {Award #} other {Award #}}",
+  "@inst.creds.award.awardN": {
+    "description": "Button: award the ticked learners"
+  },
+  "inst.creds.award.nearly": "{n, plural, one {Nearly there · #} other {Nearly there · #}}",
+  "@inst.creds.award.nearly": {
+    "description": "Fold: who nearly meets it"
+  },
+  "inst.creds.award.already": "{n, plural, one {Awarded or waiting · #} other {Awarded or waiting · #}}",
+  "@inst.creds.award.already": {
+    "description": "Fold: who has it or waits"
+  },
+  "inst.creds.award.learner": "Learner",
+  "@inst.creds.award.learner": {
+    "description": "Field"
+  },
+  "inst.creds.award.issued": "{n, plural, one {Awarded to #. They are told.} other {Awarded to #. They are told.}}",
+  "@inst.creds.award.issued": {
+    "description": "Toast after awarding"
+  },
+  "inst.creds.award.heldNow": "{n, plural, one {# waits for you to confirm.} other {# wait for you to confirm.}}",
+  "@inst.creds.award.heldNow": {
+    "description": "Toast after a check: how many now wait"
+  },
+  "inst.creds.award.declined": "{n, plural, one {Kept for later: #} other {Kept for later: #}}",
+  "@inst.creds.award.declined": {
+    "description": "Toast after declining"
+  },
+  "inst.creds.award.skipped": "{n, plural, one {# skipped: the criteria are not met.} other {# skipped: the criteria are not met.}}",
+  "@inst.creds.award.skipped": {
+    "description": "Error: some were skipped"
+  },
+  "inst.creds.awardState.held": "Waiting",
+  "@inst.creds.awardState.held": {
+    "description": "An award’s state"
+  },
+  "inst.creds.awardState.issued": "Awarded",
+  "@inst.creds.awardState.issued": {
+    "description": "An award’s state"
+  },
+  "inst.creds.awardState.declined": "Not yet",
+  "@inst.creds.awardState.declined": {
+    "description": "An award’s state"
+  },
+  "inst.creds.log.held.auto": "Met the criteria · waiting for you",
+  "@inst.creds.log.held.auto": {
+    "description": "A line of the awards log"
+  },
+  "inst.creds.log.held.person": "Waiting for a confirmation",
+  "@inst.creds.log.held.person": {
+    "description": "A line of the awards log"
+  },
+  "inst.creds.log.issued.auto": "Awarded automatically",
+  "@inst.creds.log.issued.auto": {
+    "description": "A line of the awards log"
+  },
+  "inst.creds.log.issued.person": "Awarded by a person",
+  "@inst.creds.log.issued.person": {
+    "description": "A line of the awards log"
+  },
+  "inst.creds.log.declined.auto": "Not yet",
+  "@inst.creds.log.declined.auto": {
+    "description": "A line of the awards log"
+  },
+  "inst.creds.log.declined.person": "Not yet",
+  "@inst.creds.log.declined.person": {
+    "description": "A line of the awards log"
+  },
+  "inst.creds.cert.template": "Template",
+  "@inst.creds.cert.template": {
+    "description": "Field: what kind of certificate"
+  },
+  "inst.creds.cert.templateTip": "What it certifies: a course completed, a programme whose audit is met, a micro-credential, or an achievement you name.",
+  "@inst.creds.cert.templateTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.cert.kind.course": "Course completion",
+  "@inst.creds.cert.kind.course": {
+    "description": "Certificate template option"
+  },
+  "inst.creds.cert.kind.programme": "Programme",
+  "@inst.creds.cert.kind.programme": {
+    "description": "Certificate template option"
+  },
+  "inst.creds.cert.kind.micro": "Micro-credential",
+  "@inst.creds.cert.kind.micro": {
+    "description": "Certificate template option"
+  },
+  "inst.creds.cert.kind.named": "An achievement you name",
+  "@inst.creds.cert.kind.named": {
+    "description": "Certificate template option"
+  },
+  "inst.creds.cert.kind.micro.school": "Badge",
+  "@inst.creds.cert.kind.micro.school": {
+    "description": "Certificate template option (a school)"
+  },
+  "inst.creds.cert.kind.micro.centre": "Badge",
+  "@inst.creds.cert.kind.micro.centre": {
+    "description": "Certificate template option (a centre)"
+  },
+  "inst.creds.cert.for": "For",
+  "@inst.creds.cert.for": {
+    "description": "Field: which course, programme or micro-credential"
+  },
+  "inst.creds.cert.name": "Name of the achievement",
+  "@inst.creds.cert.name": {
+    "description": "Field"
+  },
+  "inst.creds.cert.criteria": "What it took (optional)",
+  "@inst.creds.cert.criteria": {
+    "description": "Field"
+  },
+  "inst.creds.cert.nameFirst": "Name the achievement to see the certificate.",
+  "@inst.creds.cert.nameFirst": {
+    "description": "Hint"
+  },
+  "inst.creds.cert.learner": "Learner",
+  "@inst.creds.cert.learner": {
+    "description": "Field"
+  },
+  "inst.creds.cert.language": "Language",
+  "@inst.creds.cert.language": {
+    "description": "Field"
+  },
+  "inst.creds.cert.languageTip": "The certificate’s language is chosen for each issue.",
+  "@inst.creds.cert.languageTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.cert.docLabel": "The certificate as it prints",
+  "@inst.creds.cert.docLabel": {
+    "description": "Screen-reader name of the certificate likeness"
+  },
+  "inst.creds.cert.issueSign": "Issue and sign",
+  "@inst.creds.cert.issueSign": {
+    "description": "Button"
+  },
+  "inst.creds.cert.previewPdf": "PDF preview",
+  "@inst.creds.cert.previewPdf": {
+    "description": "Button: download the preview PDF"
+  },
+  "inst.creds.cert.issue": "Issue",
+  "@inst.creds.cert.issue": {
+    "description": "Button"
+  },
+  "inst.creds.cert.issueN": "{n, plural, one {Issue #} other {Issue #}}",
+  "@inst.creds.cert.issueN": {
+    "description": "Button: issue to the ticked learners"
+  },
+  "inst.creds.cert.issued": "{n, plural, one {# certificate issued. The learner is told.} other {# certificates issued. The learners are told.}}",
+  "@inst.creds.cert.issued": {
+    "description": "Toast after issuing"
+  },
+  "inst.creds.cert.recipients": "Learners",
+  "@inst.creds.cert.recipients": {
+    "description": "Fieldset legend"
+  },
+  "inst.creds.cert.recipientsTip": "Who does not qualify is skipped, with the reason.",
+  "@inst.creds.cert.recipientsTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.cert.ready": "Ready",
+  "@inst.creds.cert.ready": {
+    "description": "Pill: meets the micro-credential"
+  },
+  "inst.creds.cert.give": "Give the learner",
+  "@inst.creds.cert.give": {
+    "description": "Fieldset legend"
+  },
+  "inst.creds.cert.givePdf": "PDF with QR code",
+  "@inst.creds.cert.givePdf": {
+    "description": "Checkbox"
+  },
+  "inst.creds.cert.giveWallet": "Offer to their wallet (Open Badges 3.0)",
+  "@inst.creds.cert.giveWallet": {
+    "description": "Checkbox"
+  },
+  "inst.creds.cert.giveWalletTip": "OpenID for Verifiable Credential Issuance: the learner scans a QR with their wallet app.",
+  "@inst.creds.cert.giveWalletTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.cert.giveEdc": "European Digital Credential (Europass)",
+  "@inst.creds.cert.giveEdc": {
+    "description": "Checkbox"
+  },
+  "inst.creds.cert.giveEdcTip": "The European Learning Model mapping, for Europass.",
+  "@inst.creds.cert.giveEdcTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.cert.open": "Open",
+  "@inst.creds.cert.open": {
+    "description": "Link to the credential’s page"
+  },
+  "inst.creds.cert.offerMade": "The wallet offer waits in the learner’s space too.",
+  "@inst.creds.cert.offerMade": {
+    "description": "After issuing with a wallet offer"
+  },
+  "inst.creds.issued.by": "Show",
+  "@inst.creds.issued.by": {
+    "description": "Field: by learner or by micro-credential"
+  },
+  "inst.creds.issued.byLearner": "By learner",
+  "@inst.creds.issued.byLearner": {
+    "description": "Option"
+  },
+  "inst.creds.issued.byMicro": "By micro-credential",
+  "@inst.creds.issued.byMicro": {
+    "description": "Option"
+  },
+  "inst.creds.issued.byMicro.school": "By badge",
+  "@inst.creds.issued.byMicro.school": {
+    "description": "Option (a school)"
+  },
+  "inst.creds.issued.byMicro.centre": "By badge",
+  "@inst.creds.issued.byMicro.centre": {
+    "description": "Option (a centre)"
+  },
+  "inst.creds.issued.learner": "Learner",
+  "@inst.creds.issued.learner": {
+    "description": "Field"
+  },
+  "inst.creds.issued.micro": "Micro-credential",
+  "@inst.creds.issued.micro": {
+    "description": "Field"
+  },
+  "inst.creds.issued.micro.school": "Badge",
+  "@inst.creds.issued.micro.school": {
+    "description": "Field (a school)"
+  },
+  "inst.creds.issued.micro.centre": "Badge",
+  "@inst.creds.issued.micro.centre": {
+    "description": "Field (a centre)"
+  },
+  "inst.creds.issued.none": "Nothing issued yet.",
+  "@inst.creds.issued.none": {
+    "description": "Empty"
+  },
+  "inst.creds.issued.issueMore": "Issue certificates",
+  "@inst.creds.issued.issueMore": {
+    "description": "Link"
+  },
+  "inst.creds.facts.holder": "Holder",
+  "@inst.creds.facts.holder": {
+    "description": "A fact of a credential"
+  },
+  "inst.creds.facts.kind": "Kind",
+  "@inst.creds.facts.kind": {
+    "description": "A fact of a credential"
+  },
+  "inst.creds.facts.issued": "Issued",
+  "@inst.creds.facts.issued": {
+    "description": "A fact of a credential"
+  },
+  "inst.creds.facts.until": "Valid until",
+  "@inst.creds.facts.until": {
+    "description": "A fact of a credential"
+  },
+  "inst.creds.facts.formats": "Formats",
+  "@inst.creds.facts.formats": {
+    "description": "A fact of a credential"
+  },
+  "inst.creds.facts.signature": "Signature",
+  "@inst.creds.facts.signature": {
+    "description": "A fact of a credential"
+  },
+  "inst.creds.facts.code": "Code",
+  "@inst.creds.facts.code": {
+    "description": "A fact of a credential"
+  },
+  "inst.creds.facts.sigOk": "Holds",
+  "@inst.creds.facts.sigOk": {
+    "description": "The signature checked again holds"
+  },
+  "inst.creds.facts.sigBad": "Does not hold",
+  "@inst.creds.facts.sigBad": {
+    "description": "The signature checked again fails"
+  },
+  "inst.creds.facts.sigTip": "Checked again now against the institution’s published key.",
+  "@inst.creds.facts.sigTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.cred.pdf": "PDF",
+  "@inst.creds.cred.pdf": {
+    "description": "Button"
+  },
+  "inst.creds.cred.copyCheck": "Copy check link",
+  "@inst.creds.cred.copyCheck": {
+    "description": "Button"
+  },
+  "inst.creds.cred.copied": "Link copied.",
+  "@inst.creds.cred.copied": {
+    "description": "Toast"
+  },
+  "inst.creds.revoke.open": "Revoke",
+  "@inst.creds.revoke.open": {
+    "description": "Button: open the revoke form"
+  },
+  "inst.creds.revoke.reason": "Reason",
+  "@inst.creds.revoke.reason": {
+    "description": "Field"
+  },
+  "inst.creds.revoke.note": "Note (staff only)",
+  "@inst.creds.revoke.note": {
+    "description": "Field"
+  },
+  "inst.creds.revoke.told": "The holder is told, with the reason.",
+  "@inst.creds.revoke.told": {
+    "description": "Line in the form"
+  },
+  "inst.creds.revoke.tip": "For good. The public page and wallets show it within 5 minutes.",
+  "@inst.creds.revoke.tip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.revoke.go": "Revoke for good",
+  "@inst.creds.revoke.go": {
+    "description": "Submit button"
+  },
+  "inst.creds.revoke.done": "Revoked. The public page shows it by {time}.",
+  "@inst.creds.revoke.done": {
+    "description": "Toast"
+  },
+  "inst.creds.revoke.on": "Revoked on {date} · {reason}",
+  "@inst.creds.revoke.on": {
+    "description": "When and why it was revoked"
+  },
+  "inst.creds.mine.wallet": "Add to wallet",
+  "@inst.creds.mine.wallet": {
+    "description": "Button (the same words in every wallet)"
+  },
+  "inst.creds.mine.share": "Share",
+  "@inst.creds.mine.share": {
+    "description": "Button: copy the check link"
+  },
+  "inst.creds.mine.shareOf": "Share {what}",
+  "@inst.creds.mine.shareOf": {
+    "description": "Screen-reader name of Share"
+  },
+  "inst.creds.mine.pdf": "PDF",
+  "@inst.creds.mine.pdf": {
+    "description": "Button"
+  },
+  "inst.creds.mine.pdfOf": "PDF of {what}",
+  "@inst.creds.mine.pdfOf": {
+    "description": "Screen-reader name of PDF"
+  },
+  "inst.creds.mine.copied": "Link copied. Anyone can check it.",
+  "@inst.creds.mine.copied": {
+    "description": "Toast"
+  },
+  "inst.creds.mine.all": "All my credentials, for life",
+  "@inst.creds.mine.all": {
+    "description": "Link to #/credentials"
+  },
+  "inst.creds.wallet.title": "Add to your wallet",
+  "@inst.creds.wallet.title": {
+    "description": "Heading of a wallet offer"
+  },
+  "inst.creds.wallet.qr": "QR code of the wallet offer",
+  "@inst.creds.wallet.qr": {
+    "description": "Screen-reader name"
+  },
+  "inst.creds.wallet.how": "Scan it with your wallet app, or open it on this phone.",
+  "@inst.creds.wallet.how": {
+    "description": "How to take the offer"
+  },
+  "inst.creds.wallet.open": "Open in wallet app",
+  "@inst.creds.wallet.open": {
+    "description": "Link to the offer"
+  },
+  "inst.creds.wallet.code": "Code to type in the wallet:",
+  "@inst.creds.wallet.code": {
+    "description": "Before the transaction code"
+  },
+  "inst.creds.wallet.until": "Good until {time}.",
+  "@inst.creds.wallet.until": {
+    "description": "When the offer expires"
+  },
+  "inst.creds.wallet.pageTitle": "My credentials",
+  "@inst.creds.wallet.pageTitle": {
+    "description": "Heading of the person’s credentials in My learning"
+  },
+  "inst.creds.wallet.linkSub": "Certificates and micro-credentials, kept for life",
+  "@inst.creds.wallet.linkSub": {
+    "description": "Under the link on Progress"
+  },
+  "inst.creds.wallet.lead": "Everything you earned, from every institution. Kept after you leave.",
+  "@inst.creds.wallet.lead": {
+    "description": "Lead"
+  },
+  "inst.creds.wallet.none": "No credentials yet.",
+  "@inst.creds.wallet.none": {
+    "description": "Empty"
+  },
+  "inst.creds.wallet.someIssuer": "An institution",
+  "@inst.creds.wallet.someIssuer": {
+    "description": "An issuer without a name"
+  },
+  "inst.creds.wallet.signedOut": "Sign in to see your credentials.",
+  "@inst.creds.wallet.signedOut": {
+    "description": "Signed out"
+  },
+  "inst.creds.check.title": "Credential check",
+  "@inst.creds.check.title": {
+    "description": "Heading of the public check page"
+  },
+  "inst.creds.check.anyTitle": "Check a credential",
+  "@inst.creds.check.anyTitle": {
+    "description": "Heading of the page that checks any credential"
+  },
+  "inst.creds.check.status.valid": "Valid",
+  "@inst.creds.check.status.valid": {
+    "description": "The public check’s answer"
+  },
+  "inst.creds.check.status.revoked": "Revoked",
+  "@inst.creds.check.status.revoked": {
+    "description": "The public check’s answer"
+  },
+  "inst.creds.check.status.expired": "Expired",
+  "@inst.creds.check.status.expired": {
+    "description": "The public check’s answer"
+  },
+  "inst.creds.check.status.not_found": "Not found",
+  "@inst.creds.check.status.not_found": {
+    "description": "The public check’s answer"
+  },
+  "inst.creds.check.not_foundSub": "No credential has this code.",
+  "@inst.creds.check.not_foundSub": {
+    "description": "Under the answer"
+  },
+  "inst.creds.check.status.invalid": "Not genuine",
+  "@inst.creds.check.status.invalid": {
+    "description": "The public check’s answer"
+  },
+  "inst.creds.check.invalidSub": "Its signature does not hold: it was changed or not issued here.",
+  "@inst.creds.check.invalidSub": {
+    "description": "Under the answer"
+  },
+  "inst.creds.check.validSub": "Issued by {issuer} · not revoked",
+  "@inst.creds.check.validSub": {
+    "description": "Under Valid"
+  },
+  "inst.creds.check.revokedSub": "On {date} · reason: {reason}",
+  "@inst.creds.check.revokedSub": {
+    "description": "Under Revoked"
+  },
+  "inst.creds.check.expiredSub": "Valid until {date}",
+  "@inst.creds.check.expiredSub": {
+    "description": "Under Expired"
+  },
+  "inst.creds.check.holder": "Holder",
+  "@inst.creds.check.holder": {
+    "description": "A fact on the public check"
+  },
+  "inst.creds.check.what": "Credential",
+  "@inst.creds.check.what": {
+    "description": "A fact on the public check"
+  },
+  "inst.creds.check.issued": "Issued",
+  "@inst.creds.check.issued": {
+    "description": "A fact on the public check"
+  },
+  "inst.creds.check.issuer": "Issuer",
+  "@inst.creds.check.issuer": {
+    "description": "A fact on the public check"
+  },
+  "inst.creds.check.until": "Valid until",
+  "@inst.creds.check.until": {
+    "description": "A fact on the public check"
+  },
+  "inst.creds.check.name": "Name given",
+  "@inst.creds.check.name": {
+    "description": "A fact on the public check"
+  },
+  "inst.creds.check.file": "File",
+  "@inst.creds.check.file": {
+    "description": "A fact on the public check"
+  },
+  "inst.creds.check.nameYes": "Matches",
+  "@inst.creds.check.nameYes": {
+    "description": "The name given matches"
+  },
+  "inst.creds.check.nameNo": "Does not match",
+  "@inst.creds.check.nameNo": {
+    "description": "The name given does not match"
+  },
+  "inst.creds.check.fileSame": "The one issued, unchanged",
+  "@inst.creds.check.fileSame": {
+    "description": "The file is the one issued"
+  },
+  "inst.creds.check.fileChanged": "Changed since it was issued",
+  "@inst.creds.check.fileChanged": {
+    "description": "The file differs"
+  },
+  "inst.creds.check.checkedAt": "Checked {time}",
+  "@inst.creds.check.checkedAt": {
+    "description": "When it was checked"
+  },
+  "inst.creds.check.whenTip": "A revocation shows here within 5 minutes.",
+  "@inst.creds.check.whenTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.check.code": "Code on the certificate",
+  "@inst.creds.check.code": {
+    "description": "Field"
+  },
+  "inst.creds.check.fileLabel": "Or its file",
+  "@inst.creds.check.fileLabel": {
+    "description": "Field: upload"
+  },
+  "inst.creds.check.fileTip": "The PDF, or the credential’s file (JSON or JWT). It is checked, not kept.",
+  "@inst.creds.check.fileTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.check.nameLabel": "Holder’s name (optional)",
+  "@inst.creds.check.nameLabel": {
+    "description": "Field"
+  },
+  "inst.creds.check.nameTip": "Only whether it matches is shown, never the name kept.",
+  "@inst.creds.check.nameTip": {
+    "description": "Tooltip"
+  },
+  "inst.creds.check.go": "Check",
+  "@inst.creds.check.go": {
+    "description": "Submit button"
+  },
+  "inst.creds.check.checking": "Checking…",
+  "@inst.creds.check.checking": {
+    "description": "While checking"
+  },
+  "inst.creds.check.needSomething": "Type the code, or choose a file.",
+  "@inst.creds.check.needSomething": {
+    "description": "Error"
+  },
+  "inst.creds.check.tooBig": "The file is too large (2 MB at most).",
+  "@inst.creds.check.tooBig": {
+    "description": "Error"
+  }
+}

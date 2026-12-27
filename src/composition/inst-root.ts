@@ -17,6 +17,7 @@ import { ROLES, type Role } from '../contracts/tenancy.ts';
 import { spaceKindOf, spaceSections, termWord } from '../ui/screens/inst/spaces.ts';
 import { NoemaInstWhere, type WhereSpace } from '../ui/screens/inst/where.ts';
 import type { InstTenant } from '../ui/screens/inst/registry.ts';
+import { CRED_CHECK_TAG, CRED_WALLET_TAG } from '../features/credentials/ui/cred-inst.ts';
 
 export interface InstRootOptions {
   readonly win?: Window;
@@ -97,6 +98,24 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       provideServices(el, services);
       el.spaces = spaces;
       el.pick = pick;
+      host.replaceChildren(el);
+    },
+    async page(key: 'check' | 'credentials', args: readonly string[], host: HTMLElement, deps: InstPageDeps): Promise<void> {
+      const els = await (o.loadArea ?? (a => deps.loadArea(a) as Promise<InstElements>))('cred');
+      for (const [tag, el] of Object.entries(els)) if (!win.customElements.get(tag)) win.customElements.define(tag, el);
+      const ops = ensureClient(deps);
+      const el = win.document.createElement(key === 'check' ? CRED_CHECK_TAG : CRED_WALLET_TAG) as HTMLElement & Record<string, unknown>;
+      provideServices(el, services);
+      el['ops'] = key === 'check' || deps.person() ? ops : null;
+      if (key === 'check') el['code'] = decodeURIComponent(args[0] ?? '');
+      else {
+        el['signIn'] = () => {
+          deps.signIn();
+        };
+        el['say'] = (t: string) => {
+          deps.toast(t);
+        };
+      }
       host.replaceChildren(el);
     },
     mount(hash: string, host: HTMLElement, deps: InstPageDeps): InstChrome {

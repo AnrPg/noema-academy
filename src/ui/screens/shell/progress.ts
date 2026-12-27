@@ -34,6 +34,8 @@ export interface ProgressData {
   model(): Promise<ProgressModel>;
   /** the skills, mistakes, memory, the week and how the learner learns (absent: the part is not drawn) */
   readonly learning?: LearningProgressData;
+  /** the link to the person's credentials from institutions, kept for life (#/credentials, docs/adr/103); absent: none */
+  readonly credentials?: { readonly href: string; readonly label: string; readonly sub: string };
 }
 
 const STONES: readonly (readonly [number, number])[] = [
@@ -114,6 +116,13 @@ export class NoemaProgressPage extends ShellElement {
           <p class="ns-muted">${this.L('xpTotal', { xp: m.xp })}</p>
         </div>
       </section>
+      ${
+        this.data?.credentials
+          ? html`<a class="ns-panel ns-cred-link" href=${this.data.credentials.href}
+              ><b>${this.data.credentials.label}</b><span class="ns-muted">${this.data.credentials.sub}</span></a
+            >`
+          : nothing
+      }
       ${this.data?.learning ? html`<noema-learning-progress .ctx=${this.ctx} .data=${this.data.learning}></noema-learning-progress>` : nothing}
       <section class="ns-panel center">
         <h2>${m.streak ? this.L('streakDays', { n: m.streak }) : this.L('streakStart')}</h2>

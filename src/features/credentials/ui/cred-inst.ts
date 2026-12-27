@@ -21,6 +21,10 @@
 import type { Role } from '../../../contracts/tenancy.ts';
 import type { InstScreenDef, InstTenantKind } from '../../../ui/screens/inst/registry.ts';
 
+/** the elements of the two pages outside any institution, drawn by the root (src/composition/inst-root.ts page) */
+export const CRED_CHECK_TAG = 'noema-cred-check';
+export const CRED_WALLET_TAG = 'noema-cred-wallet';
+
 const OFFICE: readonly Role[] = ['owner', 'admin', 'staff'];
 const HOLDER: readonly Role[] = ['learner', 'guardian'];
 const KINDS: readonly InstTenantKind[] = ['school', 'centre', 'university'];

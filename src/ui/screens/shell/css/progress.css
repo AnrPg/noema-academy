@@ -136,3 +136,14 @@
   color: var(--ink2);
   line-height: 1.3;
 }
+/* the link to the person's credentials, for life (#/credentials, docs/adr/103) */
+.ns-cred-link {
+  color: inherit;
+  text-decoration: none;
+  gap: var(--space-1);
+  min-height: 44px;
+}
+.ns-cred-link:hover b,
+.ns-cred-link:focus-visible b {
+  text-decoration: underline;
+}

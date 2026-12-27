@@ -192,7 +192,24 @@ export const ENTRIES = [
   // (prog, lms: phase 5's programmes and registration, and the learning platforms, docs/adr/103; grad, cred, qa: its
   // graduation and transcripts, certificates and credentials with the public check and My learning's credentials, and
   // quality assurance)
-  ...['tutor', 'class', 'assign', 'grades', 'admin', 'notify', 'teach', 'catalog', 'training', 'school', 'enrol', 'prog', 'lms', 'grad', 'cred', 'qa'].map(area => ({
+  ...[
+    'tutor',
+    'class',
+    'assign',
+    'grades',
+    'admin',
+    'notify',
+    'teach',
+    'catalog',
+    'training',
+    'school',
+    'enrol',
+    'prog',
+    'lms',
+    'grad',
+    'cred',
+    'qa',
+  ].map(area => ({
     name: 'inst-' + area,
     in: `src/composition/inst-${area}-piece.ts`,
     kind: 'lazy',
@@ -211,8 +228,11 @@ export const ENTRIES = [
     // and the plan, sign-in's two tabs, import with its preview; 80.3 KB built) on the admin area's form rules; training,
     // 176 (166 KB built): UI-6's screens (docs/adr/098–100): the training home in three groups, the advisor's week,
     // reflecting on a lesson, insights, progress & reviews, badges, a virtual class and its debrief, the practicum,
-    // difficult conversations, observations and practice groups; every other area 64
-    budgetKB: area === 'teach' ? 104 : area === 'admin' ? 72 : area === 'school' ? 88 : area === 'training' ? 176 : 64,
+    // difficult conversations, observations and practice groups; cred, 80: phase 5's seven screens of credentials with the
+    // public check and My learning's credentials, and the QR encoder the PDF prints with (src/features/credentials/domain/vc/
+    // qr.ts) for the check and wallet QR codes on screen (docs/adr/103); every other area 64
+    budgetKB:
+      area === 'teach' ? 104 : area === 'admin' ? 72 : area === 'school' ? 88 : area === 'training' ? 176 : area === 'cred' ? 80 : 64,
   })),
   { name: 'engines-node', in: 'src/engines/node.ts', kind: 'node', format: 'cjs', out: 'engines-node.cjs', budgetKB: 4096 },
   { name: 'noema-tools', in: 'src/composition/noema-tools.ts', kind: 'node', format: 'cjs', out: 'noema-tools.cjs', budgetKB: 6160 }, // (6160: fusion@1 and the environment companion, docs/adr/084 — its descriptor, Fusion's probe parser, the pack's local in the validator, 6150.9 KB built; 6144: the explanation facades' extract, parity, lint, tasks and round trip, src/features/languages/domain/facade-*.ts, which replace tools/lang_facade.py; 6080: the 6 language-progress event types lang.* of noema.events/v1, ADR 053; 6016: the language courses' validator, script check and langlib, src/features/languages/domain, which replace tools/validate_lang.py; 5888: the error tags of distractors and the misconception library with the error ontology, CONTENT_SPEC Q4d; 5792: Q5d, the checks of picture exercises; 5760: glossary.merge and the drill builder of the glossary kit, glossary_drills.py) the engine library + the content checks + the runtimes' checks (src/runtimes) + engine/src/38

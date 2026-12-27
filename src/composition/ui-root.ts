@@ -693,6 +693,16 @@ export function createApp(win: Window = window): App {
     el.ctx = shell.ctx();
     el.data = {
       model: progressModel,
+      // the person's credentials, for life (docs/adr/103): with the institutions area on and a cloud session
+      ...(instOn && cloudOf()?.session()
+        ? {
+            credentials: {
+              href: '#/credentials',
+              label: i18nRt()?.t('inst.creds.wallet.pageTitle') ?? '',
+              sub: i18nRt()?.t('inst.creds.wallet.linkSub') ?? '',
+            },
+          }
+        : {}),
       learning: learningProgressData(
         learnerUi(kind => {
           void subjects().then(subs => {
