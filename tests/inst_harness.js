@@ -245,7 +245,8 @@ async function probe(page, { section, scope = 'noema-inst-area .ia-outlet' } = {
       const room = el.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
       const ch = ctx.measureText('0').width;
       const dated = /^(date|time|datetime-local)$/.test(el.type);
-      const need = dated ? ctx.measureText(el.type === 'time' ? '00:00' : '00/00/0000').width : 5 * ch;
+      // a number (a weight, a mark) needs room for three digits; a text box for five characters
+      const need = dated ? ctx.measureText(el.type === 'time' ? '00:00' : '00/00/0000').width : (el.type === 'number' ? 3 : 5) * ch;
       if (room + 1 < need) bad.push(`${name(el)} too narrow (${Math.round(room)} px)`);
       else if (!dated && el.tagName === 'INPUT' && el.value && el.value.length <= 24 && ctx.measureText(el.value).width > room + 1)
         bad.push(`${name(el)} cuts “${el.value}” (${Math.round(room)} px)`);

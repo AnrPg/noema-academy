@@ -7,7 +7,7 @@
  * exports it as CSV (integ.export_report, kept with a receipt).
  */
 import { html, nothing, type TemplateResult } from 'lit';
-import { InstLoad, instMenu, instTip } from '../../../ui/screens/inst/kit.ts';
+import { InstLoad, instMenu, instTip, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { sharedRead } from '../../../ui/screens/inst/shared-read.ts';
 import { download, hiddenCell } from './inst-p4.ts';
@@ -78,6 +78,10 @@ export class ReportsSchool extends ReportsScreen {
       const r = await ctx.ops
         .reportGetTeacherWorkload({ ...scope, termId: term })
         .catch(() => ctx.ops.reportGetTeacherWorkload({ ...scope, termId: term, personId: ctx.person }));
+      // a staff row is a person (its label is their id): their name, never the id (round 2, found by S3-R2-08's probe)
+      await ctx.people.load(
+        (r.report as TableReport).rows.filter(x => x.level === 'staff').map(x => (typeof x.id === 'string' ? x.id : null)),
+      );
       return { table: r.report, ...(r.at ? { at: r.at } : {}) };
     }
     const r = await ctx.ops.reportGetInstitutionReport({ ...scope, termId: term, kind: tab });
@@ -244,7 +248,13 @@ export class ReportsSchool extends ReportsScreen {
             ${tb.rows.map(
               row =>
                 html`<tr class=${row.level === 'class' || row.level === 'staff' ? 'p4-sub' : ''} data-level=${row.level}>
-                  <th scope="row">${row.label || this.r('level.' + row.level)}</th>
+                  <th scope="row">
+                    ${
+                      row.level === 'staff' && typeof row.id === 'string' && this.ctx
+                        ? personName(this.ctx, (k, p) => this.t(k, p), row.id)
+                        : row.label || this.r('level.' + row.level)
+                    }
+                  </th>
                   ${tb.columns.map(x => {
                     const v = cellText(f, x.unit, row.cells[x.key], minutes);
                     return html`<td data-label=${name(x.key)}>

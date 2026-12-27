@@ -72,7 +72,7 @@ export const P4_CSS = css`
 .ia-p4 .rp-tabs .ia-view[aria-pressed='true']{background:none;color:var(--ia-acc);border-bottom-color:var(--ia-acc)}
 .ia-p4 .rp-showrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
 .ia-p4 .rp-showrow>.rp-showlb{color:var(--ia-ink2);font-size:.88rem}
-.ia-p4 .p4-views.rp-show{display:inline-flex;gap:0;border:1px solid var(--ia-line);border-radius:8px;overflow:hidden;max-width:100%}
+.ia-p4 .p4-views.rp-show{display:inline-flex;flex-wrap:wrap;gap:0;border:1px solid var(--ia-line);border-radius:8px;overflow:hidden;max-width:100%}
 .ia-p4 .rp-show .ia-view{border:0;border-radius:0;min-height:32px;padding:2px 10px;font-size:.85rem}
 .ia-p4 .rp-show .ia-view+.ia-view{border-inline-start:1px solid var(--ia-line)}
 .ia-p4 .p4-ok{background:var(--ok-soft,#e7f4ec);color:var(--ok-text,#1d6b3c)}
@@ -125,6 +125,8 @@ export const P4_CSS = css`
 .ia-p4 .p4-heat table{border-collapse:collapse;font-size:.85rem}
 .ia-p4 .p4-heat th,.ia-p4 .p4-heat td{padding:6px 8px;border:1px solid var(--ia-line);text-align:center;min-inline-size:64px}
 .ia-p4 .p4-heat th[scope='row']{text-align:start;position:sticky;inset-inline-start:0;background:var(--ia-paper)}
+/* a unit's name keeps its words whole ("Mathematics" in 64 px at 320: round 2 S3-R2-08's probe) */
+.ia-p4 .p4-heat th[scope='row']{min-inline-size:12ch;overflow-wrap:normal}
 .ia-p4 .p4-heat td.p4-h{background:color-mix(in srgb,var(--ia-acc) calc(var(--p4-h,0)*40%),var(--ia-paper))}
 `;
 

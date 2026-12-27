@@ -124,7 +124,7 @@ const SIZES = [
     [
       P.owner,
       '#/inst/reports/learning?view=misconceptions',
-      'noema-inst-reports-learning .rp-mis-item[data-code="bigger_denominator_bigger"] a[href*="course/library?q="]',
+      'noema-inst-reports-learning .rp-mis-item[data-code="bigger_denominator_bigger"] a[href*="course/library?misconception=bigger_denominator_bigger"]',
       'learning-misconceptions',
       true,
     ],
