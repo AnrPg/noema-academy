@@ -971,5 +971,29 @@
   "inst.reports.school.openCalendar": "Open the calendar",
   "@inst.reports.school.openCalendar": {
     "description": "A link from the reports with no term to the school calendar, where terms are added."
+  },
+  "inst.reports.wb.why": "Why dismiss it? (kept in the history)",
+  "@inst.reports.wb.why": {
+    "description": "Label of the box where the reader says why they dismiss a wellbeing alert; the reason is kept in the alert's history."
+  },
+  "inst.reports.wb.whyNeeded": "Say why first: the reason stays with the alert.",
+  "@inst.reports.wb.whyNeeded": {
+    "description": "Shown when the reader confirms dismissing a wellbeing alert without a reason."
+  },
+  "inst.reports.wb.dismissHint": "Nobody is told. You can reopen it.",
+  "@inst.reports.wb.dismissHint": {
+    "description": "Under the reason box when dismissing a wellbeing alert: dismissing sends nothing and can be undone."
+  },
+  "inst.reports.wb.dismissSure": "Dismiss the alert",
+  "@inst.reports.wb.dismissSure": {
+    "description": "Button confirming the dismissal of a wellbeing alert, after its reason."
+  },
+  "inst.reports.wb.reopen": "Reopen",
+  "@inst.reports.wb.reopen": {
+    "description": "Button on a dismissed wellbeing alert that undoes the dismissal; also the step's name in the alert's history."
+  },
+  "inst.reports.wb.done.reopen": "Reopened.",
+  "@inst.reports.wb.done.reopen": {
+    "description": "Toast after a wellbeing action."
   }
 }

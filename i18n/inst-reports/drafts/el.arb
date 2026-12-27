@@ -242,5 +242,11 @@
   "inst.reports.wb.more": "Περισσότερα για {name}",
   "inst.reports.wb.keepNote": "Κράτα τη σημείωση",
   "inst.reports.wb.sendInvite": "Στείλε την πρόσκληση",
-  "inst.reports.school.openCalendar": "Άνοιξε το ημερολόγιο"
+  "inst.reports.school.openCalendar": "Άνοιξε το ημερολόγιο",
+  "inst.reports.wb.why": "Γιατί την απορρίπτεις; (μένει στο ιστορικό)",
+  "inst.reports.wb.whyNeeded": "Πες πρώτα γιατί: ο λόγος μένει με την ειδοποίηση.",
+  "inst.reports.wb.dismissHint": "Δεν ενημερώνεται κανείς. Μπορείς να την ανοίξεις ξανά.",
+  "inst.reports.wb.dismissSure": "Απόρριψη ειδοποίησης",
+  "inst.reports.wb.reopen": "Άνοιγμα ξανά",
+  "inst.reports.wb.done.reopen": "Άνοιξε ξανά."
 }

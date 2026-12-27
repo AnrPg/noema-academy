@@ -242,5 +242,11 @@
   "inst.reports.wb.more": "Plus pour {name}",
   "inst.reports.wb.keepNote": "Garder la note",
   "inst.reports.wb.sendInvite": "Envoyer l’invitation",
-  "inst.reports.school.openCalendar": "Ouvrir le calendrier"
+  "inst.reports.school.openCalendar": "Ouvrir le calendrier",
+  "inst.reports.wb.why": "Pourquoi l’écartes-tu ? (gardé dans l’historique)",
+  "inst.reports.wb.whyNeeded": "Dis d’abord pourquoi : la raison reste avec l’alerte.",
+  "inst.reports.wb.dismissHint": "Personne n’est prévenu. Tu peux la rouvrir.",
+  "inst.reports.wb.dismissSure": "Écarter l’alerte",
+  "inst.reports.wb.reopen": "Rouvrir",
+  "inst.reports.wb.done.reopen": "Rouverte."
 }
