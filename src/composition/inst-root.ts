@@ -184,7 +184,7 @@ export function instRoot(o: InstRootOptions = {}): InstPiece {
       // a guess from the addresses of the sections' first screens (review 1 S2-04); unknown until the memberships are read
       const tenant = area.tenant;
       const kind = tenant ? spaceKindOf(tenant) : null;
-      const tab = tenant && kind ? 'inst:' + sectionOf(registry, kind, m?.screen).key : undefined;
+      const tab = tenant && kind ? 'inst:' + sectionOf(registry, kind, m?.screen, tenant.roles).key : undefined;
       return {
         crumbs,
         ...(tab ? { tab } : {}),

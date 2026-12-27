@@ -45,8 +45,9 @@ const { ok } = g;
       const re = 'noema-inst-grad-rules';
       ok(await g.go(page, '#/inst/grad', `${re} .gr-tree [data-node="options"]`), 'the rules: nested blocks by default');
       ok(
-        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Academic',
-        'Organisation › Academic holds them',
+        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) ===
+          'Graduation & credentials',
+        'Organisation › Graduation & credentials holds them',
       );
       ok(/At least 15 ECTS/.test(await g.text(page, re)), 'the draft: Options at 15 ECTS');
       await g.fits(page, 'the rules, nested blocks', 'grad-rules-blocks');

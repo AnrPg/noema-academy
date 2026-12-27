@@ -168,10 +168,14 @@
   "inst.space.group.people": "Люди",
   "inst.space.group.pick": "Группа страниц",
   "inst.space.group.label": "Группа",
-  "inst.space.group.academic": "Учёба",
   "inst.area.prog": "Программы и запись на курсы",
   "inst.area.lms": "Платформы обучения",
   "inst.area.grad": "Выпуск и выписки оценок",
   "inst.area.cred": "Сертификаты и документы",
-  "inst.area.qa": "Обеспечение качества"
+  "inst.area.qa": "Обеспечение качества",
+  "inst.space.group.programmes": "Программы и запись",
+  "inst.space.group.graduation": "Выпуск и документы",
+  "inst.space.group.marks": "Оценки",
+  "inst.space.group.registration": "Запись на курсы",
+  "inst.space.group.degree": "Моя степень"
 }

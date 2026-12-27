@@ -1000,11 +1000,12 @@ export class NoemaInstArea extends InstScreen {
     // the space (docs/adr/073): its sections are the frame's tabs (handed to the door), the current one's screens the sub-tabs
     const sections = spaceSections(reg, tenant, entries);
     const kind = spaceKindOf(tenant);
-    const at = kind ? sectionOf(reg, kind, open ?? here) : undefined;
+    const at = kind ? sectionOf(reg, kind, open ?? here, tenant.roles) : undefined;
     const cur = sections.find(x => x.def === at);
     this.#report(ctx, L.tenants, sections, cur, count);
     const subAt = cur ? (navOf(reg, cur.subs, open) ?? cur.subs.find(x => x === open)) : null;
-    // a section with groups of sub-tabs (Organisation: Setup · People · Academic, docs/adr/103): a picker of the group, then its sub-tabs only
+    // a section with groups of sub-tabs (Organisation: Setup · People · Programmes · Graduation, docs/adr/103; a learner's
+    // Grades, review 1 S2-16): a picker of the group, then its sub-tabs only
     const groups = cur?.def.groups;
     const groupFrom = subAt ?? cur?.subs[0];
     const groupAt = groups && groupFrom ? groupOf(groups, groupFrom) : undefined;

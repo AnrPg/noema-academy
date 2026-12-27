@@ -2,7 +2,7 @@
    browser over noema-api in memory (tests/inst_harness.js; src/composition/inst-fake-university.ts: the BSc in Physics,
    eleven courses with their prerequisites and parts, the term's sections with timetables and seats, the window open,
    four learners — one with courses passed, one waiting for a full section).
-     1 · at 320 and at 1280 px: the programmes (Organisation › Academic) and one programme as an outline, a semester board
+     1 · at 320 and at 1280 px: the programmes (Organisation › Programmes & registration) and one programme as an outline, a semester board
          and a table, a course over the page with what it needs upstream and what it opens downstream; the catalogue as a
          searchable list with filters, groups and sorting, a week of sections and by year and kind; the registration
          window as one form (saved) and as sentences; the CASE 1.1 import side by side (what changes) and in three steps
@@ -16,7 +16,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require(process.env.PW || 'playwright');
 const { appUrl } = require('./serve');
-const { openInst, wait } = require('./inst_harness');
+const { openInst, pickTenant, wait } = require('./inst_harness');
 const { gate } = require('./inst_phase5_kit');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
@@ -51,8 +51,9 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await fresh(page);
       ok(await go(page, '#/inst/prog', 'noema-inst-prog-programmes [data-programme="BSC-PHY"]'), 'the programmes: the BSc in Physics');
       ok(
-        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Academic',
-        'Organisation › Academic holds it',
+        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) ===
+          'Programmes & registration',
+        'Organisation › Programmes & registration holds it',
       );
       await fits(page, 'the programmes', 'prog-programmes');
 
@@ -254,6 +255,18 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await ctx.close();
     }
 
+    // review 1 S2-16: a teacher's course catalogue under Teaching, no Organisation that would hold it alone
+    {
+      const ctx = await sized(w);
+      const page = await openInst(ctx, url, { fake, person: F.DEMO.teacher, hash: '#/inst' });
+      await pickTenant(page, 'Demo University');
+      ok(await go(page, '#/inst/prog/catalogue', 'noema-inst-prog-catalogue h1'), 'the teacher opens the catalogue');
+      ok(await g.railIs(page, 'inst:teaching'), 'the catalogue sits under Teaching');
+      ok(!(await page.$('.ns-tabs .ns-tab[data-tab="inst:org"]')), 'no Organisation for the teacher');
+      ok(!!(await page.$('noema-inst-area .ia-sub a[data-screen="prog.catalogue"]')), 'a sub-tab of Teaching');
+      await ctx.close();
+    }
+
     // the learner: their programme, registering
     {
       const ctx = await sized(w);
@@ -264,9 +277,20 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       ok(/ECTS earned/.test(await text(page, pe)), 'the credits so far');
       ok((await count(page, `${pe} [data-standing="passed"]`)) >= 2, 'the courses passed marked');
       await fits(page, 'my programme', 'prog-mine');
+      // review 1 S2-16: a learner's Grades in three groups, a few sub-tabs each (eight wrapped to four rows on a phone)
+      ok(await g.railIs(page, 'inst:grades'), 'my programme sits under Grades');
+      ok((await page.$eval('noema-inst-area #ia-subgroup', x => x.value).catch(() => '')) === 'degree', 'in the group My degree');
+      const groups = await page.$$eval('noema-inst-area #ia-subgroup option', l => l.map(o => o.value));
+      ok(groups.join() === 'marks,registration,degree', 'Grades · Registration · My degree: ' + groups.join());
+      ok((await count(page, 'noema-inst-area .ia-sub li')) <= 4, 'four sub-tabs at most in a group');
 
       const ge = 'noema-inst-prog-register';
       ok(await go(page, '#/inst/prog/register', `${ge} [data-add]`), 'registering: the sections open');
+      ok(
+        (await page.$eval('noema-inst-area #ia-subgroup', x => x.value).catch(() => '')) === 'registration' &&
+          (await count(page, 'noema-inst-area .ia-sub li')) === 2,
+        'registering: the group Registration, with the catalogue',
+      );
       ok(!!(await page.$(`${ge} [data-registered="PHY201"]`)), 'my course this term listed (PHY201)');
       ok(/Spring 2027/.test(await text(page, `${ge} h1`)), 'the term registered for, named');
       ok(

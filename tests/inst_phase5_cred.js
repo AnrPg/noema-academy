@@ -47,8 +47,9 @@ const { ok } = g;
       const le = 'noema-inst-cred-micros';
       ok(await g.go(page, '#/inst/cred', `${le} .cr-micro[data-micro="${demo.micro}"]`), 'the micro-credentials');
       ok(
-        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) === 'Academic',
-        'Organisation › Academic holds them',
+        (await page.$eval('noema-inst-area #ia-subgroup', s => s.selectedOptions[0]?.textContent.trim()).catch(() => '')) ===
+          'Graduation & credentials',
+        'Organisation › Graduation & credentials holds them',
       );
       ok(/1 waiting/.test(await g.text(page, le)), 'Electromagnetism essentials: one waits for review');
       await g.fits(page, 'the micro-credentials', 'cred-micros');

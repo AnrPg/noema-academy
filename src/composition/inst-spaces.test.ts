@@ -39,6 +39,17 @@ describe('the spaces (docs/adr/073)', () => {
     assert.equal(sectionOf(reg, 'work', undefined).key, 'today');
   });
 
+  test('review 1 S2-16: a teacher’s catalogue sits under Teaching, a manager’s in Organisation', () => {
+    const reg = instScreens();
+    const cat = reg.get('prog.catalogue');
+    assert.equal(sectionOf(reg, 'work', cat, ['teacher']).key, 'teaching');
+    assert.equal(sectionOf(reg, 'work', cat, ['teacher', 'staff']).key, 'org');
+    assert.equal(sectionOf(reg, 'work', cat, ['owner']).key, 'org');
+    assert.equal(sectionOf(reg, 'work', cat).key, 'org');
+    const groups = SECTIONS.school.find(s => s.key === 'grades')?.groups?.map(g => g.key);
+    assert.deepEqual(groups, ['marks', 'registration', 'degree']);
+  });
+
   test('Edit Ontology terms keeps the other languages, leaves out empty words and the kind’s own', () => {
     const kept = [
       { term: 'classes' as const, locale: 'de' as const, word: 'Kurse' },
