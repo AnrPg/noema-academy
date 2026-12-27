@@ -130,3 +130,16 @@
   it unless they chose not to.
 - A conversation is readable by the server and its readers (as docs/SOCIAL.md decided for the learners' own), never
   end-to-end.
+
+## Phase-4 review, round 2 (2026-12-27)
+
+- **A conversation does not outlive its messages (review S1-R2-08).** The sweep deleted messages one by one and kept the
+  conversation itself (its two parties, the minor and the class) and its reads for ever: a record of who wrote with whom.
+  Now a conversation whose last message is older than the retention category `messages` goes, with its reads and
+  messages. Inside a conversation still in use the period stays a **rolling window**: each message goes when it is older
+  than the period, so a long conversation loses its first messages while its later ones stay; this is intended, as the
+  period is the time a message is kept, not a thread.
+- The sweep of phase 4's categories (applications, roster runs and removed map entries, messages, announcements and
+  conversations, attendance and excuses, live answers, office-hours bookings) finds its rows through an index on the
+  column it compares, below the shortest period any tenant set (`inst.retention_floor`), and joins each row's tenant's
+  period once (a join of `retention_policies`) instead of asking for it per row: a batch no longer scans the whole table.

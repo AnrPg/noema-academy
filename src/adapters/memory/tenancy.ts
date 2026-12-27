@@ -2370,7 +2370,12 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       );
       for (const id of gone) db.t.announcements.delete(id);
       db.t.announcementRecipients = db.t.announcementRecipients.filter(x => !gone.has(x.announcementId));
-      out['messages'] = msgs + gone.size;
+      // a conversation whose last message is past the period goes, with its messages and reads (S1-R2-08)
+      const ended = new Set([...db.t.conversations.values()].filter(c => old(c.tenantId, 'messages', c.lastMessageAt)).map(c => c.id));
+      for (const id of ended) db.t.conversations.delete(id);
+      db.t.conversationMessages = db.t.conversationMessages.filter(x => !ended.has(x.conversationId));
+      for (const [k, r] of db.t.conversationReads) if (ended.has(r.conversationId)) db.t.conversationReads.delete(k);
+      out['messages'] = msgs + gone.size + ended.size;
       let marks: number;
       let excuses: number;
       [db.t.attendanceRecords, marks] = count(db.t.attendanceRecords, x => old(x.tenantId, 'attendance', x.lessonAt));

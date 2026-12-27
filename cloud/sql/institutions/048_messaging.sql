@@ -36,6 +36,8 @@ create table if not exists inst.announcements (
 );
 create index if not exists announcements_due on inst.announcements (send_at) where status = 'scheduled';
 create index if not exists announcements_tenant on inst.announcements (tenant_id, send_at desc);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists announcements_settled on inst.announcements (updated_at) where status in ('published', 'cancelled', 'failed');
 
 -- who an announcement reached, kept when it went (the people of that moment)
 create table if not exists inst.announcement_recipients (
@@ -65,6 +67,8 @@ create table if not exists inst.conversations (
 );
 create index if not exists conversations_a on inst.conversations (tenant_id, party_a, last_message_at desc);
 create index if not exists conversations_b on inst.conversations (tenant_id, party_b, last_message_at desc);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists conversations_last on inst.conversations (last_message_at);
 create index if not exists conversations_minor on inst.conversations (tenant_id, minor_id) where minor_id is not null;
 
 create table if not exists inst.conversation_messages (
@@ -77,6 +81,8 @@ create table if not exists inst.conversation_messages (
 );
 create index if not exists conversation_messages_at on inst.conversation_messages (conversation_id, created_at desc, id desc);
 create index if not exists conversation_messages_author on inst.conversation_messages (tenant_id, author_id, created_at desc);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists conversation_messages_created on inst.conversation_messages (created_at);
 
 create table if not exists inst.conversation_reads (
   conversation_id text not null references inst.conversations (id) on delete cascade,

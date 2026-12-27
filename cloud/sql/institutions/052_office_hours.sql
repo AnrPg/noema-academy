@@ -57,6 +57,8 @@ create index if not exists office_bookings_staff on inst.office_bookings (tenant
 create index if not exists office_bookings_attendee on inst.office_bookings (tenant_id, attendee_id, starts_at);
 create index if not exists office_bookings_booker on inst.office_bookings (tenant_id, booked_by, starts_at);
 create index if not exists office_bookings_due on inst.office_bookings (starts_at) where status = 'confirmed' and reminded_at is null;
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists office_bookings_ends on inst.office_bookings (ends_at);
 do $$ begin
   -- a person is never in two confirmed bookings at once
   if not exists (select 1 from pg_constraint where conname = 'office_bookings_attendee_free') then

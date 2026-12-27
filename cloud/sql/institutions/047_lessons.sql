@@ -199,6 +199,8 @@ create table if not exists inst.live_answers (
   primary key (question_id, learner_id)
 );
 create index if not exists live_answers_session on inst.live_answers (session_id);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists live_answers_answered on inst.live_answers (answered_at);
 
 -- the version moves on (as the tables' owner: a learner's answer moves the session they may not change)
 create or replace function inst.live_bump(p_session text) returns void
@@ -405,6 +407,8 @@ create table if not exists inst.attendance_records (
 );
 create index if not exists attendance_records_class on inst.attendance_records (tenant_id, class_id, lesson_at);
 create index if not exists attendance_records_learner on inst.attendance_records (tenant_id, learner_id, lesson_at);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists attendance_records_at on inst.attendance_records (lesson_at);
 
 -- a mark is of a learner of the lesson's class; a learner's own QR check-in only marks them present or late, and never
 -- over a teacher's present or late (it turns an absence into late or present), and only while the check-in is open by the
@@ -461,6 +465,8 @@ create table if not exists inst.absence_excuses (
   foreign key (tenant_id, class_id) references inst.class_spaces (tenant_id, id) on delete cascade
 );
 create index if not exists absence_excuses_class on inst.absence_excuses (tenant_id, class_id, learner_id, from_at);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists absence_excuses_to on inst.absence_excuses (to_at);
 
 create or replace function inst.absence_excuse_check() returns trigger
   language plpgsql security definer set search_path = inst, pg_temp as $$

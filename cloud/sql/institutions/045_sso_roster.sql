@@ -153,6 +153,8 @@ create table if not exists inst.roster_runs (
   check ((status in ('previewed', 'held')) or roster is null)
 );
 create index if not exists roster_runs_source on inst.roster_runs (tenant_id, source_id, created_at desc);
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists roster_runs_created on inst.roster_runs (created_at);
 
 create table if not exists inst.roster_changes (
   tenant_id   text not null,
@@ -187,6 +189,8 @@ create table if not exists inst.external_ids (
   foreign key (tenant_id, source_id) references inst.roster_sources (tenant_id, id) on delete cascade
 );
 create index if not exists external_ids_person on inst.external_ids (tenant_id, person_id) where person_id is not null;
+-- the retention sweep finds its rows through this index (phase-4 review S1-R2-08)
+create index if not exists external_ids_removed on inst.external_ids (updated_at) where state = 'removed';
 
 -- ── enrolments a roster makes: no invitation (the managers' rows of src/contracts/authz.ts) ──────────────────────────
 alter table inst.enrolments alter column invitation_id drop not null;

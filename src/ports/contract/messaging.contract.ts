@@ -317,6 +317,14 @@ export function messagingContract(name: string, make: MessagingFactory): void {
       assert.equal(await run('g', tx => tx.messaging.conversation(TN, 'cn_tl000001')), null);
       assert.deepEqual(await run('g', tx => tx.messaging.messages(TN, 'cn_tl000001', { limit: 10 })), []);
       assert.deepEqual((await run('t', tx => tx.messaging.pairFacts(TN, 'l', TODAY))).guardians[0]?.sees, false);
+      if (name === 'memory') {
+        // the sweep (S1-R2-08): past the period from its last message, the conversation goes with its messages and reads
+        // (on PostgreSQL the sweep never runs ahead of the database's clock: tests/rls_isolation.py checks it there)
+        const swept = await run('service:retention', tx => tx.retention.sweep(T0 + 30 + 731 * 86_400_000));
+        assert.ok((swept['messages'] ?? 0) >= 3, JSON.stringify(swept));
+        assert.equal(await run('t', tx => tx.messaging.conversation(TN, 'cn_tl000001')), null);
+        assert.equal((await run('t', tx => tx.messaging.readMarks(TN, ['cn_tl000001']))).get('cn_tl000001'), undefined);
+      }
     });
 
     test('the rules: a manager sets the school’s, every member reads them; a guardian sets theirs for their own ward only', async () => {

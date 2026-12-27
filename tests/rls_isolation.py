@@ -980,8 +980,9 @@ try:
     ok(all(psql(f"insert into inst.unit_roles (id, tenant_id, unit_id, person_id, role, granted_by, granted_at) values ('ur_bself01', 'tn_b', 'ou_broot01', 'b', '{r}', 'b', 1)", 'b', expect_error=True) for r in ('counsellor', 'wellbeing_reviewer')),
        'S1-01: the owner gives themselves no counsellor or wellbeing reviewer role')
     psql("insert into inst.unit_roles (id, tenant_id, unit_id, person_id, role, granted_by, granted_at) values ('ur_bcoun01', 'tn_b', 'ou_broot01', 's', 'counsellor', 'b', 1)", 'b')
-    ok(psql("select string_agg(x, ',') from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 't') x", 'b') == ['s'] and psql("select string_agg(x, ',') from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 's') x", 'b') == ['b'],
-       'S1-01: a wellbeing role given or ended is told to the other counsellors, else the owners')
+    admins_b = ','.join(psql("select person_id from inst.memberships where tenant_id = 'tn_b' and status = 'active' and roles && array['owner', 'admin'] and person_id <> 's' order by 1"))
+    ok(psql("select string_agg(x, ',') from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 't') x", 'b') == ['s'] and psql("select string_agg(x, ',') from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 's') x", 'b') == [admins_b] and 'b' in admins_b.split(','),
+       'S1-01, S1-R2-07: a wellbeing role given or ended is told to the other counsellors, else the owners and admins')
     ok(psql("select count(*) from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 'x')", 'a') == ['0'] and psql("select count(*) from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 'x')", 's') == ['0'],
        'S1-01: … answered only to whom may give roles in the unit')
     psql("delete from inst.unit_roles where id = 'ur_bcoun01'")
@@ -1386,10 +1387,24 @@ try:
     # phase-4 review S1-08: phase 4's personal data has its periods; an announcement sent long ago goes, a scheduled one stays
     an = "insert into inst.announcements (id, tenant_id, scope, audience, title, body, status, send_at, published_at, created_by, created_at, updated_by, updated_at) values ('{id}', 'tn_race01', 'school', array['staff'], 'T', 'B', '{st}', 1, {pub}, 'x', 1, 'x', 1)"
     psql(an.format(id='an_swept01', st='published', pub='1')); psql(an.format(id='an_kept001', st='scheduled', pub='null'))
+    # S1-R2-08: a conversation whose last message is past the period goes with its reads; a live one stays
+    cv = "insert into inst.conversations (id, tenant_id, party_a, party_b, created_by, created_at, last_message_at) values ('{id}', 'tn_race01', 'pa', 'pb', 'pa', 1, {at})"
+    psql(cv.format(id='cn_swept001', at='1')); psql(cv.format(id='cn_kept0001', at='(extract(epoch from now()) * 1000)::bigint').replace("'pa', 'pb'", "'pa', 'pc'"))
+    psql("insert into inst.conversation_reads (conversation_id, tenant_id, person_id, read_at) values ('cn_swept001', 'tn_race01', 'pa', 1)")
     new_cats = ['applications', 'roster_runs', 'messages', 'attendance', 'live_answers', 'office_bookings', 'ended_cards', 'sign_in_clients', 'roster_suppressions']
     swept = json.loads(''.join(as_role('noema_worker', "select inst.retention_sweep_batch(9999999999999, 1000, array[" + ', '.join(f"'{c}'" for c in new_cats) + "])")))
     ok(sorted(swept) == sorted(new_cats) and swept['messages'] >= 1 and psql("select string_agg(id, ',') from inst.announcements where tenant_id = 'tn_race01'") == ['an_kept001'],
        f'S1-08: each of phase 4\u2019s categories is swept, by its own key; what still waits stays {swept}')
+    ok(psql("select string_agg(id, ',') from inst.conversations where tenant_id = 'tn_race01'") == ['cn_kept0001'] and psql("select count(*) from inst.conversation_reads where tenant_id = 'tn_race01'") == ['0'],
+       'S1-R2-08: a conversation goes once its last message is past the period, with its reads; a live one stays')
+    psql("delete from inst.conversations where tenant_id = 'tn_race01'")
+    for q in ("inst.attendance_records x where x.lesson_at < 5", "inst.absence_excuses x where x.to_at < 5", "inst.live_answers x where x.answered_at < 5",
+              "inst.office_bookings x where x.ends_at < 5", "inst.conversation_messages x where x.created_at < 5", "inst.conversations x where x.last_message_at < 5",
+              "inst.announcements x where x.status in ('published', 'cancelled', 'failed') and x.updated_at < 5", "inst.roster_runs x where x.created_at < 5",
+              "inst.external_ids x where x.state = 'removed' and x.updated_at < 5",
+              "inst.applications x where x.status in ('declined', 'lapsed') and coalesce(x.decided_at, x.updated_at) < 5"):
+        plan = '\n'.join(psql(f"set enable_seqscan = off; explain select x.ctid from {q}"))
+        ok('Index' in plan and 'Seq Scan' not in plan, f'S1-R2-08: the sweep finds its rows through an index: {q}')
     legacy = json.loads(''.join(psql("select inst.retention_sweep(1, 10)")))
     ok(all(c in legacy for c in new_cats), 'S1-08: … and by 006\u2019s sweep as well')
     psql("delete from inst.announcements where tenant_id = 'tn_race01'")
