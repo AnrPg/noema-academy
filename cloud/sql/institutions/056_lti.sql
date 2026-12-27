@@ -99,6 +99,22 @@ create table if not exists inst.lti_launches (
 );
 create index if not exists lti_launches_old on inst.lti_launches (tenant_id, created_at);
 
+-- a launch's facts never change once verified (the app may update only used_at, class_id and answered_at: the grants
+-- below), and only the tenant's managers (the platform's registrar takes it) set used_at and class_id; the person whose
+-- launch it is sets only answered_at (phase-5 review S1-18)
+create or replace function inst.lti_launch_kept() returns trigger
+  language plpgsql set search_path = inst, pg_temp as $$
+begin
+  if current_user::text = 'noema_app'
+     and (new.used_at is distinct from old.used_at or new.class_id is distinct from old.class_id)
+     and not inst.person_holds(old.tenant_id, array['owner', 'admin']) then
+    raise exception 'lti_launches: only the platform''s registrar takes a launch' using errcode = 'insufficient_privilege';
+  end if;
+  return new;
+end $$;
+drop trigger if exists lti_launches_kept on inst.lti_launches;
+create trigger lti_launches_kept before update on inst.lti_launches for each row execute function inst.lti_launch_kept();
+
 create table if not exists inst.lti_scores (
   id           text not null unique check (id ~ '^lsc_[A-Za-z0-9_-]{6,64}$'),
   tenant_id    text not null,
@@ -230,7 +246,9 @@ do $$ begin
   if exists (select 1 from pg_roles where rolname = 'noema_app') then
     execute 'grant select, insert, update on inst.lti_platforms, inst.lti_users, inst.lti_contexts, inst.lti_line_items to noema_app';
     execute 'grant select, insert, delete on inst.lti_deployments to noema_app';
-    execute 'grant select, insert, update, delete on inst.lti_launches to noema_app';
+    execute 'grant select, insert, delete on inst.lti_launches to noema_app';
+    execute 'revoke update on inst.lti_launches from noema_app';
+    execute 'grant update (used_at, class_id, answered_at) on inst.lti_launches to noema_app';
     execute 'grant select, insert on inst.lti_scores to noema_app';
     execute 'revoke delete, truncate on inst.lti_platforms, inst.lti_users, inst.lti_contexts, inst.lti_line_items, inst.lti_scores from noema_app';
     execute 'revoke update on inst.lti_scores from noema_app';

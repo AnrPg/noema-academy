@@ -235,7 +235,19 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
       assert.equal(await run('o', tx => tx.lti.saveLaunch(taken, { usedAt: null, answeredAt: null })), true);
       assert.equal(await run('o', tx => tx.lti.saveLaunch(taken, { usedAt: null, answeredAt: null })), false, 'taken once');
       assert.equal(await run('m', tx => tx.lti.saveLaunch({ ...taken, answeredAt: T0 + 2 }, { usedAt: T0 + 1, answeredAt: null })), false);
-      assert.equal(await run('l', tx => tx.lti.saveLaunch({ ...taken, answeredAt: T0 + 2 }, { usedAt: T0 + 1, answeredAt: null })), true);
+      // review S1-18: the person cannot take their own launch for another class, nor change what it says
+      await assert.rejects(
+        run('l', tx => tx.lti.saveLaunch({ ...taken, classId: 'cl_other01', answeredAt: T0 + 2 }, { usedAt: T0 + 1, answeredAt: null })),
+      );
+      assert.equal(
+        await run('l', tx =>
+          tx.lti.saveLaunch({ ...taken, facts: { ...facts, role: 'teacher' }, answeredAt: T0 + 2 }, { usedAt: T0 + 1, answeredAt: null }),
+        ),
+        true,
+      );
+      const kept = await run('o', tx => tx.lti.launch(TN, 'll_launch001'));
+      assert.equal(kept?.facts.role, 'learner', 'the facts never change');
+      assert.equal(kept?.classId, 'cl_tclass1');
       // a day later, old launches go when a new one comes
       assert.equal(await run('o', tx => tx.lti.addLaunch(launch('ll_launch003', 'm'.repeat(22), { createdAt: T0 + 90_000_000 }))), true);
       assert.equal(await run('o', tx => tx.lti.launch(TN, 'll_launch001')), null);

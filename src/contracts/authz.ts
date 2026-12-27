@@ -2544,6 +2544,8 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     insert: { any: [manager('tenant_id'), classTeacher] },
     update: { any: [manager('tenant_id'), classTeacher] },
   },
+  // a launch: its person reads it and marks it answered; only a manager (the platform's registrar) takes it — its facts
+  // never change and the person sets only answered_at (056's column grants and trigger, phase-5 review S1-18)
   {
     table: 'lti_launches',
     select: { any: [manager('tenant_id'), { self: 'person_id' }] },

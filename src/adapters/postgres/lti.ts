@@ -521,9 +521,9 @@ export function pgLtiStore(tx: SqlClient): LtiStore {
     },
     async saveLaunch(l, was) {
       const rows = await tx.query<{ id: string }>(
-        `update inst.lti_launches set person_id = $3, used_at = $4, class_id = $5, answered_at = $6
-          where tenant_id = $1 and id = $2 and used_at is not distinct from $7 and answered_at is not distinct from $8 returning id`,
-        [l.tenantId, l.id, l.personId, l.usedAt, l.classId, l.answeredAt, was.usedAt, was.answeredAt],
+        `update inst.lti_launches set used_at = $3, class_id = $4, answered_at = $5
+          where tenant_id = $1 and id = $2 and used_at is not distinct from $6 and answered_at is not distinct from $7 returning id`,
+        [l.tenantId, l.id, l.usedAt, l.classId, l.answeredAt, was.usedAt, was.answeredAt],
       );
       return rows.length === 1;
     },

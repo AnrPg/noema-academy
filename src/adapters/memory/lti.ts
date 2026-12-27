@@ -316,8 +316,11 @@ export function ltiFor(db: Db, f: RowFacts): LtiStore {
       if (!cur || cur.tenantId !== l.tenantId || cur.usedAt !== was.usedAt || cur.answeredAt !== was.answeredAt)
         return Promise.resolve(false);
       if (!P.launch.update || !rowAllowed(P.launch.update, personRow(cur), f)) return Promise.resolve(false);
-      if (!rowAllowed(P.launch.updateCheck ?? P.launch.update, personRow(l), f)) return refused('this launch');
-      db.t.ltiLaunches.set(l.id, Object.freeze({ ...l }));
+      if (!rowAllowed(P.launch.updateCheck ?? P.launch.update, personRow(cur), f)) return refused('this launch');
+      // 056's grants and trigger: only used_at, class_id and answered_at change; only a manager takes a launch (S1-18)
+      const manages = rowAllowed({ member: { tenant: 'tenant_id', roles: ['owner', 'admin'] } }, personRow(cur), f);
+      if (!manages && (l.usedAt !== cur.usedAt || l.classId !== cur.classId)) return refused('taking this launch');
+      db.t.ltiLaunches.set(l.id, Object.freeze({ ...cur, usedAt: l.usedAt, classId: l.classId, answeredAt: l.answeredAt }));
       return Promise.resolve(true);
     },
 
