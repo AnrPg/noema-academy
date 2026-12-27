@@ -887,5 +887,13 @@
   "inst.school.brand.askTeam": "Ask the Noema Academy team",
   "@inst.school.brand.askTeam": {
     "description": "Opens the message to the app’s team (the report form)."
+  },
+  "inst.school.rooms.inBuilding": "Building {building}",
+  "@inst.school.rooms.inBuilding": {
+    "description": "Where a room is: its building’s name or letter."
+  },
+  "inst.school.rooms.onFloor": "Floor {floor}",
+  "@inst.school.rooms.onFloor": {
+    "description": "Where a room is: its floor."
   }
 }

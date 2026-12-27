@@ -230,6 +230,14 @@ export const COMM_CSS = css`
     gap: 6px;
     min-width: 0;
   }
+  /* phase-4 review S3-14: a week is one row from about 700 px (office hours, the homework week); a list below */
+  @media (min-width: 700px) {
+    .ia-comm .cm-week {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
+  }
   .ia-comm .cm-day {
     display: grid;
     align-content: start;

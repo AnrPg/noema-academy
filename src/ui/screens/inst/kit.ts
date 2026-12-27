@@ -922,6 +922,28 @@ export const instViews = (
     o.cls ?? '',
   );
 
+/** the event a screen sends to name a crumb by its item (the exam's title, not "Exam"): the door redraws the crumbs */
+export const INST_CRUMB_EVENT = 'inst-crumb';
+export interface InstCrumb {
+  /** the crumb's address (a screen above), or none: the screen open (the last crumb) */
+  readonly href?: string;
+  readonly label: string;
+}
+/**
+ * Names a crumb after its item (phase-4 review S3-18): `screen` with `params` is a screen above the one open (its crumb
+ * links there), or the open screen itself when `screen` is omitted.
+ */
+export function instCrumb(
+  from: HTMLElement,
+  ctx: Pick<InstContext, 'href'>,
+  label: string,
+  screen?: string,
+  params?: Readonly<Record<string, string>>,
+): void {
+  const detail: InstCrumb = screen ? { href: ctx.href(screen, params), label } : { label };
+  from.dispatchEvent(new CustomEvent<InstCrumb>(INST_CRUMB_EVENT, { detail, bubbles: true, composed: true }));
+}
+
 /** "Hidden" with a lock and ⓘ saying why: a group under the minimum, so nobody can be recognised (only when the server hid it) */
 export const hiddenCell = (t: (k: string, p?: Record<string, string | number>) => string, why: string): TemplateResult =>
   html`<span class="ia-hidden p4-hidden">${icon('lock')}<span>${t('inst.reports.hidden')}</span>${instTip(k => t(k), why)}</span>`;

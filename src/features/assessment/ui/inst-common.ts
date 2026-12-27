@@ -8,6 +8,7 @@ import { css, html, nothing, type TemplateResult } from 'lit';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
 import type { I18n } from '../../../ports/i18n.ts';
 import {
+  instCrumb,
   adoptInstCss,
   InstCommand,
   InstScreen,
@@ -159,6 +160,18 @@ export class ExamScreen extends InstScreen {
     );
   }
 
+  #crumb = '';
+  /** names a crumb after its item, once per name (after this render) */
+  protected nameCrumb(label: string, screen?: string, params?: Readonly<Record<string, string>>): void {
+    const c = this.ctx;
+    const key = `${screen ?? ''}|${label}`;
+    if (!c || this.#crumb === key) return;
+    this.#crumb = key;
+    void this.updateComplete.then(() => {
+      instCrumb(this, c, label, screen, params);
+    });
+  }
+
   /** an exam's line: its kind, and its day and start (or "no day yet") */
   protected examLine(e: Exam): string {
     const kind = this.t('inst.exam.kind.' + e.kind);
@@ -168,6 +181,8 @@ export class ExamScreen extends InstScreen {
   /** the head of an exam's page: its title (the h1), the page's name and a way back to the exam */
   protected examHead(e: Exam | undefined, page: string, extra: TemplateResult | typeof nothing = nothing): TemplateResult {
     const c = this.ctx;
+    // the crumb above is the exam's title, not "Exam" (phase-4 review S3-18)
+    if (e && c) this.nameCrumb(e.title, 'exam.exam', { examId: e.id });
     return html`<div class="ia-head">
       <div class="ex-title">
         <h1>${page}</h1>

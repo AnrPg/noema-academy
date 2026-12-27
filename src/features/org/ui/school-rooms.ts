@@ -186,16 +186,18 @@ export class SchoolRooms extends SchoolScreen {
     }
   }
 
+  /** its kind (unless the name says it already), seats, building and floor named (phase-4 review S3-18) */
   #roomLine(r: Resource): string {
-    const bits = [this.t('inst.school.resource.' + r.kind)];
+    const kind = this.t('inst.school.resource.' + r.kind);
+    const bits = kind.trim().toLowerCase() === r.name.trim().toLowerCase() ? [] : [kind];
     if (r.capacity) bits.push(this.t('inst.school.rooms.seats', { n: r.capacity }));
-    const place = [r.place.building, r.place.floor].filter(Boolean).join(' · ');
-    if (place) bits.push(place);
+    if (r.place.building) bits.push(this.t('inst.school.rooms.inBuilding', { building: r.place.building }));
+    if (r.place.floor) bits.push(this.t('inst.school.rooms.onFloor', { floor: r.place.floor }));
     return bits.join(' · ');
   }
 
   #time(iso: string): string {
-    return this.i18n.format.time(iso, { hour: '2-digit', minute: '2-digit' });
+    return this.i18n.format.time(iso, { hour: 'numeric', minute: '2-digit' });
   }
 
   /** the room picker: the list, or the plan (a picture with its rooms, or tiles by campus, building and floor) */

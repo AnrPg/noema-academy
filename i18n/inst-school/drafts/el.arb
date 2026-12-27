@@ -221,5 +221,7 @@
   "inst.school.brand.notSure": "Δεν ξέρεις πώς; Στείλε αυτή την εγγραφή στον υπεύθυνο πληροφορικής σου ή ρώτα την ομάδα της Noema Academy.",
   "inst.school.brand.copyRecord": "Αντίγραψε την εγγραφή",
   "inst.school.brand.copied": "Αντιγράφηκε: επικόλλησέ το σε ένα μήνυμα προς τον υπεύθυνο πληροφορικής.",
-  "inst.school.brand.askTeam": "Ρώτα την ομάδα της Noema Academy"
+  "inst.school.brand.askTeam": "Ρώτα την ομάδα της Noema Academy",
+  "inst.school.rooms.inBuilding": "Κτίριο {building}",
+  "inst.school.rooms.onFloor": "Όροφος {floor}"
 }

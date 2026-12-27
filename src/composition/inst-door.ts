@@ -310,7 +310,22 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
       p => {
         if (location.hash !== hash) return; // the learner went elsewhere meanwhile
         const c = p.mount(hash, host, deps);
-        shell.chrome({ tab: tabNow ?? 'inst', crumbs: c.crumbs.map(x => [x.label, x.href ?? null] as const), back: c.back ?? null });
+        let crumbs = c.crumbs;
+        const draw = (): void => {
+          shell.chrome({ tab: tabNow ?? 'inst', crumbs: crumbs.map(x => [x.label, x.href ?? null] as const), back: c.back ?? null });
+        };
+        draw();
+        // a screen names a crumb after its item (the exam's title, not "Exam": phase-4 review S3-18)
+        host.addEventListener('inst-crumb', e => {
+          const d = (e as CustomEvent<{ href?: string; label: string }>).detail;
+          if (location.hash !== hash || !d.label) return;
+          const last = crumbs.length - 1;
+          const next = crumbs.map((x, i) => ((d.href ? x.href === d.href : i === last && !x.href) ? { ...x, label: d.label } : x));
+          if (next.some((x, i) => x.label !== crumbs[i]?.label)) {
+            crumbs = next;
+            draw();
+          }
+        });
       },
       (e: unknown) => {
         console.error('[inst]', e);

@@ -221,5 +221,7 @@
   "inst.school.brand.notSure": "Pas sûr de savoir faire ? Envoie cet enregistrement à ton informaticien, ou demande à l’équipe Noema Academy.",
   "inst.school.brand.copyRecord": "Copier l’enregistrement",
   "inst.school.brand.copied": "Copié : colle-le dans un message à ton informaticien.",
-  "inst.school.brand.askTeam": "Demander à l’équipe Noema Academy"
+  "inst.school.brand.askTeam": "Demander à l’équipe Noema Academy",
+  "inst.school.rooms.inBuilding": "Bâtiment {building}",
+  "inst.school.rooms.onFloor": "Étage {floor}"
 }

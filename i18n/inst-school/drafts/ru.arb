@@ -221,5 +221,7 @@
   "inst.school.brand.notSure": "Не знаешь, как это сделать? Отправь эту запись своему айтишнику или спроси команду Noema Academy.",
   "inst.school.brand.copyRecord": "Скопировать запись",
   "inst.school.brand.copied": "Скопировано: вставь это в сообщение айтишнику.",
-  "inst.school.brand.askTeam": "Спросить команду Noema Academy"
+  "inst.school.brand.askTeam": "Спросить команду Noema Academy",
+  "inst.school.rooms.inBuilding": "Здание {building}",
+  "inst.school.rooms.onFloor": "Этаж {floor}"
 }

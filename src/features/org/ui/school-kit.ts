@@ -326,6 +326,12 @@ export const SCHOOL_CSS = css`
     max-width: none;
     min-width: 0;
   }
+  /* phase-4 review S3-11: the kind of a period is read whole on a computer */
+  @media (min-width: 700px) {
+    .sk-page .sk-table select.sk-kind {
+      min-inline-size: max-content;
+    }
+  }
   .sk-page .sk-table input.sk-colour {
     width: 44px;
     min-width: 44px;
@@ -358,6 +364,27 @@ export const SCHOOL_CSS = css`
     table-layout: fixed;
     border-collapse: separate;
     border-spacing: 2px;
+  }
+  /* phase-4 review S3-12: a weekday is never broken inside its column; on a phone its narrow name */
+  .sk-page .sk-month th {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  .sk-page .sk-month .sk-wdn {
+    display: none;
+  }
+  @media (max-width: 479px) {
+    .sk-page .sk-month .sk-wdn {
+      display: inline;
+    }
+    .sk-page .sk-month .sk-wds {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
   }
   .sk-page .sk-month th {
     color: var(--ia-ink2);
@@ -512,6 +539,14 @@ export const SCHOOL_CSS = css`
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  /* phase-4 review S3-14: a week is one row from about 700 px (a list below) */
+  @media (min-width: 700px) {
+    .sr-page .sr-week {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+    }
   }
   .sr-page .sr-day {
     display: grid;
