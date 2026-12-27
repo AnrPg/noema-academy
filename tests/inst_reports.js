@@ -223,6 +223,7 @@ const SIZES = [
     await ready(page, `noema-inst-reports-wellbeing [data-alert="${demo.alertId}"]`);
     const navs = await page.$$eval('noema-inst-area a[data-screen]', as => as.map(a => a.getAttribute('data-screen')));
     ok(navs.includes('reports.wellbeing'), 'the counsellor has the wellbeing entry');
+    ok(navs.includes('course.library'), 'staff who do not teach reach the school library (S3-21)');
     // S3-05, S3-09: one primary action on the card, the rest in ⋮, the note box on demand, no "hand to the counsellor"
     const card = `noema-inst-reports-wellbeing [data-alert="${demo.alertId}"]`;
     const look = await page.$eval(card, li => ({
