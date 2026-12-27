@@ -23,6 +23,8 @@ export interface TableReport {
     readonly label: string;
     readonly cells: Readonly<Record<string, unknown>>;
     readonly suppressed: readonly string[];
+    /** why the server hid its cells (S2-04, S2-05) */
+    readonly hidden?: 'few_learners' | 'one_teacher' | 'differencing';
   }[];
 }
 
