@@ -75,7 +75,7 @@
   "inst.school.nav.brand": "Branding",
   "inst.school.nav.rooms": "Räume",
   "inst.school.tree.title": "Schulstruktur und Rollen",
-  "inst.school.tree.tip": "Einheiten bilden einen Baum: die Schule, ihre Abteilungen, Fachbereiche und Klassen. Eine Rolle in einer Einheit gilt dort und in allen Einheiten darunter, nie darüber oder daneben.",
+  "inst.school.tree.tip": "Einheiten bilden einen Baum: die Schule, ihre Abteilungen, Fachbereiche und {classesWord}. Eine Rolle in einer Einheit gilt dort und in allen Einheiten darunter, nie darüber oder daneben.",
   "inst.school.tree.side": "Alle Einheiten",
   "inst.school.tree.path": "Wo du bist",
   "inst.school.tree.tabUnits": "Einheiten",

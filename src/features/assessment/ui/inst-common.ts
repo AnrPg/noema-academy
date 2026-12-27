@@ -7,25 +7,29 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { icon, type IconName } from '../../../ui/kit/icons.ts';
 import type { I18n } from '../../../ports/i18n.ts';
-import { adoptInstCss, errorText, InstCommand, InstScreen, instTip, personName } from '../../../ui/screens/inst/kit.ts';
-import { termWord } from '../../../ui/screens/inst/spaces.ts';
+import {
+  adoptInstCss,
+  InstCommand,
+  InstScreen,
+  instTip,
+  instViews,
+  instWord,
+  personName,
+  problemText,
+} from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import type { Exam } from './inst-view.ts';
 
 const PROBLEMS = ['inst.exam.problem.', 'inst.exam.marking.problem.', 'inst.diagnosis.problem.'];
 
-/** the tenant's word for a class, inside a sentence */
-export function classWord(i18n: I18n, ctx: Pick<InstContext, 'tenant'> | null): string {
-  const w = termWord(i18n, 'class', ctx?.tenant.kind ?? null, i18n.locale());
-  return i18n.locale().startsWith('de') ? w : w.toLocaleLowerCase(i18n.locale());
+/** the tenant's word for a class, inside a sentence (its own word, from the area: S3-02) */
+export function classWord(i18n: I18n, ctx: Pick<InstContext, 'tenant' | 'term'> | null): string {
+  return instWord(i18n, ctx, 'class', true);
 }
 
 /** a refusal's words: the rule of the exams, the marking or the diagnosis, else the area's general text */
 export function examError(i18n: I18n, e: unknown, word: string): string {
-  const o = typeof e === 'object' && e !== null ? (e as { code?: unknown; params?: { rule?: unknown; reason?: unknown } }) : {};
-  const rule = typeof o.params?.rule === 'string' ? o.params.rule : typeof o.params?.reason === 'string' ? o.params.reason : '';
-  if (rule && o.code !== 'auth.forbidden') for (const p of PROBLEMS) if (i18n.has(p + rule)) return i18n.t(p + rule, { classWord: word });
-  return errorText(i18n, e);
+  return problemText(i18n, e, PROBLEMS, { classWord: word });
 }
 
 /** a link that looks like a button: a line icon and its words */
@@ -142,23 +146,17 @@ export class ExamScreen extends InstScreen {
     return instTip(k => this.t(k), text);
   }
 
-  /** the views of the screen as one row of links (?view=); the one shown is aria-current */
+  /** the views of the screen (the shared kit's row: each view at its address, ?view=; the one shown is pressed) */
   protected views(screen: string, current: string, list: readonly string[], group = screen.split('.')[1] ?? ''): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
-    const q = { ...c.query };
-    return html`<nav class="ex-views" aria-label=${this.x('views')}>
-      ${list.map(
-        v =>
-          html`<a
-            class="ia-btn"
-            data-view=${v}
-            href=${c.href(screen, c.params, { ...q, view: v })}
-            aria-current=${v === current ? 'page' : nothing}
-            >${this.x('view.' + group + '.' + v)}</a
-          >`,
-      )}
-    </nav>`;
+    return instViews(
+      c,
+      this.x('views'),
+      list.map(v => ({ key: v, label: this.x('view.' + group + '.' + v) })),
+      current,
+      { screen, cls: 'ex-views' },
+    );
   }
 
   /** an exam's line: its kind, and its day and start (or "no day yet") */
@@ -186,8 +184,6 @@ export const EXAM_CSS = css`
 .ia-exam svg.i{inline-size:18px;block-size:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ia-exam .ex-title{display:grid;gap:2px;min-width:0}
 .ia-exam .ex-back{color:var(--ia-ink2);font-size:.9rem;min-height:24px}
-.ia-exam .ex-views{display:flex;flex-wrap:wrap;gap:6px}
-.ia-exam .ex-views a[aria-current]{border-color:var(--ia-acc);color:var(--ia-acc);background:var(--ia-soft)}
 .ia-exam .ex-chips{display:flex;flex-wrap:wrap;gap:6px}
 .ia-exam .ex-chips .ia-btn{min-height:44px}
 .ia-exam .ia-btn[aria-pressed=true]{border-color:var(--ia-acc);color:var(--ia-acc);background:var(--ia-soft)}

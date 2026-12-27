@@ -97,6 +97,8 @@ export interface InstContext {
   readonly query: Query;
   /** the i18n key of the screen's name (its registry `title`): the heading of its failed or not-found state (S3R3-08) */
   readonly title?: string;
+  /** the id of the screen open (its registry `id`): the kit's instViews goes to it with ?view= */
+  readonly screen?: string;
   /** true when the person has one of these roles in the tenant */
   can(...roles: readonly Role[]): boolean;
   /** the address of a screen of the registry, e.g. href('tutor.client', { clientId }) */
@@ -112,6 +114,13 @@ export interface InstContext {
   switchTo(tenantId: string): void;
   /** reads the person's memberships again (after joining), then chooses `tenantId` when given */
   refresh(tenantId?: string): Promise<void>;
+  /**
+   * a term's word in this tenant as a name ("Homerooms"): the institution's own word (Edit Ontology terms, org.get_settings),
+   * else its kind's, else the general one (docs/adr/073 §Words). The area reads the own words once and redraws the screen
+   * when they arrive or change (S3-02, S3-22); a screen's words come through the kit's instWord / instWords. Absent in a
+   * test's hand-made context: the kind's words.
+   */
+  term?(term: string): string;
 }
 
 /** The elements of an area's screens, by tag (src/features/<feature>/ui/inst-elements.ts), handed over by its lazy piece. */

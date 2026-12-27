@@ -1024,9 +1024,9 @@
   "@inst.assign.load.heat.days": {
     "description": "Option: a span of days."
   },
-  "inst.assign.load.heat.table": "Learners over a limit, by class and day",
+  "inst.assign.load.heat.table": "Learners over a limit, by {classWord} and day",
   "@inst.assign.load.heat.table": {
-    "description": "Accessible name of the heat map’s box."
+    "description": "Name of the heat map table ({classWord}: the school’s word for a class, inside a sentence)."
   },
   "inst.assign.load.heat.hidden": "Hidden: fewer than {n, plural, one {# learner} other {# learners}}",
   "@inst.assign.load.heat.hidden": {
@@ -1052,9 +1052,9 @@
   "@inst.assign.load.heat.key3": {
     "description": "Legend of the strongest colour."
   },
-  "inst.assign.load.heat.tip": "Counts only, nobody is named. A class of fewer than {n, plural, one {# learner} other {# learners}} is hidden.",
+  "inst.assign.load.heat.tip": "Counts only, nobody is named. A {classWord} of fewer than {n, plural, one {# learner} other {# learners}} is hidden.",
   "@inst.assign.load.heat.tip": {
-    "description": "ⓘ beside the legend."
+    "description": "Tip of the heat map ({classWord}: the school’s word for a class, inside a sentence; n: the minimum group, 5)."
   },
   "inst.assign.load.heat.noUnits": "The school has no {unitWord} set up yet.",
   "@inst.assign.load.heat.noUnits": {

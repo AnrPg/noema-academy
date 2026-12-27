@@ -551,7 +551,13 @@ export class NoemaInstArea extends InstScreen {
     this.#terms.clear();
     this.#told = '';
     this.requestUpdate();
+    this.#redrawScreen();
   };
+
+  /** the open screen draws again (its words changed: the institution's own words arrived or were saved) */
+  #redrawScreen(): void {
+    (this.#screen?.el as (Mounted & { requestUpdate?: () => void }) | undefined)?.requestUpdate?.();
+  }
 
   /** the institution's own words of a tenant (read once per person and tenant; until then and on a failure: none) */
   #own(tenant: InstTenant): readonly TermOverride[] {
@@ -565,7 +571,10 @@ export class NoemaInstArea extends InstScreen {
     d.ops.orgGetSettings({ tenantId: tenant.id }).then(
       r => {
         this.#terms.set(k, r.terms);
-        if (r.terms.length) this.requestUpdate();
+        if (r.terms.length) {
+          this.requestUpdate();
+          this.#redrawScreen();
+        }
       },
       () => {
         this.#terms.set(k, []); // the kind's words
@@ -610,7 +619,9 @@ export class NoemaInstArea extends InstScreen {
       tab: cur ? 'inst:' + cur.def.key : null,
       tenants,
     };
-    const key = JSON.stringify(space);
+    // told again on every move, even inside one section: the door guessed the section from the address before the
+    // area drew, and only this answer corrects a wrong guess (S3-01)
+    const key = JSON.stringify(space) + '|' + this.hash;
     if (key === this.#told) return;
     this.#told = key;
     queueMicrotask(() => d.space?.(space));
@@ -801,7 +812,7 @@ export class NoemaInstArea extends InstScreen {
       person,
       params: m?.params ?? {},
       query: m?.query ?? {},
-      ...(m ? { title: m.screen.title } : {}),
+      ...(m ? { title: m.screen.title, screen: m.screen.id } : {}),
       can: (...roles) => roles.some(r => tenant.roles.includes(r)),
       href: (id, params, query) => reg.href(id, params, query),
       go: h => {
@@ -816,6 +827,7 @@ export class NoemaInstArea extends InstScreen {
         void this.switchTo(id);
       },
       refresh: id => this.reload(id),
+      term: t => this.term(t, tenant),
     };
   }
 

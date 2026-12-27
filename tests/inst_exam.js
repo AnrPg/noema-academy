@@ -103,7 +103,7 @@ async function visit(browser, url, fake, person, pages) {
     ben = P.learners[1];
   const at = (p, q = '') => `#/inst/exams${p ? '/' + p : ''}${q ? '?view=' + q : ''}`;
   const tag = s => 'noema-inst-exam-' + s;
-  const view = (s, v) => `${tag(s)} nav.ex-views a[data-view="${v}"][aria-current="page"]`;
+  const view = (s, v) => `${tag(s)} .ex-views button[data-view="${v}"][aria-pressed="true"]`;
   const browser = await chromium.launch();
 
   console.log('— 1 · the staff’s screens and their views');
@@ -150,7 +150,7 @@ async function visit(browser, url, fake, person, pages) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
     const page = await openInst(ctx, url, { fake, person: ben, hash: at(`${X.quiz}/result/${ben}`) });
     ok(await ready(page, `${tag('result')} .ex-askbtn`), 'a learner without an approved diagnosis sees their result');
-    ok(!(await page.$(`${tag('result')} nav.ex-views`)), '… and no draft of the diagnosis (nothing reaches them unapproved)');
+    ok(!(await page.$(`${tag('result')} .ex-views`)), '… and no draft of the diagnosis (nothing reaches them unapproved)');
     await go(page, at(''));
     await wait(1500);
     ok(!(await page.$(`${tag('list')} li[data-exam]`)), 'a learner sees no staff list');
@@ -309,7 +309,7 @@ async function visit(browser, url, fake, person, pages) {
       await go(page, h);
       await ready(page, `${tag(s)} h1`);
       words.push(await page.$eval(`${tag(s)} h1`, e => e.textContent.trim()));
-      words.push(...(await page.$$eval(`${tag(s)} nav.ex-views a`, as => as.map(a => a.textContent.trim()))));
+      words.push(...(await page.$$eval(`${tag(s)} .ex-views button`, as => as.map(a => a.textContent.trim()))));
     }
     const keyLike = words.filter(w => !w || /^inst\./.test(w) || /^[a-z]+(\.[a-zA-Z_]+)+$/.test(w));
     if (lang === 'en') english = words;

@@ -9,7 +9,7 @@
  */
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { InstLoad, personName } from '../../../ui/screens/inst/kit.ts';
+import { InstLoad, instWord, personName } from '../../../ui/screens/inst/kit.ts';
 import type { AssignCheckWorkloadOutput, AssignFormGroupsOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { AsgScreen, localIn, maybe, toIso, type Assignment, type Rubric } from './inst-kit.ts';
 
@@ -154,7 +154,7 @@ export class AssignClasses extends AsgScreen {
             ? html`<div class="ia-actions">
                 <select
                   class="asg-filter"
-                  aria-label=${this.t('inst.assign.classes.class')}
+                  aria-label=${instWord(this.i18n, c, 'class')}
                   @change=${(e: Event) => {
                     const v = (e.target as HTMLSelectElement).value;
                     c.go(c.href('assign.classes', {}, v ? { class: v } : {}));
@@ -411,7 +411,7 @@ export class AssignItem extends AsgScreen {
                 for (const i of d.items)
                   if (i.assignmentId !== id)
                     seen.set(i.assignmentId ?? i.classId + i.kind + String(i.minutes), {
-                      title: i.title ?? this.t('inst.assign.load.otherWork', { classWord: this.t('inst.term.class').toLocaleLowerCase() }),
+                      title: i.title ?? this.t('inst.assign.load.otherWork', { classWord: instWord(this.i18n, this.ctx, 'class', true) }),
                       kind: i.kind,
                       ...(i.minutes ? { minutes: i.minutes } : {}),
                     });

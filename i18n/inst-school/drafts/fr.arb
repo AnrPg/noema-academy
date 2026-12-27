@@ -75,7 +75,7 @@
   "inst.school.nav.brand": "Identité visuelle",
   "inst.school.nav.rooms": "Salles",
   "inst.school.tree.title": "Structure de l’école et rôles",
-  "inst.school.tree.tip": "Les unités forment un arbre : l’école, ses sections, départements et classes. Un rôle donné dans une unité vaut là et dans toutes les unités en dessous, jamais au-dessus ni à côté.",
+  "inst.school.tree.tip": "Les unités forment un arbre : l’école, ses sections, départements et {classesWord}. Un rôle donné dans une unité vaut là et dans toutes les unités en dessous, jamais au-dessus ni à côté.",
   "inst.school.tree.side": "Toutes les unités",
   "inst.school.tree.path": "Où tu es",
   "inst.school.tree.tabUnits": "Unités",

@@ -7,7 +7,7 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
+import { InstLoad, instTip, instViewOf, instViews } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import type { OrgListResourcesOutput, OrgListReservationsOutput } from '../../../contracts/generated/ops-sdk.ts';
 import { RESOURCE_KINDS } from '../../../contracts/school.ts';
@@ -38,15 +38,16 @@ export function byPlace(rooms: readonly Resource[]): Map<string, Resource[]> {
 export class SchoolRooms extends SchoolScreen {
   static override properties = {
     ...SchoolScreen.properties,
-    view: { state: true },
     picker: { state: true },
     room: { state: true },
     cursor: { state: true },
     booking: { state: true },
     free: { state: true },
   };
-  /** week: one room's week (B, the default); find: a free room at a time (A) */
-  declare view: 'week' | 'find';
+  /** week: one room's week (B, the default); find: a free room at a time (A): the address's ?view= (S3-23) */
+  get view(): 'week' | 'find' {
+    return instViewOf(this.ctx?.query ?? {}, ['week', 'find']) === 'find' ? 'find' : 'week';
+  }
   /** list: the dropdown (the default); map: the plan */
   declare picker: 'list' | 'map';
   declare room: string;
@@ -57,16 +58,20 @@ export class SchoolRooms extends SchoolScreen {
   declare free: readonly Resource[] | null;
   #findAt: { from: string; to: string } | null = null;
 
-  #data = new InstLoad<Rooms>(this, async ctx => {
-    const [list, today] = await Promise.all([
-      ctx.ops.orgListResources({ tenantId: ctx.tenant.id }),
-      ctx.ops.orgGetCalendar({ tenantId: ctx.tenant.id }).then(
-        c => c.today,
-        () => dayOf(Date.now()),
-      ),
-    ]);
-    return { list, today };
-  });
+  #data = new InstLoad<Rooms>(
+    this,
+    async ctx => {
+      const [list, today] = await Promise.all([
+        ctx.ops.orgListResources({ tenantId: ctx.tenant.id }),
+        ctx.ops.orgGetCalendar({ tenantId: ctx.tenant.id }).then(
+          c => c.today,
+          () => dayOf(Date.now()),
+        ),
+      ]);
+      return { list, today };
+    },
+    { sameOnView: true },
+  );
   #week = new InstLoad<readonly Reservation[]>(this, async ctx => {
     if (!this.room || !this.cursor) return [];
     const days = weekDays(this.cursor);
@@ -79,7 +84,6 @@ export class SchoolRooms extends SchoolScreen {
 
   constructor() {
     super();
-    this.view = 'week';
     this.picker = 'list';
     this.room = '';
     this.cursor = '';
@@ -456,17 +460,15 @@ export class SchoolRooms extends SchoolScreen {
           ><h1 tabindex="-1">${this.t('inst.school.rooms.title')}</h1>
           ${instTip(this.t.bind(this), this.t('inst.school.rooms.tip'))}</span
         >
-        ${viewPick(
+        ${instViews(
+          c,
           this.t('inst.school.rooms.viewHow'),
           [
-            { id: 'week', label: this.t('inst.school.rooms.viewWeek') },
-            { id: 'find', label: this.t('inst.school.rooms.viewFind') },
+            { key: 'week', label: this.t('inst.school.rooms.viewWeek') },
+            { key: 'find', label: this.t('inst.school.rooms.viewFind') },
           ],
           this.view,
-          v => {
-            this.view = v === 'find' ? 'find' : 'week';
-          },
-          'sr-view',
+          { cls: 'sc-views sr-view' },
         )}
       </div>
       ${

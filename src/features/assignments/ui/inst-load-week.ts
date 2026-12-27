@@ -236,7 +236,7 @@ export class LoadUnits extends LoadScreen {
 
   #table(load: AssignGetUnitLoadOutput): TemplateResult {
     const days = daysFrom(load.from, load.dayCount);
-    return html`<div class="ld-heatbox" tabindex="0" role="region" aria-label=${this.t('inst.assign.load.heat.table')}>
+    return html`<div class="ld-heatbox" tabindex="0" role="region" aria-label=${this.t('inst.assign.load.heat.table', this.terms)}>
       <table class="ld-heat">
         <thead>
           <tr>
@@ -318,7 +318,7 @@ export class LoadUnits extends LoadScreen {
             ? html`${this.#table(load)}
                 <p class="ia-row ia-muted ld-legend">
                   ${[1, 2, 3].map(l => html`<span class="ld-key ld-h${String(l)}" aria-hidden="true"></span>${this.t('inst.assign.load.heat.key' + String(l))}`)}
-                  ${instTip(k => this.t(k), this.t('inst.assign.load.heat.tip', { n: 5 }))}
+                  ${instTip(k => this.t(k), this.t('inst.assign.load.heat.tip', { ...this.terms, n: 5 }))}
                 </p>`
             : html`<p class="ia-muted">${this.t('inst.assign.load.heat.noClasses', this.terms)}</p>`
           : nothing

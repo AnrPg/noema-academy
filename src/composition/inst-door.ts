@@ -198,13 +198,17 @@ export function instDoor(win: InstWindow & Window, script: string | undefined, s
     if (!same) void refresh();
   };
   let tabNow: string | null = null;
-  /** the section of an address, from the kept tabs, until the area says (the longest address that leads it) */
+  /** the section of an address, from the kept tabs, until the area says (the longest address that leads it); an address
+      that no section's first screen leads (#/inst/school/rooms in Organisation) keeps the section open now, not Today:
+      a move inside a section keeps its tab lit, and the area's answer corrects a move to another one (S3-01) */
   const tabOf = (hash: string): string | null => {
     const tabs = current()?.tabs ?? [];
     const path = hash.split('?')[0] ?? hash;
     let best: InstTab | null = null;
     for (const t of tabs) if ((path === t.href || path.startsWith(t.href + '/')) && (!best || t.href.length > best.href.length)) best = t;
-    return best?.key ?? tabs[0]?.key ?? null;
+    const home = tabs[0]?.key ?? null;
+    if (best) return best.key;
+    return path === '#/inst' ? home : tabs.some(t => t.key === tabNow) ? tabNow : home;
   };
   let refreshing: Promise<void> | null = null;
   const refresh = (): Promise<void> =>

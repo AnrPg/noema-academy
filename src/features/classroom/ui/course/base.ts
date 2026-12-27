@@ -6,9 +6,8 @@
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import { icon, type IconName } from '../../../../ui/kit/icons.ts';
-import { adoptInstCss, errorText } from '../../../../ui/screens/inst/kit.ts';
-import { termWord } from '../../../../ui/screens/inst/spaces.ts';
-import { ClassScreen, ruleOf } from '../inst-base.ts';
+import { adoptInstCss, instViewOf, instViews, instWord, instWords, problemText } from '../../../../ui/screens/inst/kit.ts';
+import { ClassScreen } from '../inst-base.ts';
 import { COURSE_CSS } from './css.ts';
 
 /** where each feature keeps the words of its refusals' rules */
@@ -27,29 +26,19 @@ export class CourseScreen extends ClassScreen {
     return this.ctx?.params['classId'] ?? '';
   }
 
-  /** a term's word in this institution, as it stands inside a sentence (German keeps its capital); `inSentence` false: as a name */
+  /** a term's word in this institution (its own, from the area), as it stands inside a sentence (German keeps its
+      capital); `inSentence` false: as a name (S3-02) */
   protected word(term: string, inSentence = true): string {
-    const w = termWord(this.i18n, term, this.ctx?.tenant.kind, this.i18n.locale());
-    return !inSentence || /^de\b/.test(this.i18n.locale()) ? w : w.toLocaleLowerCase(this.i18n.locale());
+    return instWord(this.i18n, this.ctx, term, inSentence);
   }
 
   /** the words every refusal may name */
   protected get termWords(): Record<string, string> {
-    return {
-      classWord: this.word('class'),
-      learnerWord: this.word('learner'),
-      lessonWord: this.word('lesson'),
-      unitWord: this.word('unit'),
-    };
+    return instWords(this.i18n, this.ctx);
   }
 
   /** a refusal in the words of its rule, else the area's words for the error */
-  protected explain = (e: unknown): string | null => {
-    const rule = ruleOf(e);
-    const params = { ...((e as { params?: Record<string, string | number> } | null)?.params ?? {}), ...this.termWords };
-    if (rule) for (const p of RULE_WORDS) if (this.i18n.has(p + rule)) return this.t(p + rule, params);
-    return errorText(this.i18n, e);
-  };
+  protected explain = (e: unknown): string | null => problemText(this.i18n, e, RULE_WORDS, this.termWords);
 
   /** a command of this screen with its refusals in their rule's words */
   protected cmd<T>(what: string, input: unknown, fn: (idempotencyKey: string) => Promise<T>): Promise<T | null> {
@@ -69,23 +58,22 @@ export class CourseScreen extends ClassScreen {
     return this.i18n.format.date(iso, { dateStyle: 'medium', timeStyle: 'short', ...(timeZone ? { timeZone } : {}) });
   }
 
-  /** a toggle between the views of a screen: one row of buttons, the current one pressed */
-  protected seg(label: string, items: readonly (readonly [string, string])[], current: string, pick: (id: string) => void): TemplateResult {
-    return html`<div class="co-seg" role="group" aria-label=${label}>
-      ${items.map(
-        ([id, text]) =>
-          html`<button
-            type="button"
-            data-view=${id}
-            aria-pressed=${String(id === current)}
-            @click=${() => {
-              pick(id);
-            }}
-          >
-            ${text}
-          </button>`,
-      )}
-    </div>`;
+  /** the screen's view: the address's ?view=, else the first of `ids` (the default) */
+  protected viewNow(ids: readonly string[]): string {
+    return instViewOf(this.ctx?.query ?? {}, ids);
+  }
+
+  /** the row of the screen's views (the shared kit's: each view at its own address, ?view=; the first is the default) */
+  protected seg(label: string, items: readonly (readonly [string, string])[], current: string): TemplateResult {
+    const c = this.ctx;
+    if (!c) return html``;
+    return instViews(
+      c,
+      label,
+      items.map(([key, text]) => ({ key, label: text })),
+      current,
+      { cls: 'co-seg' },
+    );
   }
 }
 

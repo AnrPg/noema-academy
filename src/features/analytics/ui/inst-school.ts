@@ -231,14 +231,14 @@ export class ReportsSchool extends ReportsScreen {
             ${tb.rows.map(
               row =>
                 html`<tr class=${row.level === 'class' || row.level === 'staff' ? 'p4-sub' : ''} data-level=${row.level}>
-                  <th scope="row">
-                    ${row.label || this.t('inst.reports.level.' + row.level, { classWord: this.word('class'), unitWord: this.word('unit') })}
-                  </th>
+                  <th scope="row">${row.label || this.r('level.' + row.level)}</th>
                   ${tb.columns.map(x => {
                     const v = cellText(f, x.unit, row.cells[x.key], minutes);
                     return html`<td data-label=${name(x.key)}>
                       ${
-                        row.suppressed.includes(x.key) || (v === null && x.learners)
+                        // hidden only when the server hid it (a group under 5); an empty value is a dash: a class
+                        // of 5 with no lesson yet is not hidden (S3-08)
+                        row.suppressed.includes(x.key)
                           ? hiddenCell((k, p) => this.t(k, p), this.t('inst.reports.suppressed', { min: 5 }))
                           : (v ?? '—')
                       }
