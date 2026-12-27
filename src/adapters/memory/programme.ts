@@ -16,6 +16,7 @@ import type { OrgSettings } from '../../contracts/org.ts';
 import type { LearningOutcome, LessonPlan, OutcomeMap } from '../../contracts/planning.ts';
 import type {
   CoverageRow,
+  MisconceptionRow,
   ProgrammeAnswer,
   ProgrammeDiagnosis,
   ProgrammeRun,
@@ -32,18 +33,21 @@ export interface ProgrammeLearningTables {
   programmeRuns: Map<string, ProgrammeRun>;
   programmeCoverage: CoverageRow[];
   programmeCells: ResultCell[];
+  programmeMisconceptions: MisconceptionRow[];
 }
 
 export const emptyProgrammeLearningTables = (): ProgrammeLearningTables => ({
   programmeRuns: new Map(),
   programmeCoverage: [],
   programmeCells: [],
+  programmeMisconceptions: [],
 });
 /** A copy of the tables (a unit of work's rollback point). */
 export const copyProgrammeLearningTables = (t: ProgrammeLearningTables): ProgrammeLearningTables => ({
   programmeRuns: new Map(t.programmeRuns),
   programmeCoverage: [...t.programmeCoverage],
   programmeCells: [...t.programmeCells],
+  programmeMisconceptions: [...t.programmeMisconceptions],
 });
 
 /** what the worker reads, as the memory tenancy keeps it */
@@ -77,6 +81,7 @@ export function programmeFor(db: { t: Sources }, f: RowFacts): ProgrammeLearning
   const pr = policyOf('programme_runs');
   const pc = policyOf('programme_coverage');
   const pl = policyOf('programme_cells');
+  const pm = policyOf('programme_misconceptions');
   const row = (x: { tenantId: string; unitId?: string }) => ({ tenant_id: x.tenantId, unit_id: x.unitId ?? null });
   return {
     run(tenantId) {
@@ -106,6 +111,14 @@ export function programmeFor(db: { t: Sources }, f: RowFacts): ProgrammeLearning
               rowAllowed(pl.select, row(c), f),
           )
           .sort((a, b) => cmp(a.unitId, b.unitId) || cmp(a.outcomeId, b.outcomeId) || a.week - b.week),
+      );
+    },
+    misconceptions(tenantId, unitIds) {
+      const us = new Set(unitIds);
+      return Promise.resolve(
+        db.t.programmeMisconceptions
+          .filter(m => m.tenantId === tenantId && us.has(m.unitId) && rowAllowed(pm.select, row(m), f))
+          .sort((a, b) => cmp(a.unitId, b.unitId) || b.classes - a.classes || b.still - a.still || cmp(a.code, b.code)),
       );
     },
     requestRefresh(tenantId, at) {
@@ -251,6 +264,7 @@ export function programmeWorkOver(
           learnerId: d.learnerId,
           at: d.finalisedAt,
           outcomes: d.outcomes.map(o => ({ outcomeId: o.outcomeId, state: o.state })),
+          misconceptions: [...new Set(d.outcomes.flatMap(o => o.misconceptions.map(m => m.misconception)))].sort(),
         }));
       const cut = all.length > maxAnswers || dx.length > maxDiagnoses;
       return Promise.resolve({
@@ -259,12 +273,13 @@ export function programmeWorkOver(
         cut,
       });
     },
-    save(run, coverage, cells, events, startedAt) {
+    save(run, coverage, cells, misconceptions, events, startedAt) {
       return inUnit(async append => {
         const asked = db.t.programmeRuns.get(run.tenantId)?.requestedAt ?? null;
         db.t.programmeRuns.set(run.tenantId, { ...run, requestedAt: asked !== null && asked > startedAt ? asked : null });
         db.t.programmeCoverage = [...db.t.programmeCoverage.filter(c => c.tenantId !== run.tenantId), ...coverage];
         db.t.programmeCells = [...db.t.programmeCells.filter(c => c.tenantId !== run.tenantId), ...cells];
+        db.t.programmeMisconceptions = [...db.t.programmeMisconceptions.filter(c => c.tenantId !== run.tenantId), ...misconceptions];
         if (events.length) await append(events);
       });
     },

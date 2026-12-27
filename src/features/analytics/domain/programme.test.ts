@@ -2,7 +2,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ProgrammeAnswer, ProgrammeDiagnosis, ProgrammeSources } from '../../../contracts/programme.ts';
-import { gapsOf, programmeCoverage, programmeResults, programmeWindow, withinLimit } from './programme.ts';
+import {
+  gapsOf,
+  policyStretches,
+  programmeCoverage,
+  programmeMisconceptions,
+  programmeResults,
+  programmeWindow,
+  withinLimit,
+} from './programme.ts';
 
 const DAY = 86_400_000;
 const START = Date.UTC(2027, 0, 4); // Monday 4 January 2027
@@ -134,6 +142,7 @@ test('the trend follows one cohort; an approved exam diagnosis outranks practice
     learnerId: l,
     at: START + 3 * 7 * DAY + DAY,
     outcomes: [{ outcomeId: O1, state: 'mastered' }],
+    misconceptions: [],
   }));
   const ev = { answers: [...answers('cl_A', early, 1, true), ...answers('cl_B', late, 2, false)], diagnoses: dx, cut: false };
   const r = programmeResults(s, ev, w, [O1]);
@@ -173,4 +182,97 @@ test('voided exercises count for nothing; the limit drops the trend of single ou
   const kept = withinLimit([], r2.cells, w.weeks, 4);
   assert.ok(kept.cut);
   assert.ok(kept.cells.every(c => c.outcomeId === '' || c.week === w.weeks));
+});
+
+/* ── phase-4 review S3-04: misconceptions that persist, and the policies in force ── */
+
+const dxOf = (classId: string, learners: readonly string[], week: number, codes: readonly string[]): ProgrammeDiagnosis[] =>
+  learners.map(l => ({ classId, learnerId: l, at: START + (week - 1) * 7 * DAY + DAY, outcomes: [], misconceptions: [...codes] }));
+
+test('S3-04: a misconception across classes — seen, still after teaching, classes; small groups and one teacher held back', () => {
+  const s = school();
+  const w = programmeWindow(s.terms, '2027-02-03', 'UTC', NOW);
+  const a = names('a', 4),
+    b = names('b', 4);
+  const ev = {
+    answers: [],
+    // week 1: everyone in A and B shows "heavier_faster"; week 3: half of each still does
+    diagnoses: [
+      ...dxOf('cl_A', a, 1, ['heavier_faster']),
+      ...dxOf('cl_B', b, 1, ['heavier_faster', 'current_used_up']),
+      ...dxOf('cl_A', a.slice(0, 2), 3, ['heavier_faster']),
+      ...dxOf('cl_A', a.slice(2), 3, []),
+      ...dxOf('cl_B', b.slice(0, 2), 3, ['heavier_faster']),
+      ...dxOf('cl_B', b.slice(2), 3, []),
+    ],
+    cut: false,
+  };
+  const rows = programmeMisconceptions(s, ev, w);
+  const of = (u: string, c: string) => rows.find(r => r.unitId === u && r.code === c);
+  const m = of('ou_maths001', 'heavier_faster');
+  assert.deepEqual(
+    { classes: m?.classes, ofClasses: m?.ofClasses, counted: m?.counted, seen: m?.seen, still: m?.still, hidden: m?.hidden },
+    { classes: 2, ofClasses: 2, counted: 8, seen: 8, still: 4, hidden: null },
+  );
+  assert.equal(of('ou_maths001', 'current_used_up')?.hidden, 'few_learners', 'four learners only');
+  assert.equal(of('ou_maths001', 'current_used_up')?.seen, 0, 'a held-back row keeps no count');
+  assert.ok(!rows.some(r => r.unitId.startsWith('ou_class')), 'never a class on its own');
+  const root = rows.filter(r => r.unitId === 'ou_root0001');
+  assert.equal(root[0]?.code, 'heavier_faster', 'the most widely seen first');
+  // department S: one teacher's classes only; and then the school minus maths would give them away
+  const solo = programmeMisconceptions(
+    s,
+    {
+      ...ev,
+      diagnoses: [
+        ...ev.diagnoses,
+        ...dxOf('cl_D', names('d', 3), 1, ['heavier_faster']),
+        ...dxOf('cl_E', names('e', 3), 1, ['heavier_faster']),
+      ],
+    },
+    w,
+  );
+  assert.equal(solo.find(r => r.unitId === 'ou_solo0001' && r.code === 'heavier_faster')?.hidden, 'one_teacher');
+  assert.notEqual(
+    solo
+      .filter(r => r.code === 'heavier_faster' && (r.unitId === 'ou_root0001' || r.unitId === 'ou_maths001'))
+      .filter(r => r.hidden === null).length,
+    2,
+    'the school and maths are never both shown when their difference is one teacher’s',
+  );
+});
+
+test('S3-04: the policies in force week by week, with the unit’s mastery over each stretch', () => {
+  const ends = [1, 2, 3, 4].map(i => START + i * 7 * DAY);
+  const cell = (week: number, mastered: number, hidden: 'few_learners' | null = null) => ({
+    tenantId: 'tn_school1',
+    unitId: 'ou_maths001',
+    outcomeId: '',
+    week,
+    n: 6,
+    counted: 10,
+    mastered,
+    developing: 0,
+    notYet: 10 - mastered,
+    none: 0,
+    exams: 0,
+    practice: 10,
+    hidden,
+  });
+  const st = policyStretches([{ id: 'retrieval@1.0.0', publishedAt: START + 10 * DAY }], ends, [
+    cell(1, 3),
+    cell(2, 4),
+    cell(3, 5),
+    cell(4, 7),
+  ]);
+  assert.deepEqual(
+    st.map(x => [x.policy, x.fromWeek, x.toWeek, x.startBp, x.endBp]),
+    [
+      ['catalogue-defaults', 1, 1, 3000, 3000],
+      ['retrieval@1.0.0', 2, 4, 4000, 7000],
+    ],
+  );
+  const held = policyStretches([], ends, [cell(1, 3, 'few_learners'), cell(4, 7)]);
+  assert.equal(held[0]?.hidden, 'few_learners');
+  assert.equal(held[0].startBp, null);
 });

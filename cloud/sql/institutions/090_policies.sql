@@ -670,6 +670,16 @@ drop policy if exists programme_cells_own on inst.programme_cells;
 create policy programme_cells_read on inst.programme_cells for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'learning.overview'));
 create policy programme_cells_create on inst.programme_cells for insert with check (false);
 
+-- programme_misconceptions
+alter table inst.programme_misconceptions enable row level security;
+drop policy if exists programme_misconceptions_read on inst.programme_misconceptions;
+drop policy if exists programme_misconceptions_create on inst.programme_misconceptions;
+drop policy if exists programme_misconceptions_change on inst.programme_misconceptions;
+drop policy if exists programme_misconceptions_remove on inst.programme_misconceptions;
+drop policy if exists programme_misconceptions_own on inst.programme_misconceptions;
+create policy programme_misconceptions_read on inst.programme_misconceptions for select using (inst.person_holds(tenant_id, array['owner', 'admin']) or inst.person_may_in_unit(tenant_id, unit_id, 'learning.overview'));
+create policy programme_misconceptions_create on inst.programme_misconceptions for insert with check (false);
+
 -- webhook_subscriptions
 alter table inst.webhook_subscriptions enable row level security;
 drop policy if exists webhook_subscriptions_read on inst.webhook_subscriptions;

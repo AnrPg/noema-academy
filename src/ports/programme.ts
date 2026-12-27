@@ -10,7 +10,14 @@
  *    functions are refused to a person), and saving a run with its rows and its event in one transaction.
  */
 import type { CloudEvent } from '../contracts/events/cloudevents.ts';
-import type { CoverageRow, ProgrammeEvidence, ProgrammeRun, ProgrammeSources, ResultCell } from '../contracts/programme.ts';
+import type {
+  CoverageRow,
+  MisconceptionRow,
+  ProgrammeEvidence,
+  ProgrammeRun,
+  ProgrammeSources,
+  ResultCell,
+} from '../contracts/programme.ts';
 
 export interface ProgrammeLearningStore {
   /** The tenant's latest run (null: none yet, or not the person's to read). */
@@ -19,6 +26,8 @@ export interface ProgrammeLearningStore {
   coverage(tenantId: string, unitIds: readonly string[], outcomeIds: readonly string[]): Promise<readonly CoverageRow[]>;
   /** The result cells of these units and outcomes ('' every outcome together) the person may read; one week, or all (null). */
   cells(tenantId: string, unitIds: readonly string[], outcomeIds: readonly string[], week: number | null): Promise<readonly ResultCell[]>;
+  /** The misconception rows of these units the person may read (phase-4 review S3-04), the most widely seen first. */
+  misconceptions(tenantId: string, unitIds: readonly string[]): Promise<readonly MisconceptionRow[]>;
   /** Ask the worker for a refresh (a manager's, or a person who may overview the root unit); false: not allowed. */
   requestRefresh(tenantId: string, at: number): Promise<boolean>;
 }
@@ -32,7 +41,10 @@ export interface ProgrammeWork {
   due(now: number, everyMs: number, minGapMs: number, limit: number): Promise<readonly string[]>;
   /** A tenant's structure: units, teachers, outcomes (at most `maxOutcomes` + 1), maps, plans, assignments, exams, syllabi, terms. */
   sources(tenantId: string, maxOutcomes: number): Promise<ProgrammeSources>;
-  /** The evidence of a window: shared raw answers on mapped items, and approved diagnoses, the newest within the limits. */
+  /**
+   * The evidence of a window: shared raw answers on mapped items, and approved diagnoses (their states and the
+   * misconception codes their distractors show), the newest within the limits.
+   */
   evidence(tenantId: string, from: number, to: number, maxAnswers: number, maxDiagnoses: number): Promise<ProgrammeEvidence>;
   /**
    * Replace the tenant's run and its rows, and append the events, in one transaction. A refresh asked for after
@@ -42,6 +54,7 @@ export interface ProgrammeWork {
     run: ProgrammeRun,
     coverage: readonly CoverageRow[],
     cells: readonly ResultCell[],
+    misconceptions: readonly MisconceptionRow[],
     events: readonly CloudEvent[],
     startedAt: number,
   ): Promise<void>;

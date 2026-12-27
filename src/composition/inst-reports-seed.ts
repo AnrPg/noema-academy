@@ -301,6 +301,59 @@ export async function seedReportsDemo(fake: FakeInstitutions): Promise<ReportsDe
   };
   await share(teacher, classId, L);
   await share(teacher2, mathsC.id, REPORTS_DEMO.learnersC);
+  // the misconceptions that persist (phase-4 review S3-04): two quizzes of both classes, diagnoses a person approved; and
+  // a pedagogy policy published half-way through the window (the policies view)
+  const dx = (examId: string, learnerId: string, cls: string, at: number, codes: readonly string[]) =>
+    db.examDiagnoses.set(`${tenantId}\u0000${examId}\u0000${learnerId}`, {
+      tenantId,
+      examId,
+      classId: cls,
+      unitId: null,
+      learnerId,
+      finalisedAt: at,
+      round: 1,
+      comparable: true,
+      outcomes: [
+        {
+          outcomeId: 'lo_frac00001',
+          independent: null,
+          supported: null,
+          state: 'no_evidence',
+          misconceptions: codes.map(m => ({ misconception: m, subtype: null, families: 2, support: 'moderate', positions: [1] })),
+          nextStep: null,
+        },
+      ],
+      criteria: [],
+      status: 'approved',
+      note: null,
+      computedBy: DEMO.teacher,
+      computedAt: at,
+      approvedBy: DEMO.teacher,
+      approvedAt: at,
+      updatedBy: DEMO.teacher,
+      updatedAt: at,
+      revision: 1,
+    });
+  for (const [cls, people] of [
+    [classId, L],
+    [mathsC.id, REPORTS_DEMO.learnersC],
+  ] as const)
+    for (const [i, p] of people.entries()) {
+      dx('ex_quiz_a0001', p, cls, NOW - 18 * DAY, ['bigger_denominator_bigger', ...(i % 2 ? ['decimal_longer_bigger'] : [])]);
+      dx('ex_quiz_b0001', p, cls, NOW - 4 * DAY, i % 3 === 0 ? ['bigger_denominator_bigger'] : []);
+    }
+  db.pedagogyPolicies.push({
+    tenantId,
+    id: 'retrieval-starters@1.0.0',
+    name: 'retrieval-starters',
+    version: '1.0.0',
+    release: 'demo',
+    bindings: [],
+    coverage: { executable: 0, constraint: 0, rationale: 0, counterexample: 0, pending: 0 },
+    complete: true,
+    publishedBy: DEMO.owner,
+    publishedAt: NOW - 14 * DAY,
+  });
   let pn = 0;
   await refreshProgrammeLearning({ work: memoryProgrammeWork(fake.store), now: () => fake.now(), newId: () => `pl_run_${String(++pn)}` });
 
@@ -343,4 +396,6 @@ interface ProgrammeTables {
   learningOutcomes: unknown[];
   outcomeMaps: unknown[];
   lessonPlans: Map<string, unknown>;
+  examDiagnoses: Map<string, unknown>;
+  pedagogyPolicies: unknown[];
 }

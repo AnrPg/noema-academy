@@ -280,6 +280,31 @@ export function programmeContract(name: string, make: ProgrammeFactory): void {
           cell('ou_progroot', 'lo_prog0001', 2),
           cell('ou_progmath', 'lo_prog0001', 2, 'differencing'),
         ],
+        [
+          {
+            tenantId: TN,
+            unitId: 'ou_progroot',
+            code: 'heavier_faster',
+            classes: 2,
+            ofClasses: 2,
+            counted: 9,
+            seen: 6,
+            still: 3,
+            hidden: null,
+          },
+          { tenantId: TN, unitId: 'ou_progroot', code: 'used_up', classes: 1, ofClasses: 2, counted: 9, seen: 5, still: 1, hidden: null },
+          {
+            tenantId: TN,
+            unitId: 'ou_progmath',
+            code: 'heavier_faster',
+            classes: 0,
+            ofClasses: 0,
+            counted: 0,
+            seen: 0,
+            still: 0,
+            hidden: 'differencing',
+          },
+        ],
         [event],
         T0 + 500,
       );
@@ -294,20 +319,27 @@ export function programmeContract(name: string, make: ProgrammeFactory): void {
           cells: (await tx.programme.cells(TN, units, ['lo_prog0001', ''], null)).map(
             c => `${c.unitId}:${String(c.week)}:${c.hidden ?? ''}`,
           ),
+          mis: (await tx.programme.misconceptions(TN, units)).map(m => `${m.unitId}:${m.code}:${String(m.still)}:${m.hidden ?? ''}`),
         }));
       const o = await read('o');
       assert.equal(o.run?.weeks, 2);
       assert.deepEqual(o.cov, ['ou_progclsA', 'ou_progmath', 'ou_progroot'], 'a manager reads every unit');
       assert.deepEqual(o.cells, ['ou_progmath:2:differencing', 'ou_progroot:1:', 'ou_progroot:2:']);
+      assert.deepEqual(
+        o.mis,
+        ['ou_progmath:heavier_faster:0:differencing', 'ou_progroot:heavier_faster:3:', 'ou_progroot:used_up:1:'],
+        'the misconceptions by unit, the most widely seen first (S3-04)',
+      );
       const h = await read('h');
       assert.deepEqual(h.cov, ['ou_progclsA', 'ou_progmath'], 'a head of maths: maths and below, never the school');
       assert.deepEqual(h.cells, ['ou_progmath:2:differencing']);
+      assert.deepEqual(h.mis, ['ou_progmath:heavier_faster:0:differencing'], 'a head of maths: maths only');
       assert.ok(h.run, 'the run (window, counts) is the staff’s');
       const t = await read('t');
-      assert.deepEqual([t.cov, t.cells], [[], []], 'a teacher without the role reads no unit');
+      assert.deepEqual([t.cov, t.cells, t.mis], [[], [], []], 'a teacher without the role reads no unit');
       for (const p of ['l1', 'x']) {
         const r = await read(p);
-        assert.deepEqual([r.run, r.cov, r.cells], [null, [], []], `${p} reads nothing`);
+        assert.deepEqual([r.run, r.cov, r.cells, r.mis], [null, [], [], []], `${p} reads nothing`);
       }
       const one = await run('o', tx => tx.programme.cells(TN, ['ou_progroot'], ['lo_prog0001'], 2));
       assert.deepEqual(
@@ -324,11 +356,12 @@ export function programmeContract(name: string, make: ProgrammeFactory): void {
       assert.deepEqual(await work.due(T0 + 2000, DAY, 3_600_000, 10), [], 'not twice within the hour');
       assert.deepEqual(await work.due(T0 + 1000 + 3_600_000, DAY, 3_600_000, 10), [TN]);
       // a save answers the refresh asked for before it started, and keeps one asked for while it ran
-      await work.save(run0({ computedAt: T0 + 5000 }), [], [], [], T0 + 2500);
+      await work.save(run0({ computedAt: T0 + 5000 }), [], [], [], [], T0 + 2500);
       assert.equal((await run('o', tx => tx.programme.run(TN)))?.requestedAt, T0 + 3000, 'asked while the run was worked out');
-      await work.save(run0({ computedAt: T0 + 6000 }), [], [], [], T0 + 5500);
+      await work.save(run0({ computedAt: T0 + 6000 }), [], [], [], [], T0 + 5500);
       assert.equal((await run('o', tx => tx.programme.run(TN)))?.requestedAt, null);
       assert.deepEqual(await run('o', tx => tx.programme.cells(TN, units, ['lo_prog0001', ''], null)), [], 'a save replaces every row');
+      assert.deepEqual(await run('o', tx => tx.programme.misconceptions(TN, units)), [], '… the misconceptions too');
     });
 
     test('a school with a switch off is not due; a tenant without units never is', async () => {
@@ -344,7 +377,7 @@ export function programmeContract(name: string, make: ProgrammeFactory): void {
     test('nobody writes the rows but the worker', async () => {
       const { transact: run, work } = await make();
       await programmeSchool(run);
-      await work.save(run0(), [cov('ou_progroot', 1)], [], [], T0);
+      await work.save(run0(), [cov('ou_progroot', 1)], [], [], [], T0);
       // the API's port has no write; the policies give a person no insert (insert: { any: [] })
       const r = await run('o', tx => tx.programme.run(TN));
       assert.equal(r?.units, 2);
