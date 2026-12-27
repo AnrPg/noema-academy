@@ -407,7 +407,8 @@ create index if not exists attendance_records_class on inst.attendance_records (
 create index if not exists attendance_records_learner on inst.attendance_records (tenant_id, learner_id, lesson_at);
 
 -- a mark is of a learner of the lesson's class; a learner's own QR check-in only marks them present or late, and never
--- over a teacher's present or late (it turns an absence into late or present)
+-- over a teacher's present or late (it turns an absence into late or present), and only while the check-in is open by the
+-- server's clock (S1-R2-05)
 create or replace function inst.attendance_record_check() returns trigger
   language plpgsql security invoker set search_path = inst, pg_temp as $$
 declare l inst.attendance_lessons;
@@ -431,6 +432,9 @@ begin
     if tg_op = 'UPDATE' and old.mark <> 'absent' then
       raise exception 'checked in already' using errcode = '23514', constraint = 'check_in_closed';
     end if;
+    -- the time of a check-in is never before the server's clock (phase-4 review S1-R2-05): a learner who writes the row
+    -- themselves cannot back-date it into a window that has closed
+    new.marked_at := greatest(new.marked_at, (extract(epoch from clock_timestamp()) * 1000)::bigint);
     if l.check_in_until is null or new.marked_at > l.check_in_until then
       raise exception 'the check-in is closed' using errcode = '23514', constraint = 'check_in_closed';
     end if;
