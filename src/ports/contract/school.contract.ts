@@ -245,6 +245,13 @@ export function schoolContract(name: string, make: TenancyFactory): void {
         'ended: nowhere',
       );
       assert.deepEqual(await run('h', tx => tx.school.unitRoles(TN, { personId: 'h' })), []);
+      // one given role by its id (phase-4 review S1-15): its manager and its holder read it, ended too; nobody else, and no
+      // other tenant's id finds it
+      assert.equal((await run('o', tx => tx.school.unitRole(TN, 'ur_h0000001')))?.revokedAt, T0 + 5);
+      assert.equal((await run('h', tx => tx.school.unitRole(TN, 'ur_h0000001')))?.personId, 'h');
+      assert.equal(await run('x', tx => tx.school.unitRole(TN, 'ur_h0000001')), null, 'an outsider');
+      assert.equal(await run('o', tx => tx.school.unitRole('tn_other01', 'ur_h0000001')), null, 'another tenant');
+      assert.equal(await run('o', tx => tx.school.unitRole(TN, 'ur_nothere01')), null);
     });
 
     test('a learner of a class is a learner of every unit above it, of no unit beside it', async () => {
@@ -354,6 +361,11 @@ export function schoolContract(name: string, make: TenancyFactory): void {
         run('t', tx => tx.school.addResource(room('rs_c000001', null, 't'))),
         'a teacher keeps no rooms',
       );
+      // one room by its id (S1-15): the school's members read it; an outsider, or another tenant's id, finds nothing
+      assert.equal((await run('t', tx => tx.school.resource(TN, 'rs_b000001')))?.capacity, 12);
+      assert.equal(await run('x', tx => tx.school.resource(TN, 'rs_b000001')), null, 'an outsider');
+      assert.equal(await run('o', tx => tx.school.resource('tn_other01', 'rs_b000001')), null, 'another tenant');
+      assert.equal(await run('o', tx => tx.school.resource(TN, 'rs_c000001')), null, 'one never kept');
       const day = Date.UTC(2027, 2, 1, 8);
       assert.equal(await run('t', tx => tx.school.reserve(booking('rv_1000001', 'rs_a000001', day, day + H, 't'))), true);
       assert.equal(

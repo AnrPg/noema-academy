@@ -246,6 +246,13 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       );
       assert.equal(await run_('t', tx => tx.sso.createClassSignIn(page)), true);
       assert.equal(await run_('t', tx => tx.sso.createClassSignIn({ ...page, code: 'ABCDEFGH' })), false, 'one page per class');
+      // the class's page (phase-4 review S1-15): its teacher and a manager read it; a teacher of another class, an outsider
+      // and another tenant's id find nothing
+      assert.equal((await run_('t', tx => tx.sso.classSignIn(TN, 'cl_sso0001')))?.code, 'K7M4Q2XH');
+      assert.equal((await run_('o', tx => tx.sso.classSignIn(TN, 'cl_sso0001')))?.code, 'K7M4Q2XH');
+      assert.equal(await run_('u', tx => tx.sso.classSignIn(TN, 'cl_sso0001')), null, 'a teacher of another class');
+      assert.equal(await run_('x', tx => tx.sso.classSignIn(TN, 'cl_sso0001')), null, 'an outsider');
+      assert.equal(await run_('o', tx => tx.sso.classSignIn('tn_other01', 'cl_sso0001')), null, 'another tenant');
       await run_('t', tx => tx.sso.saveChildCredential(card('l')));
       await run_('t', tx => tx.sso.saveChildCredential(card('k', { pictures: [5, 5, 6, 7] })));
       await assert.rejects(
