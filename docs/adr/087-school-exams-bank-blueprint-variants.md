@@ -170,3 +170,9 @@ oral check of some learners stand in for it.
   `assess.apply_accommodations`), `enrol.set_accommodation`; the gate `tests/exam_blueprint.js`.
 - Compliance: RISK_MAP (no AI system, risk high, Annex III point 3 context), DPIA §6, record P27.
 - Screens come with UI-4.
+
+### Screens of review round 2 (integration)
+
+- The blueprint screen shows under each cell its share of the marks plan (how many places take items of each points
+  value) and, under the grid, the `total` every variant carries; `points` is a required field of each cell of
+  `assess.check_blueprint`.

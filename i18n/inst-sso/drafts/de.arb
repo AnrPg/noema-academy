@@ -181,5 +181,16 @@
   "inst.sso.imp.everyLabel": "Abgleich alle … Stunden",
   "inst.sso.imp.auto": "Selbst übernehmen, außer es entfernt viele Personen",
   "inst.sso.imp.connect": "Quelle hinzufügen",
-  "inst.sso.imp.connected": "{name} hinzugefügt."
+  "inst.sso.imp.connected": "{name} hinzugefügt.",
+  "inst.sso.imp.state.noManager": "Braucht eine Verwaltung",
+  "inst.sso.imp.state.pausedFailures": "Nach Fehlern pausiert",
+  "inst.sso.imp.state.paused": "Pausiert",
+  "inst.sso.imp.att.manager_left": "Die Person, die diese Quelle verbunden hat, verwaltet die Schule nicht mehr, deshalb läuft keine Synchronisierung. Übernimm die Quelle, um sie wieder zu starten.",
+  "inst.sso.imp.att.paused_failures": "Die Synchronisierung ist mehrmals hintereinander fehlgeschlagen und wurde deshalb pausiert. Prüf die Einstellungen der Quelle und setz sie dann fort.",
+  "inst.sso.imp.att.paused": "Jemand aus der Verwaltung hat diese Quelle pausiert. Bis jemand sie fortsetzt, synchronisiert sie nicht.",
+  "inst.sso.imp.att.failing": "{n, plural, one {Die letzte Synchronisierung ist fehlgeschlagen.} other {Die letzten # Synchronisierungen sind fehlgeschlagen.}} Es wird weiter versucht, aber seltener.",
+  "inst.sso.imp.att.nextTry": "Nächster Versuch: {when}.",
+  "inst.sso.imp.takeOver": "Übernehmen",
+  "inst.sso.imp.resume": "Fortsetzen",
+  "inst.sso.imp.resumed": "{name} synchronisiert wieder."
 }

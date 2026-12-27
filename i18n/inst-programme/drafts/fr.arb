@@ -36,6 +36,8 @@
   "inst.programme.mis.where": "Dans {n} {classesWord} sur {of}",
   "inst.programme.mis.still": "{share} encore après l’enseignement",
   "inst.programme.mis.stillTip": "{still} des {seen} élèves qui l’ont montrée la montrent encore à leur dernier examen.",
+  "inst.programme.mis.stillFew": "moins de 5 encore après l’enseignement",
+  "inst.programme.mis.stillFewTip": "Parmi les {seen} élèves qui l’ont montrée, quelques-uns (moins de 5) la montrent encore dans leur dernier examen. Le nombre exact est caché pour protéger les petits groupes.",
   "inst.programme.mis.activities": "Voir des plans de cours pour ça",
   "inst.programme.mis.none": "Aucune idée fausse n’a encore été repérée dans un diagnostic d’examen validé ce trimestre.",
   "inst.programme.pol.title": "Les politiques qui ont marché",

@@ -144,6 +144,14 @@
   "@inst.programme.mis.stillTip": {
     "description": "The tip beside the share still after teaching."
   },
+  "inst.programme.mis.stillFew": "fewer than 5 still after teaching",
+  "@inst.programme.mis.stillFew": {
+    "description": "A misconception that fewer than five learners still show after teaching: no count is given (the minimum group of 5)."
+  },
+  "inst.programme.mis.stillFewTip": "Of the {seen} learners who showed it, a few (fewer than 5) still show it in their latest exam. The exact number is hidden to protect small groups.",
+  "@inst.programme.mis.stillFewTip": {
+    "description": "The tip beside 'fewer than 5 still after teaching'. {seen}: learners who showed the misconception."
+  },
   "inst.programme.mis.activities": "See lesson plans for it",
   "@inst.programme.mis.activities": {
     "description": "Link of a misconception: opens the library's published lesson plans that teach the outcomes where it shows (the exams' diagnosis maps)."

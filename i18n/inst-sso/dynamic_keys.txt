@@ -6,6 +6,7 @@ inst.sso.source.*           # inst.sso.source.<kind>: a roster source's kind (RO
 inst.sso.run.*              # inst.sso.run.<status>: an import's state (RUN_STATUSES)
 inst.sso.change.*           # inst.sso.change.<action>: a change of an import (CHANGE_ACTIONS)
 inst.sso.held.*             # inst.sso.held.<reason>: why a sync waits (heldFor)
+inst.sso.imp.att.*          # inst.sso.imp.att.<attention>: what a roster source needs from a manager (school-roster.ts attentionOf; S1-R2-04)
 inst.sso.picture.*          # inst.sso.picture.<name>: a picture of a child's code (PICTURES)
 inst.sso.card.*             # the printed card (the screens of UI-4)
 inst.sso.page.*             # the class's sign-in page (the screens of UI-4)

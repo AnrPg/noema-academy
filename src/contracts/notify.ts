@@ -32,7 +32,8 @@ export const NOTIFY_KINDS = [
   'wellbeing.escalated',
   'wellbeing.contact',
   // a wellbeing role (counsellor, wellbeing alert reviewer) given or ended, told to the school's counsellors, or its owners
-  // when it has none (phase-4 review S1-01); params { event: WELLBEING_ROLE_EVENTS, role, personId, unitId }
+  // when it has none (phase-4 review S1-01); params { event: WELLBEING_ROLE_EVENTS, role, personId, unitId, by,
+  // opens: the screen the reader opens — roles (a manager), alerts (a counsellor, the holder of one given), none }
   'wellbeing.role',
   // children's sign-in held for everyone (phase-4 review S1-R2-03): a child's card locked or the class's page paused, told
   // to the class's teachers; params { event: SIGN_IN_HELD_EVENTS, classId, personId (the card's child), until }

@@ -36,6 +36,8 @@
   "inst.programme.mis.where": "В {n} из {of} ({classesWord})",
   "inst.programme.mis.still": "у {share} всё ещё после обучения",
   "inst.programme.mis.stillTip": "{still} из {seen} учащихся, у кого оно было, всё ещё показывают его в последней контрольной.",
+  "inst.programme.mis.stillFew": "меньше 5 всё ещё после обучения",
+  "inst.programme.mis.stillFewTip": "Из {seen} учащихся, у которых оно было, несколько (меньше 5) всё ещё показывают его в последней работе. Точное число скрыто, чтобы защитить маленькие группы.",
   "inst.programme.mis.activities": "Планы уроков на эту тему",
   "inst.programme.mis.none": "В утверждённых диагностиках контрольных за этот период пока не отмечено ни одного заблуждения.",
   "inst.programme.pol.title": "Какие политики сработали",

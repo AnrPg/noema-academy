@@ -180,3 +180,9 @@ final, released only by a person, open to appeal, and the items that misbehave m
   an accommodation that changes what is measured shows through the sitting's comparability. An exam piece of a learner's
   portfolio shows the released result (total and max) where the reader may read the script.
 - Screens come with UI-4.
+
+### Screens of review round 2 (integration)
+
+- Once the marks are locked, the marking screen reads the results; while the names are hidden they carry no codes and no
+  learners, and the screen says how many scripts are marked and that the names stay hidden until they are revealed,
+  instead of listing rows that name nobody.

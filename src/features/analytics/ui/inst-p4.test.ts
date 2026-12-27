@@ -7,6 +7,7 @@ import { field, viewOf } from './inst-p4.ts';
 import { cellText } from './inst-school.ts';
 import { fileOf } from './inst-exports.ts';
 import { answersOf } from './inst-evaluations.ts';
+import { persisting, type Misconception } from './inst-learning.ts';
 import { periodsOf } from '../../gradebook/ui/inst-reports.ts';
 import { paramsOf } from '../../gradebook/ui/inst-normalise.ts';
 import { filterPieces } from '../../gradebook/ui/inst-portfolio.ts';
@@ -106,5 +107,18 @@ test('the portfolio’s filters: by kind, starred only, the newest first', () =>
   assert.deepEqual(
     filterPieces(all, '', true).map((p: { id: string }) => p.id),
     ['c', 'b'],
+  );
+});
+
+test('the misconceptions that persist: none still is left out, fewer than five still is kept after the shares, held back last', () => {
+  const rows = persisting([
+    { code: 'a', seen: 10, classes: 2, still: 0, stillShare: 0 },
+    { code: 'b', seen: 12, classes: 1, stillFew: true },
+    { code: 'c', hidden: 'few_learners' },
+    { code: 'd', seen: 20, classes: 3, still: 6, stillShare: 3000 },
+  ] as Misconception[]);
+  assert.deepEqual(
+    rows.map(m => m.code),
+    ['d', 'b', 'c'],
   );
 });

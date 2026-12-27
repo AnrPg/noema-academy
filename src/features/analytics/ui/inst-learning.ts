@@ -18,7 +18,7 @@ import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { ReportsScreen, unitsAndTerms } from './inst-base.ts';
 
 type Out = Awaited<ReturnType<InstContext['ops']['reportGetProgrammeLearning']>>;
-type Misconception = NonNullable<Out['misconceptions']>[number];
+export type Misconception = NonNullable<Out['misconceptions']>[number];
 type Policy = NonNullable<Out['policies']>[number];
 
 export const LEARNING_VIEWS = ['coverage', 'heatmap', 'trend', 'misconceptions', 'policies'] as const;
@@ -32,6 +32,21 @@ export const codeWords = (code: string): string => {
   const w = code.replace(/[_.-]+/g, ' ').trim();
   return w.charAt(0).toUpperCase() + w.slice(1);
 };
+
+/**
+ * The misconceptions that persist, the most persistent first (then the most widespread). Phase-4 review round 2
+ * S3-R2-06: one no learner still shows after teaching is not listed; a held-back one keeps its place at the end, with its
+ * reason. Review S2-R2-09: one that fewer than five still show comes with `stillFew` and no count — it persists, so it is
+ * listed after those with a share.
+ */
+export function persisting(all: readonly Misconception[]): Misconception[] {
+  const held = (m: Misconception): number => (m.hidden || m.seen === undefined ? 1 : 0);
+  const shown = all.filter(m => held(m) || m.stillFew || (m.still ?? 0) > 0);
+  return [...shown].sort(
+    (a, b) =>
+      held(a) - held(b) || (b.stillShare ?? 0) - (a.stillShare ?? 0) || (b.classes ?? 0) - (a.classes ?? 0) || a.code.localeCompare(b.code),
+  );
+}
 
 export class ReportsLearning extends ReportsScreen {
   #unit = '';
@@ -196,14 +211,7 @@ export class ReportsLearning extends ReportsScreen {
     const c = this.ctx;
     const words = instWords(this.i18n, c);
     const library = c?.can('owner', 'admin', 'teacher', 'staff') ?? false;
-    // phase-4 review round 2 S3-R2-06: only those that persist, the most persistent first (then the most widespread); one
-    // no learner still shows after teaching is not listed; a held-back one keeps its place at the end, with its reason
-    const shown = all.filter(m => m.hidden || m.seen === undefined || (m.still ?? 0) > 0);
-    const rows = [...shown].sort((a, b) => {
-      const ha = a.hidden || a.seen === undefined ? 1 : 0;
-      const hb = b.hidden || b.seen === undefined ? 1 : 0;
-      return ha - hb || (b.stillShare ?? 0) - (a.stillShare ?? 0) || (b.classes ?? 0) - (a.classes ?? 0) || a.code.localeCompare(b.code);
-    });
+    const rows = persisting(all);
     return html`<h2>${this.t('inst.programme.mis.title')}</h2>
       <p class="ia-muted">${this.t('inst.programme.mis.lead')}</p>
       ${
@@ -219,8 +227,18 @@ export class ReportsLearning extends ReportsScreen {
                         : html`<span class="ia-row ia-muted rp-mis-what"
                             ><span
                               >${this.t('inst.programme.mis.where', { n: m.classes ?? 0, of: m.ofClasses ?? 0, classesWord: words['classesWord'] ?? '' })}
-                              · ${this.t('inst.programme.mis.still', { share: this.pct((m.stillShare ?? 0) / 10_000) })}</span
-                            >${instTip(k => this.t(k), this.t('inst.programme.mis.stillTip', { still: m.still ?? 0, seen: m.seen }))}</span
+                              ·
+                              ${
+                                m.stillFew
+                                  ? this.t('inst.programme.mis.stillFew')
+                                  : this.t('inst.programme.mis.still', { share: this.pct((m.stillShare ?? 0) / 10_000) })
+                              }</span
+                            >${instTip(
+                              k => this.t(k),
+                              m.stillFew
+                                ? this.t('inst.programme.mis.stillFewTip', { seen: m.seen })
+                                : this.t('inst.programme.mis.stillTip', { still: m.still ?? 0, seen: m.seen }),
+                            )}</span
                           >`
                     }
                     ${

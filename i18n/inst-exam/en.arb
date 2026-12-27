@@ -828,6 +828,18 @@
   "@inst.exam.ui.blueprint.about": {
     "description": "Detail behind ⓘ."
   },
+  "inst.exam.ui.blueprint.total": "{n, plural, one {Every variant is worth # point in total.} other {Every variant is worth # points in total.}}",
+  "@inst.exam.ui.blueprint.total": {
+    "description": "Line under the blueprint grid: the total points every variant carries (the same for all). {n}: the points."
+  },
+  "inst.exam.ui.blueprint.share": "{count} × {points, plural, one {# pt} other {# pts}}",
+  "@inst.exam.ui.blueprint.share": {
+    "description": "Inside a blueprint cell: how many places take items of one points value. {count}: places; {points}: points of each."
+  },
+  "inst.exam.ui.blueprint.mixAbout": "Each cell shows how many of its questions are worth each number of points. Every variant follows the same mix, so all variants have the same total.",
+  "@inst.exam.ui.blueprint.mixAbout": {
+    "description": "Detail behind ⓘ next to the total: what the points mix in each cell means."
+  },
   "inst.exam.ui.blueprint.addFor": "Add an item: {outcome} · {level}",
   "@inst.exam.ui.blueprint.addFor": {
     "description": "Button: add an item to the bank for a gap."
@@ -1195,6 +1207,18 @@
   "inst.exam.ui.marking.revealTitle": "Show who wrote which script",
   "@inst.exam.ui.marking.revealTitle": {
     "description": "Heading of the reveal step."
+  },
+  "inst.exam.ui.marking.namesHidden": "{n, plural, one {# script marked} other {# scripts marked}}. Names stay hidden until you reveal them.",
+  "@inst.exam.ui.marking.namesHidden": {
+    "description": "Blind marking, marks locked but names not revealed yet: the results exist but carry no names or codes. {n}: scripts."
+  },
+  "inst.exam.ui.marking.namesHiddenAbout": "This exam is marked blind. Until the names are revealed, nobody on the staff sees whose script is whose, not even by code.",
+  "@inst.exam.ui.marking.namesHiddenAbout": {
+    "description": "Detail behind ⓘ: why results show no names or codes during blind marking."
+  },
+  "inst.exam.ui.marking.nameHidden": "Hidden until the reveal",
+  "@inst.exam.ui.marking.nameHidden": {
+    "description": "Results table cell where the learner's name is not shown yet (blind marking)."
   },
   "inst.exam.ui.marking.reveal": "Show names",
   "@inst.exam.ui.marking.reveal": {

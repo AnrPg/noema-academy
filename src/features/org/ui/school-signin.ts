@@ -56,6 +56,9 @@ export function ssoInput(tenantId: string, v: Readonly<Record<string, string>>):
   };
 }
 
+/** single sign-on and its connections are the managers'; a teacher reaches the children's cards of their classes */
+const managing = (c: InstContext): boolean => c.can('owner', 'admin');
+
 export class SchoolSignin extends SchoolScreen {
   static override properties = {
     ...SchoolScreen.properties,
@@ -71,7 +74,9 @@ export class SchoolSignin extends SchoolScreen {
   declare token: string;
   #tests = new Map<string, IamTestSsoOutput>();
 
-  #sso = new InstLoad(this, ctx => ctx.ops.iamGetSsoStatus({ tenantId: ctx.tenant.id }));
+  /** single sign-on is the managers' (a teacher, told a child's card locked, opens the children's cards alone) */
+  #sso = new InstLoad(this, ctx => (managing(ctx) ? ctx.ops.iamGetSsoStatus({ tenantId: ctx.tenant.id }) : Promise.resolve(null)));
+  #for: InstContext | null = null;
   /** one read of the classes per context, shared by the picker and the cards (phase-4 review S3-26); a failed one is read
       again by Try again (round 2 S3-R2-04) */
   #spaces = sharedRead((ctx: InstContext) => ctx.ops.classListSpaces({ tenantId: ctx.tenant.id }).then(r => r.spaces));
@@ -98,6 +103,18 @@ export class SchoolSignin extends SchoolScreen {
     this.kind = 'google';
     this.classId = '';
     this.token = '';
+  }
+
+  override willUpdate(): void {
+    const c = this.ctx;
+    if (!c || c === this.#for) return;
+    // the address opens a tab and a class (a notification of a locked card or a paused page: ?tab=cards&class=…)
+    const tab = c.query['tab'] ?? '';
+    if (tab !== (this.#for?.query['tab'] ?? '') && (tab === 'sso' || tab === 'cards')) this.tab = tab;
+    if (!managing(c)) this.tab = 'cards';
+    const cls = c.query['class'] ?? '';
+    if (cls && cls !== (this.#for?.query['class'] ?? '')) this.classId = cls;
+    this.#for = c;
   }
 
   async #configure(e: Event, c: InstContext): Promise<void> {
@@ -191,10 +208,12 @@ export class SchoolSignin extends SchoolScreen {
     return html`${this.#sso.render(
         this.i18n,
         s =>
-          html`<ul class="ia-list">
-            ${s.connections.map(x => this.#connection(c, x))}
-          </ul>`,
-        { when: s => !s.connections.length, text: this.t('inst.sso.ui.none') },
+          !s
+            ? html``
+            : html`<ul class="ia-list">
+                ${s.connections.map(x => this.#connection(c, x))}
+              </ul>`,
+        { when: s => !!s && !s.connections.length, text: this.t('inst.sso.ui.none') },
       )}
       ${this.token ? html`<div class="sc-warnbox ss-token" role="status"><b>${this.t('inst.sso.scim.token_once')}</b><span class="sc-code">${this.token}</span></div>` : nothing}
       <details class="ad-fold ss-add" ?open=${this.#sso.value?.connections.length === 0}>
@@ -328,7 +347,7 @@ export class SchoolSignin extends SchoolScreen {
       <noema-tabs
         label=${this.t('inst.sso.ui.title')}
         .tabs=${[
-          { id: 'sso', label: this.t('inst.sso.ui.tabSso') },
+          ...(managing(c) ? [{ id: 'sso', label: this.t('inst.sso.ui.tabSso') }] : []),
           { id: 'cards', label: this.t('inst.sso.ui.tabCards') },
         ]}
         selected=${this.tab}
@@ -336,7 +355,7 @@ export class SchoolSignin extends SchoolScreen {
           this.tab = e.detail.id;
         }}
       >
-        <div slot="sso" class="ad-fold">${this.#ssoTab(c)}</div>
+        ${managing(c) ? html`<div slot="sso" class="ad-fold">${this.#ssoTab(c)}</div>` : nothing}
         <div slot="cards" class="ad-fold">${this.#cardsTab(c)}</div>
       </noema-tabs>
     </section>`;

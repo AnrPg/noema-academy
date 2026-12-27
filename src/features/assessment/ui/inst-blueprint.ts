@@ -9,7 +9,7 @@ import { icon } from '../../../ui/kit/icons.ts';
 import { InstLoad } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { ExamScreen, field, pill, table } from './inst-common.ts';
-import { blueprintGrid, type Cell } from './inst-view.ts';
+import { blueprintGrid, marksMix, type Cell } from './inst-view.ts';
 
 async function load(ctx: InstContext) {
   const tenantId = ctx.tenant.id,
@@ -67,6 +67,20 @@ export class ExamBlueprint extends ExamScreen {
     return this.i18n.has('inst.exam.ui.' + k) ? this.x(k) : l;
   }
 
+  #cell(cell: Cell): TemplateResult | string {
+    const text = this.x('blueprint.cell', { need: cell.needed, have: cell.available });
+    return cell.short > 0 ? html`<span class="ex-warnt ex-gap">${icon('alert')}${text}</span>` : text;
+  }
+
+  /** the cell's share of the marks every variant carries (S2-R2-03): "2 × 1 pt · 1 × 3 pt" */
+  #mix(cell: Cell): TemplateResult | typeof nothing {
+    const mix = marksMix(cell);
+    if (!mix.length) return nothing;
+    return html`<span class="ia-muted ex-mix"
+      >${mix.map(m => this.x('blueprint.share', { count: m.count, points: m.points })).join(' · ')}</span
+    >`;
+  }
+
   override render(): TemplateResult {
     const c = this.ctx;
     if (!c) return html``;
@@ -87,19 +101,18 @@ export class ExamBlueprint extends ExamScreen {
                     key: r.outcomeId,
                     cells: [
                       r.code ? `${r.code} · ${r.text}` : r.text,
-                      ...r.cells.map(cell =>
-                        !cell
-                          ? '—'
-                          : cell.short > 0
-                            ? html`<span class="ex-warnt ex-gap"
-                                >${icon('alert')}${this.x('blueprint.cell', { need: cell.needed, have: cell.available })}</span
-                              >`
-                            : this.x('blueprint.cell', { need: cell.needed, have: cell.available }),
-                      ),
+                      ...r.cells.map(cell => (!cell ? '—' : html`${this.#cell(cell)}${this.#mix(cell)}`)),
                     ],
                   })),
                 )}
                 <p class="ia-muted">${this.x('blueprint.legend', { n: d.check.variants })} ${this.tip(this.x('blueprint.about'))}</p>
+                ${
+                  d.check.total !== undefined
+                    ? html`<p class="ex-note ex-total">
+                        <span>${this.x('blueprint.total', { n: d.check.total })}</span> ${this.tip(this.x('blueprint.mixAbout'))}
+                      </p>`
+                    : nothing
+                }
                 ${
                   this.gap
                     ? this.#form(this.gap, name(this.gap.outcomeId), d.unitId)

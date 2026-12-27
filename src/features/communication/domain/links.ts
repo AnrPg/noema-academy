@@ -45,12 +45,12 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
     }
     case 'comm.announcement': {
       const a = id('announcementId');
-      return a ? `#/inst/comm/announcements/${a}` : '#/inst/comm/announcements';
+      return a ? `#/inst/comm/announce?ann=${a}` : '#/inst/comm/announce';
     }
     // a scheduled announcement not sent, too late (phase-4 review S1-R2-14): the announcement, to schedule again
     case 'comm.announcement_missed': {
       const a = id('announcementId');
-      return a ? `#/inst/comm/announcements/${a}` : '#/inst/comm/announcements';
+      return a ? `#/inst/comm/announce?ann=${a}` : '#/inst/comm/announce';
     }
     case 'comm.message': {
       const c = id('conversationId');
@@ -83,13 +83,18 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
     case 'wellbeing.contact':
       return null;
     // a child's card locked or the class's page paused (phase-4 review S1-R2-03): the children's cards, to unlock
-    case 'sso.sign_in_held':
-      return '#/inst/school/sign-in';
+    case 'sso.sign_in_held': {
+      const c = id('classId');
+      return c ? `#/inst/school/sign-in?tab=cards&class=${c}` : '#/inst/school/sign-in?tab=cards';
+    }
     // a roster source that needs a manager (phase-4 review S1-R2-04): the import and its sources
     case 'roster.attention':
       return '#/inst/school/import';
-    // a wellbeing role given or ended (phase-4 review S1-01): the unit's roles
+    // a wellbeing role given or ended (phase-4 review S1-01): the unit's roles for a manager; for a counsellor, or the
+    // holder of a role just given, the wellbeing alerts; nothing for the holder of one ended (`opens`, round 2)
     case 'wellbeing.role': {
+      if (params['opens'] === 'alerts') return '#/inst/wellbeing';
+      if (params['opens'] === 'none') return null;
       const u = id('unitId');
       return u ? `#/inst/school/structure/${u}` : '#/inst/school/structure';
     }

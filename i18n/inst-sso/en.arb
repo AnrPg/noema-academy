@@ -727,5 +727,49 @@
   "inst.sso.imp.connected": "{name} added.",
   "@inst.sso.imp.connected": {
     "description": "Toast."
+  },
+  "inst.sso.imp.state.noManager": "Needs a manager",
+  "@inst.sso.imp.state.noManager": {
+    "description": "Pill on a roster source: the manager who connected it left, so it stopped syncing."
+  },
+  "inst.sso.imp.state.pausedFailures": "Paused after failures",
+  "@inst.sso.imp.state.pausedFailures": {
+    "description": "Pill on a roster source: paused automatically after failing several times in a row."
+  },
+  "inst.sso.imp.state.paused": "Paused",
+  "@inst.sso.imp.state.paused": {
+    "description": "Pill on a roster source: a manager paused it."
+  },
+  "inst.sso.imp.att.manager_left": "The person who connected this source is no longer a manager, so it stopped syncing. Take it over to start it again.",
+  "@inst.sso.imp.att.manager_left": {
+    "description": "Note on a roster source whose manager is no longer a manager of the school: it stopped syncing until a manager takes it over."
+  },
+  "inst.sso.imp.att.paused_failures": "Syncing failed several times in a row, so it was paused. Check the source’s settings, then resume.",
+  "@inst.sso.imp.att.paused_failures": {
+    "description": "Note on a roster source paused automatically after too many failed syncs in a row."
+  },
+  "inst.sso.imp.att.paused": "A manager paused this source: it doesn’t sync until someone resumes it.",
+  "@inst.sso.imp.att.paused": {
+    "description": "Note on a roster source a manager paused."
+  },
+  "inst.sso.imp.att.failing": "{n, plural, one {The last sync failed.} other {The last # syncs failed.}} It keeps trying, less often.",
+  "@inst.sso.imp.att.failing": {
+    "description": "Note on a roster source whose scheduled syncs fail; it keeps trying, less often. {n}: failures in a row."
+  },
+  "inst.sso.imp.att.nextTry": "Next try: {when}.",
+  "@inst.sso.imp.att.nextTry": {
+    "description": "After the failing note: when the next try is. {when}: date and time."
+  },
+  "inst.sso.imp.takeOver": "Take it over",
+  "@inst.sso.imp.takeOver": {
+    "description": "Button: the manager makes a roster source whose manager left their own, and it syncs again."
+  },
+  "inst.sso.imp.resume": "Resume",
+  "@inst.sso.imp.resume": {
+    "description": "Button: resume a paused roster source."
+  },
+  "inst.sso.imp.resumed": "{name} syncs again.",
+  "@inst.sso.imp.resumed": {
+    "description": "Toast: a roster source syncs again. {name}: its name."
   }
 }

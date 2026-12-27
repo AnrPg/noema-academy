@@ -11,7 +11,7 @@ import { icon } from '../../../ui/kit/icons.ts';
 import { InstLoad, instMenu } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { ExamScreen, field, pill, table } from './inst-common.ts';
-import { lockable, markingStep, pickView, VIEWS, type Progress, type Setup } from './inst-view.ts';
+import { lockable, markingStep, namesHidden, pickView, VIEWS, type Progress, type Setup } from './inst-view.ts';
 
 type Row = Readonly<Record<string, unknown>>;
 const str = (x: unknown): string => (typeof x === 'string' ? x : '');
@@ -34,8 +34,10 @@ async function load(ctx: InstContext) {
         ...((await ctx.ops.assessGetMarkingQueue({ tenantId, examId, view: 'question', itemId: str(x['itemId']), state: 'disagreement' }))
           .responses ?? []),
       );
-  const released = q?.setup.status === 'released' || (q?.setup.status === 'finalised' && q.setup.revealed);
-  const results = released ? (await ctx.ops.assessGetResults({ tenantId, examId })).results : [];
+  // once the marks are locked the results are read; while a blind marking's names are hidden they carry no codes and no
+  // learners (S2-R2-01), and the screen says so instead of listing them
+  const locked = q?.setup.status === 'released' || q?.setup.status === 'finalised';
+  const results = locked ? (await ctx.ops.assessGetResults({ tenantId, examId })).results : [];
   const categories =
     q?.setup.status === 'finalised' && got.exam.classId
       ? await ctx.ops.gradeGetGradebook({ tenantId, classId: got.exam.classId }).then(
@@ -361,6 +363,14 @@ export class ExamMarking extends ExamScreen {
               <div class="ia-actions">${this.#lockBtn(setup, p)}</div>`
           : step === 1
             ? html`<h2>${this.x('marking.revealTitle')}</h2>
+                ${
+                  namesHidden(results)
+                    ? html`<p class="ex-note ex-names-hidden" role="status">
+                        ${icon('lock')}<span>${this.x('marking.namesHidden', { n: results.length })}</span>
+                        ${this.tip(this.x('marking.namesHiddenAbout'))}
+                      </p>`
+                    : nothing
+                }
                 <div class="ia-actions">
                   <button
                     type="button"
@@ -400,11 +410,11 @@ export class ExamMarking extends ExamScreen {
               }
               ${table(
                 [this.x('marking.col.code'), this.x('marking.col.learner'), this.x('marking.col.score')],
-                results.map(r => ({
-                  key: r.code ?? '',
+                results.map((r, i) => ({
+                  key: r.code ?? r.learnerId ?? String(i),
                   cells: [
-                    r.code ?? '',
-                    this.who(r.learnerId),
+                    r.code ?? '—',
+                    r.learnerId ? this.who(r.learnerId) : html`<span class="ia-muted">${this.x('marking.nameHidden')}</span>`,
                     html`${this.x('of', { n: r.total ?? 0, of: r.max ?? 0 })}${r.comparable ? nothing : html` ${pill(this.x('accom.notComparable'), 'warn')}`}`,
                   ],
                 })),

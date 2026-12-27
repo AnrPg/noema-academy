@@ -234,6 +234,10 @@ export const ADMIN_CSS = css`
     background: var(--bad-soft, #fbe9e8);
     color: var(--bad-text, #a3251f);
   }
+  .ia-admin .sy-attention {
+    padding: 8px 12px;
+    border-radius: 10px;
+  }
   .ia-admin .ad-table {
     container-type: inline-size;
     min-width: 0;
@@ -339,6 +343,7 @@ export const ADMIN_CSS = css`
     gap: 10px;
   }
   .ia-admin summary svg.i,
+  .ia-admin .sy-attention > span > svg.i,
   .ia-admin .ia-pill svg.i {
     width: 16px;
     height: 16px;

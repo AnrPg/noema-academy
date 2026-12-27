@@ -90,6 +90,14 @@ export function blueprintGrid(check: AssessCheckBlueprintOutput): { levels: read
   return { levels: check.levels, rows: rows.filter(r => r.cells.some(Boolean)), gaps: check.cells.filter(c => c.short > 0) };
 }
 
+/** a cell's share of the marks every variant carries, smallest value first: how many places take items of each points value */
+export const marksMix = (cell: Cell): { points: number; count: number }[] =>
+  [...cell.points].sort((a, b) => a.points - b.points).map(({ points, count }) => ({ points, count }));
+
+/** results read while a blind marking's names are hidden: they carry no learner and no code (S2-R2-01) */
+export const namesHidden = (results: readonly { code?: string; learnerId?: string }[]): boolean =>
+  results.length > 0 && results.every(r => r.learnerId === undefined && r.code === undefined);
+
 /** the learners who have an accommodation at an exam */
 export const accommodated = (sittings: readonly Sitting[]): Sitting[] => sittings.filter(s => s.accommodations.length > 0);
 

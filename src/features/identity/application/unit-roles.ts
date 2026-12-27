@@ -107,17 +107,26 @@ export function handleUnitRoleOperations(bus: OperationBus, d: UnitRoleDeps): vo
     const now = d.now();
     const others = watchers.filter(w => w !== person);
     const to = others.length || r.personId === person ? others : [r.personId];
-    const tell: Notification[] = to.map(who => ({
-      id: safeId('nt_', d.newId()),
-      personId: who,
-      tenantId: r.tenantId,
-      kind: 'wellbeing.role',
-      params: { event: what, role: r.role, personId: r.personId, unitId: r.unitId, by: person },
-      source: `wellbeing:role:${r.id}:${what}`,
-      createdBy: person,
-      createdAt: now,
-      readAt: null,
-    }));
+    // the screen each reader opens: a manager the unit's roles, a counsellor the wellbeing alerts, the holder their alerts
+    // when given (nothing when ended); a membership the actor cannot read is no manager's
+    const opens = async (who: string): Promise<'roles' | 'alerts' | 'none'> => {
+      if (who === r.personId) return what === 'given' ? 'alerts' : 'none';
+      const m = await tx.tenancy.member(r.tenantId, who);
+      return m && m.status === 'active' && (m.roles.includes('owner') || m.roles.includes('admin')) ? 'roles' : 'alerts';
+    };
+    const tell: Notification[] = [];
+    for (const who of to)
+      tell.push({
+        id: safeId('nt_', d.newId()),
+        personId: who,
+        tenantId: r.tenantId,
+        kind: 'wellbeing.role',
+        params: { event: what, role: r.role, personId: r.personId, unitId: r.unitId, by: person, opens: await opens(who) },
+        source: `wellbeing:role:${r.id}:${what}`,
+        createdBy: person,
+        createdAt: now,
+        readAt: null,
+      });
     if (tell.length) await tx.notify.tell(tell);
     return tell.length;
   };

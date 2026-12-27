@@ -1364,7 +1364,8 @@ Output:
           "families",
           "needed",
           "short",
-          "unfilled"
+          "unfilled",
+          "points"
         ],
         "additionalProperties": false
       }

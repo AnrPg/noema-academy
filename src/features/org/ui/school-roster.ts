@@ -31,6 +31,23 @@ export const changesOf = (run: Pick<Run, 'changes'>, f: Filter): readonly Change
 export const changeCount = (run: Pick<Run, 'counts'>): number =>
   run.counts.add + run.counts.update + run.counts.remove + run.counts.restore;
 
+/**
+ * What a source needs from a manager (phase-4 review S1-R2-04; the notification roster.attention tells the same): the
+ * manager it syncs as left (a manager's change makes it theirs), the worker paused it after failures in a row, a manager
+ * paused it, or its syncs fail (it keeps trying, less often); null when it is fine.
+ */
+export type Attention = 'manager_left' | 'paused_failures' | 'paused' | 'failing' | null;
+export const attentionOf = (s: Pick<Source, 'status' | 'lastError' | 'pausedBy' | 'failures'>): Attention =>
+  s.lastError === 'manager_left'
+    ? 'manager_left'
+    : s.status === 'paused'
+      ? s.pausedBy === 'failures'
+        ? 'paused_failures'
+        : 'paused'
+      : (s.failures ?? 0) > 0 || s.lastError
+        ? 'failing'
+        : null;
+
 export class SchoolRoster extends SchoolScreen {
   static override properties = { ...SchoolScreen.properties, run: { state: true }, filter: { state: true }, kind: { state: true } };
   /** the preview open now */
@@ -136,7 +153,44 @@ export class SchoolRoster extends SchoolScreen {
     return this.i18n.format.date(iso, { dateStyle: 'medium', timeStyle: 'short' });
   }
 
+  /** a manager's change that makes the source theirs and active again (failures counted from zero; S1-R2-04) */
+  async #resume(c: InstContext, s: Source): Promise<void> {
+    if (s.kind === 'scim') return;
+    const input = { tenantId: c.tenant.id, sourceId: s.id, revision: s.revision, kind: s.kind, name: s.name, status: 'active' as const };
+    const r = await this.act('resume:' + s.id, input, key => c.ops.integConnectRosterSource(input, { idempotencyKey: key }));
+    if (r) {
+      this.toast('inst.sso.imp.resumed', { name: r.name });
+      await this.#data.reload();
+    }
+  }
+
+  /** what the source needs, said plainly, with the change that fixes it (S1-R2-04) */
+  #attention(c: InstContext, s: Source): TemplateResult | typeof nothing {
+    const a = attentionOf(s);
+    if (!a) return nothing;
+    const text =
+      a === 'failing'
+        ? this.t('inst.sso.imp.att.failing', { n: Math.max(1, s.failures ?? 0) }) +
+          (s.nextSyncAt && s.status === 'active' ? ' ' + this.t('inst.sso.imp.att.nextTry', { when: this.#when(s.nextSyncAt) }) : '')
+        : this.t('inst.sso.imp.att.' + a);
+    const fix = a !== 'failing' && s.kind !== 'scim';
+    return html`<div class="as-split ia-warn sy-attention" role="status" data-attention=${a}>
+      <span>${icon('alert')} ${text}</span>
+      ${
+        fix
+          ? html`<button type="button" class="ia-btn sy-resume" ?disabled=${!!this.busy} @click=${() => void this.#resume(c, s)}>
+              ${icon('check')}<span>${this.t(a === 'manager_left' ? 'inst.sso.imp.takeOver' : 'inst.sso.imp.resume')}</span>
+            </button>`
+          : nothing
+      }
+    </div>`;
+  }
+
   #state(s: Source): TemplateResult {
+    const a = attentionOf(s);
+    if (a === 'manager_left') return pill(this.t('inst.sso.imp.state.noManager'), 'bad');
+    if (a === 'paused_failures') return pill(this.t('inst.sso.imp.state.pausedFailures'), 'bad');
+    if (a === 'paused') return pill(this.t('inst.sso.imp.state.paused'));
     const waiting = s.waiting?.length ?? 0;
     if (waiting) return pill(this.t('inst.sso.imp.waiting', { n: waiting }), 'warn');
     if (s.lastError) return pill(this.t('inst.sso.run.failed'), 'bad');
@@ -162,6 +216,7 @@ export class SchoolRoster extends SchoolScreen {
     return html`<li class="ia-item sy-source" data-source=${s.id}>
       <span class="as-split"><b>${s.name}</b>${this.#state(s)}</span>
       <span class="ia-muted">${line.join(' · ')}</span>
+      ${this.#attention(c, s)}
       ${(s.waiting ?? []).map(
         w =>
           html`<span class="as-split sy-wait">
@@ -173,7 +228,7 @@ export class SchoolRoster extends SchoolScreen {
             </button>
           </span>`,
       )}
-      ${this.failed('sync:' + s.id, 'file:' + s.id)}
+      ${this.failed('sync:' + s.id, 'file:' + s.id, 'resume:' + s.id)}
       <div class="ia-actions">
         ${
           remote

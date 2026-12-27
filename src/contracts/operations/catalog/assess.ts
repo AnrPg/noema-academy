@@ -189,7 +189,7 @@ const gap = obj(
       description: 'the cell’s share of the marks every variant carries: how many places take items of each points value',
     }),
   },
-  ['outcomeId', 'level', 'count', 'available', 'families', 'needed', 'short', 'unfilled'],
+  ['outcomeId', 'level', 'count', 'available', 'families', 'needed', 'short', 'unfilled', 'points'],
 );
 const variantItem = obj(
   {

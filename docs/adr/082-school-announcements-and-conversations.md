@@ -162,3 +162,9 @@
   scheduled announcement waits; switched on months later, all of them went at once. Now one the worker finds due more
   than `ANNOUNCE_LATE_MS` (a day) after its time is marked failed (audited with the reason `late`) and its author is told
   (notification `comm.announcement_missed`, by e-mail too by default), to check it and schedule it again.
+
+### Screens of review round 2 (integration)
+
+- The notifications `comm.announcement` and `comm.announcement_missed` open the announcements screen with the
+  announcement named (`#/inst/comm/announce?ann=…`), which marks it and scrolls to it; the screen has no page of its own
+  per announcement.

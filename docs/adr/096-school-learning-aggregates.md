@@ -183,3 +183,8 @@ changes.
   least 5 learners; otherwise the view says `stillFew` and gives no number or share.
 - **The last week ends at the run (S2-R2-12).** A week's end is the earlier of its own end and the time the run was
   computed, so a policy published after the run does not count as in force in its last week.
+
+### Screens of review round 2 (integration)
+
+- The misconceptions tab lists one that fewer than five learners still show (`stillFew`) among those that persist, after
+  those with a share, with "fewer than 5 still after teaching" and no number.

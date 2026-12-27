@@ -309,15 +309,41 @@ export class CommAnnounce extends CommScreen {
     return instMenu(this.t('inst.comm.ann.actions', { title: a.title }), items);
   }
 
+  /** the announcement the address names (?ann=…: a notification of one sent, or of one that missed its time) */
+  #asked(a: Ann): boolean {
+    return !!a.id && a.id === this.ctx?.query['ann'];
+  }
+
+  #scrolled = '';
+  override updated(changed: Map<string, unknown>): void {
+    super.updated(changed);
+    const id = this.ctx?.query['ann'] ?? '';
+    if (!id || id === this.#scrolled) return;
+    const el = this.querySelector<HTMLElement>(`.cm-ann[data-id="${CSS.escape(id)}"]`);
+    if (!el) return;
+    this.#scrolled = id;
+    el.scrollIntoView({ block: 'center' });
+  }
+
   #row(a: Ann, d: Data): TemplateResult {
-    return html`<li class="ia-item cm-ann" data-status=${a.status}>
+    return html`<li
+      class="ia-item cm-ann ${this.#asked(a) ? 'cm-focus' : ''}"
+      data-id=${a.id}
+      data-status=${a.status}
+      aria-current=${this.#asked(a) ? 'true' : nothing}
+    >
       <span class="cm-split"><b>${a.title}</b><span class="ia-row">${this.#status(a)}${this.staff ? this.#menu(a) : nothing}</span></span>
       <span class="ia-muted">${this.#line(a, d)}</span>
     </li>`;
   }
 
   #card(a: Ann, d: Data): TemplateResult {
-    return html`<article class="ia-card cm-ann" data-status=${a.status}>
+    return html`<article
+      class="ia-card cm-ann ${this.#asked(a) ? 'cm-focus' : ''}"
+      data-id=${a.id}
+      data-status=${a.status}
+      aria-current=${this.#asked(a) ? 'true' : nothing}
+    >
       <div class="cm-split">
         <h2>${a.title}</h2>
         ${this.staff ? this.#menu(a) : nothing}

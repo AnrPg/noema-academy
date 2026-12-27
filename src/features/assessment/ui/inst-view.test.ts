@@ -6,6 +6,8 @@ import { describe, test } from 'node:test';
 import {
   appealSteps,
   blueprintGrid,
+  marksMix,
+  namesHidden,
   byKind,
   diagnosisRows,
   examDays,
@@ -89,8 +91,21 @@ describe('the exams’ view model', () => {
         { id: 'lo_b', text: 'Use' },
       ],
       cells: [
-        { outcomeId: 'lo_a', level: 'apply', count: 1, available: 3, families: 3, needed: 2, short: 0, unfilled: 0 },
-        { outcomeId: 'lo_b', level: 'understand', count: 1, available: 1, families: 1, needed: 2, short: 1, unfilled: 0 },
+        {
+          outcomeId: 'lo_a',
+          level: 'apply',
+          count: 1,
+          available: 3,
+          families: 3,
+          needed: 2,
+          short: 0,
+          unfilled: 0,
+          points: [
+            { points: 3, count: 1, families: 1 },
+            { points: 1, count: 1, families: 2 },
+          ],
+        },
+        { outcomeId: 'lo_b', level: 'understand', count: 1, available: 1, families: 1, needed: 2, short: 1, unfilled: 0, points: [] },
       ],
       complete: true,
       distinct: false,
@@ -105,6 +120,19 @@ describe('the exams’ view model', () => {
       g.gaps.map(c => c.outcomeId),
       ['lo_b'],
     );
+    const mixed = first.cells[1];
+    assert.ok(mixed);
+    assert.deepEqual(marksMix(mixed), [
+      { points: 1, count: 1 },
+      { points: 3, count: 1 },
+    ]);
+  });
+
+  test('results with no learner and no code are a blind marking whose names are hidden', () => {
+    assert.equal(namesHidden([]), false);
+    assert.equal(namesHidden([{}, {}]), true);
+    assert.equal(namesHidden([{ code: 'K7Q2' }]), false);
+    assert.equal(namesHidden([{ code: 'K7Q2', learnerId: 'p_1' }]), false);
   });
 
   const sitting = (learnerId: string, minutes: number, acc: Sitting['accommodations']): Sitting => ({

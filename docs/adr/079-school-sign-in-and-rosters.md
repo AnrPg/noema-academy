@@ -217,3 +217,14 @@ again: a school exports its roster every night, and the same file must change no
   on an enrolment's and a link's two sides (045) serve the query. One resource read (GET by id) reads its part too;
   a list still reads the whole map. A file or OneRoster source keeps the whole-roster plan: it sends the whole roster.
   A run's `unchanged` count is then of that part.
+
+### Screens of review round 2 (integration)
+
+- **The import says what a source needs.** The import screen (`#/inst/school/import`) shows, on each source, the state the
+  notification `roster.attention` tells: no manager (the one who connected it left), paused after failures, paused by a
+  manager, or failing (the failures in a row and the next try), each in plain words instead of a bare failure. A source
+  without a manager has "Take it over" and a paused one "Resume": both send `integ.connect_roster_source` with its
+  revision and `status: active`, which makes the caller its manager and counts failures from zero.
+- **A teacher reaches the children's cards.** The sign-in screen (`#/inst/school/sign-in`) opens to teachers with the
+  children's cards tab alone (single sign-on stays the managers'); `?tab=cards&class=…` opens a class's cards, and the
+  notification `sso.sign_in_held` links there, so the teacher told of a locked card can let the child in again.

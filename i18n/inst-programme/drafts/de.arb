@@ -36,6 +36,8 @@
   "inst.programme.mis.where": "In {n} von {of} {classesWord}",
   "inst.programme.mis.still": "{share} noch nach dem Unterricht",
   "inst.programme.mis.stillTip": "{still} der {seen} Lernenden, die sie gezeigt haben, zeigen sie noch in ihrer letzten Prüfung.",
+  "inst.programme.mis.stillFew": "weniger als 5 noch nach dem Unterricht",
+  "inst.programme.mis.stillFewTip": "Von den {seen} Lernenden, bei denen es auftrat, zeigen es einige (weniger als 5) noch in ihrer letzten Prüfung. Die genaue Zahl bleibt verborgen, um kleine Gruppen zu schützen.",
   "inst.programme.mis.activities": "Unterrichtspläne dazu ansehen",
   "inst.programme.mis.none": "In diesem Abschnitt wurde in keiner freigegebenen Prüfungsdiagnose bisher eine Fehlvorstellung markiert.",
   "inst.programme.pol.title": "Richtlinien, die gewirkt haben",

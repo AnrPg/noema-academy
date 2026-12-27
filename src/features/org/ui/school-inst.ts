@@ -58,7 +58,10 @@ export const SCHOOL_SCREENS: readonly InstScreenDef[] = [
     path: 'school/sign-in',
     tag: 'noema-inst-school-signin',
     title: 'inst.sso.ui.title',
-    roles: MANAGERS,
+    // a teacher opens the children's cards of their classes (a card locked or a page paused tells them: sso.sign_in_held)
+    roles: [...MANAGERS, 'teacher'],
+    // its nav entry stays the managers' (a teacher comes by the notification's link to the cards)
+    shows: ctx => Promise.resolve(ctx.can('owner', 'admin')),
     kinds: KINDS,
     nav: { label: 'inst.sso.ui.nav', icon: 'lock', order: 84 },
   },

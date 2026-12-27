@@ -213,6 +213,7 @@ export const EXAM_CSS = css`
 .ia-exam .ex-warnt{display:inline-flex;align-items:center;gap:4px;color:var(--warn-text,#7a4b00)}
 .ia-exam .ex-warnt svg.i,.ia-exam .ex-note svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ia-exam .ex-note{display:flex;gap:6px;align-items:flex-start;padding:10px 12px;border-radius:10px;background:var(--ia-soft);color:var(--ia-ink)}
+.ia-exam .ex-mix{display:block;font-size:.85em}
 .ia-exam .ex-soft{background:var(--ia-soft);border-color:transparent}
 .ia-exam .ex-split{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;min-width:0}
 .ia-exam .ex-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}

@@ -140,3 +140,9 @@
   (`inst.wellbeing_role_watchers`), and when nobody but the one who acted would be told, the person the role is about is
   told (notification `wellbeing.role`, with who gave or ended it). A second manager's approval of a first counsellor is
   not required; the list of the school's wellbeing role holders, with who gave each, is for UI-4's wellbeing screen.
+
+### Screens of review round 2 (integration)
+
+- Each notification `wellbeing.role` names the screen its reader opens (`opens`): a manager the unit's roles in the
+  school's structure, a counsellor the wellbeing alerts, the person given the role the wellbeing alerts, and the person
+  whose role ended nothing (the inbox).

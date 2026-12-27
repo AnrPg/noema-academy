@@ -160,6 +160,10 @@ export const COMM_CSS = css`
     min-height: 36px;
     margin-inline-end: 12px;
   }
+  .ia-comm .cm-focus {
+    outline: 2px solid var(--ia-acc);
+    outline-offset: 2px;
+  }
   .ia-comm .cm-split {
     display: flex;
     flex-wrap: wrap;
