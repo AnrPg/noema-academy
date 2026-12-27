@@ -955,5 +955,17 @@
   "inst.reports.wb.done.contact": "Invitation sent: only that you’d like to talk.",
   "@inst.reports.wb.done.contact": {
     "description": "Toast after a wellbeing action."
+  },
+  "inst.reports.wb.more": "More for {name}",
+  "@inst.reports.wb.more": {
+    "description": "The ⋮ menu of a wellbeing card: add a note, hand on, dismiss. {name}: the learner."
+  },
+  "inst.reports.wb.keepNote": "Keep the note",
+  "@inst.reports.wb.keepNote": {
+    "description": "Saves a private note on a wellbeing alert."
+  },
+  "inst.reports.wb.sendInvite": "Send the invitation",
+  "@inst.reports.wb.sendInvite": {
+    "description": "Sends the invitation to talk (with the note the counsellor wrote)."
   }
 }

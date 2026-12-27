@@ -357,6 +357,9 @@ const ok = (cond, what) => {
     card1.explanation.key === 'inst.wellbeing.explain' && card1.explanation.not === 'inst.wellbeing.explain_not' && card1.youMay.contact === false,
     'the card explains how the alert was made and what it is not; a reviewer may not invite anyone',
   );
+  // S3-05 (phase-4 review): the reviewer may hand it on; the counsellor is never offered to hand it to themselves
+  const cardC = data(await run('agents.get_wellbeing_alert', { tenantId, alertId: a1.id }, 'c'));
+  ok(card1.youMay.escalate === true && cardC.youMay.escalate === false, 'a reviewer may hand it to the counsellor; the counsellor is not offered that');
 
   /* 6 · review: nothing leaves before a person; only a counsellor invites someone to talk */
   refused(

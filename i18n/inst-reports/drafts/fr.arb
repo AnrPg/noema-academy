@@ -238,5 +238,8 @@
   "inst.reports.wb.done.dismiss": "Écarté. Rien n’a été envoyé.",
   "inst.reports.wb.done.note": "Note gardée.",
   "inst.reports.wb.done.escalate": "Transmis au conseiller.",
-  "inst.reports.wb.done.contact": "Invitation envoyée : seulement que tu voudrais parler."
+  "inst.reports.wb.done.contact": "Invitation envoyée : seulement que tu voudrais parler.",
+  "inst.reports.wb.more": "Plus pour {name}",
+  "inst.reports.wb.keepNote": "Garder la note",
+  "inst.reports.wb.sendInvite": "Envoyer l’invitation"
 }

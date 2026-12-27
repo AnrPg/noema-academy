@@ -238,5 +238,8 @@
   "inst.reports.wb.done.dismiss": "Отклонено. Ничего не отправлено.",
   "inst.reports.wb.done.note": "Заметка сохранена.",
   "inst.reports.wb.done.escalate": "Передано психологу.",
-  "inst.reports.wb.done.contact": "Приглашение отправлено: только о желании поговорить."
+  "inst.reports.wb.done.contact": "Приглашение отправлено: только о желании поговорить.",
+  "inst.reports.wb.more": "Ещё по {name}",
+  "inst.reports.wb.keepNote": "Сохранить заметку",
+  "inst.reports.wb.sendInvite": "Отправить приглашение"
 }

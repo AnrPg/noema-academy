@@ -238,5 +238,8 @@
   "inst.reports.wb.done.dismiss": "Απορρίφθηκε. Δεν στάλθηκε τίποτα.",
   "inst.reports.wb.done.note": "Η σημείωση φυλάχτηκε.",
   "inst.reports.wb.done.escalate": "Δόθηκε στον σύμβουλο.",
-  "inst.reports.wb.done.contact": "Η πρόσκληση στάλθηκε: μόνο ότι θες να μιλήσετε."
+  "inst.reports.wb.done.contact": "Η πρόσκληση στάλθηκε: μόνο ότι θες να μιλήσετε.",
+  "inst.reports.wb.more": "Περισσότερα για {name}",
+  "inst.reports.wb.keepNote": "Κράτα τη σημείωση",
+  "inst.reports.wb.sendInvite": "Στείλε την πρόσκληση"
 }

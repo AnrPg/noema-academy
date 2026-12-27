@@ -223,8 +223,26 @@ const SIZES = [
     await ready(page, `noema-inst-reports-wellbeing [data-alert="${demo.alertId}"]`);
     const navs = await page.$$eval('noema-inst-area a[data-screen]', as => as.map(a => a.getAttribute('data-screen')));
     ok(navs.includes('reports.wellbeing'), 'the counsellor has the wellbeing entry');
-    await page.click(`noema-inst-reports-wellbeing [data-alert="${demo.alertId}"] [data-act="acknowledge"]`);
+    // S3-05, S3-09: one primary action on the card, the rest in ⋮, the note box on demand, no "hand to the counsellor"
+    const card = `noema-inst-reports-wellbeing [data-alert="${demo.alertId}"]`;
+    const look = await page.$eval(card, li => ({
+      buttons: [...li.querySelectorAll('.ia-actions > button')].map(b => b.getAttribute('data-act')),
+      menu: [...li.querySelectorAll('.wb-more .ia-menu-list button')].map(b => b.className),
+      boxes: li.querySelectorAll('textarea').length,
+    }));
+    ok(look.buttons.join() === 'acknowledge' && look.boxes === 0, `a new alert's card: Acknowledge alone, no note box (${look.buttons.join()}, ${look.boxes})`);
+    ok(look.menu.includes('wb-dismiss') && !look.menu.includes('wb-escalate') && look.menu.length === 2, `⋮ holds Add a note and Dismiss, never "hand to the counsellor" for the counsellor (${look.menu.join()})`);
+    await page.click(`${card} .wb-more > button`);
+    await page.click(`${card} .wb-more .ia-menu-list button:not(.wb-dismiss)`);
+    ok(await shown(page, `${card} textarea`), 'Add a note opens the note box');
+    ok(await page.evaluate(c => document.activeElement === document.querySelector(`${c} textarea`), card), 'the note box takes the focus');
+    await page.click(`${card} [data-act="cancel"]`);
+    ok(await page.waitForFunction(c => !document.querySelector(`${c} textarea`) && !!document.querySelector(`${c} [data-act="acknowledge"]`), card, { timeout: 5000 }).then(() => true, () => false), 'Cancel folds it away again');
+    await page.click(`${card} [data-act="acknowledge"]`);
     ok(await page.waitForFunction(id => document.querySelector(`noema-inst-reports-wellbeing [data-alert="${id}"]`)?.getAttribute('data-status') !== 'new', demo.alertId, { timeout: 10000 }).then(() => true, () => false), 'the counsellor acknowledges an alert');
+    ok(await shown(page, `${card} [data-act="contact"]`), 'then their primary action is Invite to talk');
+    await page.click(`${card} [data-act="contact"]`);
+    ok(await shown(page, `${card} textarea`) && await shown(page, `${card} select`), 'Invite to talk asks for the note and whom to invite');
     await ctx.close();
   }
 
