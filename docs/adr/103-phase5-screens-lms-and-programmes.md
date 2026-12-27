@@ -106,11 +106,20 @@
   department, the learner's standing), sorting (code, title, ECTS, semester, free places) and filters (the learner's
   standing: passed, taking now, on the waitlist, not passed, not taken; compulsory, elective, outside the programme;
   offered, free places, can take it, retired, other departments; has or hasn't a part such as a project or an exam).
-  The window: one form (default) and the rules as sentences with the fields inside; exceptions per programme or
-  section as sentences. Registering: a basket whose every section is checked by `enrol.check_eligibility` (the rule's
-  words from i18n/inst-enrol, the course's code and the section's title as `{courseWord}` / `{classWord}`), only what
-  the checks allow is sent; build your week; guided steps. The office: fill per section (default), students with
-  problems (over the limit, waiting, no course, a clash), the requests queue (offer, decline, offer the free places).
+  A retired course shows with its filter, or when it is part of the learner's record; with the unit tree unread, no
+  grouping by department (review 1 S2-18, S2-20). The catalogue, registering and the office's registrations are of
+  one term (review 1 S2-02): the term in the address (`?term=`), else the one the open window registers for, else the
+  current one, else the next; the heading names it and a picker changes it; a section of another term is never
+  offered. The window: one form (default) and the rules as whole sentences with the fields inside (review 1 S2-06),
+  naming the term it registers for; the days are checked in order before anything is sent, each part saved is one
+  command with its own key and a part that failed is named (review 1 S2-15); exceptions per programme or section as
+  sentences, added and cleared there. Registering: a basket whose every section is checked by
+  `enrol.check_eligibility` (the rule's words from i18n/inst-enrol, the course's code and the section's title as
+  `{courseWord}` / `{classWord}`), only what the checks allow is sent, and the rest checked again after each one
+  registered; the credits over the programme's limit are flagged; Drop asks first (review 1 S2-10, S2-11); build your
+  week; guided steps. The office: fill per section (default), students with
+  problems (over the limit, waiting, no course, a clash), the requests queue (offer, decline with the office's reason,
+  written there and sent to the learner; offer the free places).
   The CASE 1.1 import: side by side (default) and three steps.
 - **Demo data for the gates**: src/composition/inst-fake-lms.ts (a fake Moodle: token, memberships, a line item, scores,
   launches) and src/composition/inst-fake-university.ts (the BSc in Physics); tests/inst_phase5_lms.js and
@@ -142,7 +151,9 @@ Organisation's academic groups for the office; a learner's pages under Grades), 
   PDF and digital together (the wallet's offer at once); the credentials issued, read by learner or by
   micro-credential; one credential's page, where it is revoked with a reason (the holder is always told).
 - **Outside an institution, drawn by the root** (src/composition/inst-root.ts `page`, src/composition/inst-door.ts):
-  the public check `#/check/<code>` (signed out: the answer first, and check any credential by its code or file) and
+  the public check `#/check/<code>` (signed out: the answer first, and check any credential by its code or file; a page
+  for anyone, review 1 S2-01: the frame shows the app's name alone — no tabs, buttons, report or tutor — and the
+  first-time questions wait until the person leaves it, `registerPage(…, { open })`, `asksFirstRun`) and
   the learner's credentials for life `#/credentials`, reached from My learning (Progress shows a link when the
   institutions switch is on and the person is signed in). Inside an institution a learner's credential is
   `grades/credentials/<id>`, the address a notification links to. The check page exists only with the institutions
