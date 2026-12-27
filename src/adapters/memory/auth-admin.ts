@@ -14,6 +14,8 @@ export interface MemoryAuthAdmin extends AuthAdmin {
   setProviders(p: readonly string[]): void;
   /** an account someone made themself (a sign-up with a password, or a sign-in with these providers) */
   signUp(email: string, providers?: readonly string[]): string;
+  /** the person signs in to their account with another provider too (Supabase links an identity of the same address) */
+  addIdentity(email: string, provider: string): void;
 }
 
 export function memoryAuthAdmin(o: { readonly now: () => number; readonly providers?: readonly string[] }): MemoryAuthAdmin {
@@ -37,6 +39,11 @@ export function memoryAuthAdmin(o: { readonly now: () => number; readonly provid
       accounts.set(k, id);
       kinds.set(id, { origin: null, providers: [...ps].sort() });
       return id;
+    },
+    addIdentity(email, provider) {
+      const id = accounts.get(email.toLowerCase());
+      const kind = id ? kinds.get(id) : undefined;
+      if (id && kind) kinds.set(id, { ...kind, providers: [...new Set([...kind.providers, provider])].sort() });
     },
     ensureAccount(a) {
       const k = a.email.toLowerCase();

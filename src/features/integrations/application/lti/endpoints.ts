@@ -263,7 +263,8 @@ export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Resp
   /**
    * Whose account a launch's person is (phase-5 review S1-13). A platform is whatever its owner typed, so the address it
    * sends stands for an account only when that account is no one else's to protect: one made now, one an LTI launch of
-   * this tenant made before, or one that signs in only through this tenant's own SSO on the address's proved domain.
+   * this tenant made before that still signs in no other way (review 2 S1-R2-10), or one that signs in only through this
+   * tenant's own SSO on the address's proved domain.
    * Any other account (a password, a sign-in elsewhere) is never handed to a platform: the person gets the tenant's
    * own account for this platform and subject, with no address.
    */
@@ -291,9 +292,12 @@ export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Resp
               ? ['azure']
               : [];
       const account = await d.auth.ensureAccount({ email: first.email, name, origin });
+      // made by a launch of this tenant counts only while it signs in no other way than an address (the one it was made
+      // with) or the tenant's own SSO: once its person adds a sign-in of their own (Supabase links a Google or Microsoft
+      // identity of that address to it), it is theirs, never a platform's to hand out (phase-5 review 2 S1-R2-10)
       const ours =
         account.created ||
-        account.origin === origin ||
+        (account.origin === origin && account.providers.every(p => p === 'email' || tenantSso.includes(p))) ||
         (account.providers.length > 0 && account.providers.every(p => tenantSso.includes(p)));
       if (ours) return { personId: account.personId, linked: false };
     }

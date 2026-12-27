@@ -832,6 +832,16 @@ const ok = (cond, what) => {
       personOfToken(again.token) === auth.accounts.get('maria@lyceum.example.org'),
       'S1-13: an account a launch of this tenant made is linked',
     );
+    // review 2 S1-R2-10: once its person signs in with a provider of their own (not the tenant's SSO), it is theirs
+    const eleni = await accepted(c => ({ ...c, email: 'eleni@lyceum.example.org' }), { sub: 'eleni-1' });
+    const eleniId = personOfToken(eleni.token);
+    ok(eleniId === auth.accounts.get('eleni@lyceum.example.org'), 'S1-R2-10: a launch makes the address’s account');
+    auth.addIdentity('eleni@lyceum.example.org', 'azure');
+    const later = await accepted(c => ({ ...c, email: 'eleni@lyceum.example.org' }), { sub: 'eleni-2' });
+    ok(
+      personOfToken(later.token) !== eleniId,
+      'S1-R2-10: after its person adds a Microsoft sign-in, another platform subject with that address gets the tenant’s own account, not theirs',
+    );
   }
 
   /* 5 · Deep Linking 2.0 ─────────────────────────────────────────────────────────────────────────────────────────── */

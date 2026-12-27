@@ -91,7 +91,13 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   a password or another sign-in (a person's own account on the institution's address) is never handed to a platform: the
   person gets the tenant's own account for that platform and subject (the `no-mail` address above), and the two accounts
   stay apart (linking them by the person's own sign-in is left to a later screen). `AuthAdmin.ensureAccount` takes the
-  origin and answers the account's origin and identities' providers. The person becomes a member with the role the launch's roles map to (within the tenant's member
+  origin and answers the account's origin and identities' providers. **An account a launch made stays linkable only
+  while it signs in no other way** (phase-5 review 2 S1-R2-10): its origin `lti:<tenant>` and every identity either the
+  address it was made with (`email`) or the tenant's own SSO; once its person adds a sign-in of their own (Supabase links
+  a Google or Microsoft identity of that verified address to it), it is theirs, and a platform's later subject with that
+  address gets the tenant's own `no-mail` account instead. A password set on the `email` identity cannot be told apart
+  through GoTrue's admin API; the address is on a domain the tenant proved (it receives that address's mail), so this
+  gives a platform no more than the tenant's mail already does. The person becomes a member with the role the launch's roles map to (within the tenant's member
   limit, `too_many_members`).
 - **Roles** (changed by phase-5 review S1-02, 2026-12-27). Instructor of the context and its sub-roles
   (TeachingAssistant among them; also their short names) teach; Learner of the context learns, and so do an unknown role,
