@@ -19,7 +19,6 @@ const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
 const g = gate();
 const { ok } = g;
-const KEYS = /inst\.(grad|cred|p5)\.[a-zA-Z_.]+/g;
 
 (async () => {
   const url = await appUrl(ROOT);
@@ -159,16 +158,16 @@ const KEYS = /inst\.(grad|cred|p5)\.[a-zA-Z_.]+/g;
       const ctx = await sized(320);
       const page = await openInst(ctx, url, { fake, person: F.DEMO.owner, hash: '#/inst', lang });
       ok(await g.go(page, '#/inst/grad', 'noema-inst-grad-rules .gr-tree [data-node]'), `${lang}: the rules`);
-      await g.noKeys(page, `${lang}: the rules`, KEYS);
+      await g.noKeys(page, `${lang}: the rules`);
       ok(await g.go(page, '#/inst/grad/transcripts', 'noema-inst-grad-transcripts .p5-doc'), `${lang}: the transcripts`);
-      await g.noKeys(page, `${lang}: the transcripts`, KEYS);
+      await g.noKeys(page, `${lang}: the transcripts`);
       await ctx.close();
       const ctx2 = await sized(320);
       const learner = await openInst(ctx2, url, { fake, person: F.DEMO.learners[0], hash: '#/inst', lang });
       ok(await g.go(learner, '#/inst/grad/audit', 'noema-inst-grad-audit .p5-bar'), `${lang}: the audit`);
-      await g.noKeys(learner, `${lang}: the audit`, KEYS);
+      await g.noKeys(learner, `${lang}: the audit`);
       ok(await g.go(learner, '#/inst/grad/whatif', 'noema-inst-grad-whatif .gw-result'), `${lang}: what-if`);
-      await g.noKeys(learner, `${lang}: what-if`, KEYS);
+      await g.noKeys(learner, `${lang}: what-if`);
       if (lang !== 'en') await wait(600).then(() => g.shot(learner, `grad-whatif-${lang}`));
       await ctx2.close();
     }

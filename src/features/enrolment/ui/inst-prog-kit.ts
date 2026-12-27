@@ -534,6 +534,8 @@ export const PROG_CSS = css`
     color: var(--ia-ink2);
   }
   .ia-prog .pg-sentence {
+    /* a menu's longest choice never sets the line's least width: the field shrinks to the line (review 1 S2-08) */
+    min-width: 0;
     line-height: 1.7;
   }
   .ia-prog .pg-sentence input,
@@ -637,6 +639,21 @@ export class ProgScreen extends InstScreen {
           : nothing
       }
     </div>`;
+  }
+
+  /**
+   * a message with controls in place of its placeholders (review 1 S2-06): each language orders its words and the fields
+   * itself; the message is formatted with a mark for each slot, then cut at the marks
+   */
+  sentence(
+    key: string,
+    slots: Readonly<Record<string, TemplateResult>>,
+    params: Readonly<Record<string, string | number>> = {},
+  ): TemplateResult {
+    const marks: Record<string, string> = {};
+    for (const k of Object.keys(slots)) marks[k] = `\u2063${k}\u2063`;
+    const parts = this.p(key, { ...params, ...marks }).split(/\u2063(\w+)\u2063/);
+    return html`${parts.map((part, i) => (i % 2 ? (slots[part] ?? nothing) : part))}`;
   }
 
   ects(n: number): string {

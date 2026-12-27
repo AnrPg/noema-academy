@@ -544,17 +544,17 @@
   "@inst.prog.window.policy.overbook_percent": {
     "description": "Policy: overbook up to a percentage"
   },
-  "inst.prog.window.policyIn.waitlist": "put students on the waitlist",
+  "inst.prog.window.policyIn.waitlist": "new students join its waiting list",
   "@inst.prog.window.policyIn.waitlist": {
-    "description": "Policy inside a sentence"
+    "description": "A clause after 'When a section is full:'"
   },
-  "inst.prog.window.policyIn.hard": "refuse more students",
+  "inst.prog.window.policyIn.hard": "no one else gets in",
   "@inst.prog.window.policyIn.hard": {
-    "description": "Policy inside a sentence"
+    "description": "A clause after 'When a section is full:'"
   },
-  "inst.prog.window.policyIn.overbook_percent": "take more students",
+  "inst.prog.window.policyIn.overbook_percent": "it takes more students than its places",
   "@inst.prog.window.policyIn.overbook_percent": {
-    "description": "Policy inside a sentence"
+    "description": "A clause after 'When a section is full:'"
   },
   "inst.prog.window.percent": "Up to (%)",
   "@inst.prog.window.percent": {
@@ -568,29 +568,17 @@
   "@inst.prog.window.saved": {
     "description": "Toast after saving"
   },
-  "inst.prog.window.need": "Set when it opens and closes, the closing after the opening.",
+  "inst.prog.window.need": "Set when it opens and closes, in order: opening, closing, then the last day to drop.",
   "@inst.prog.window.need": {
-    "description": "Refusal: dates missing or reversed"
+    "description": "Error: the days of the window are missing or out of order"
   },
-  "inst.prog.window.s.opens": "Registration opens on",
-  "@inst.prog.window.s.opens": {
-    "description": "Sentence view: before the opening date"
-  },
-  "inst.prog.window.s.closes": "and closes on",
-  "@inst.prog.window.s.closes": {
-    "description": "Sentence view: between the two dates"
-  },
-  "inst.prog.window.s.drop": "Students can drop a course until",
+  "inst.prog.window.s.drop": "Students can drop a course until {dropUntil}.",
   "@inst.prog.window.s.drop": {
-    "description": "Sentence view: before the drop date"
+    "description": "Rules as sentences: {dropUntil} is a date field"
   },
-  "inst.prog.window.s.full": "When a section is full,",
+  "inst.prog.window.s.full": "When a section is full: {policy}.",
   "@inst.prog.window.s.full": {
-    "description": "Sentence view: before the policy"
-  },
-  "inst.prog.window.s.by": "by up to",
-  "@inst.prog.window.s.by": {
-    "description": "Sentence view: before the percentage"
+    "description": "Rules as sentences: {policy} is a menu of the clauses inst.prog.window.policyIn.*"
   },
   "inst.prog.window.exceptions": "Exceptions",
   "@inst.prog.window.exceptions": {
@@ -600,25 +588,17 @@
   "@inst.prog.window.noExceptions": {
     "description": "No exception"
   },
-  "inst.prog.window.ex.for": "For {where}:",
-  "@inst.prog.window.ex.for": {
-    "description": "An exception’s place"
-  },
-  "inst.prog.window.ex.window": "registration runs {opens} – {closes}",
+  "inst.prog.window.ex.window": "{where}: registration runs from {opens} to {closes}.",
   "@inst.prog.window.ex.window": {
-    "description": "An exception: its own dates"
+    "description": "An exception as one sentence: {where} a programme or a section, {opens} and {closes} dates"
   },
-  "inst.prog.window.ex.policy": "when full, {policy}",
+  "inst.prog.window.ex.policy": "{where}: when a section is full, {policy}.",
   "@inst.prog.window.ex.policy": {
-    "description": "An exception: its own policy"
+    "description": "An exception as one sentence: {where} a programme or a section, {policy} a clause of inst.prog.window.policyIn.*"
   },
-  "inst.prog.window.ex.percent": "takes up to {n} % more",
+  "inst.prog.window.ex.percent": "{where}: a full section takes at most {n} % more.",
   "@inst.prog.window.ex.percent": {
-    "description": "An exception: its own percentage"
-  },
-  "inst.prog.window.ex.cleared": "the general rule",
-  "@inst.prog.window.ex.cleared": {
-    "description": "An exception cleared"
+    "description": "An exception as one sentence: {where} a programme or a section, {n} a percent"
   },
   "inst.prog.window.locked": "Locked",
   "@inst.prog.window.locked": {
@@ -991,5 +971,109 @@
   "inst.prog.register.over": "{n} ECTS over: remove some",
   "@inst.prog.register.over": {
     "description": "In the basket, after the ECTS line, when the term's courses plus the basket pass the limit: {n} ECTS to remove"
+  },
+  "inst.prog.window.s.window": "Registration opens on {opens} and closes on {closes}.",
+  "@inst.prog.window.s.window": {
+    "description": "Rules as sentences: one sentence with two date fields in place of {opens} and {closes} (order the words as the language needs)"
+  },
+  "inst.prog.window.s.overbook": "It takes at most {n} % more than its places.",
+  "@inst.prog.window.s.overbook": {
+    "description": "Rules as sentences, when a full section takes more: {n} is a number field (a percent)"
+  },
+  "inst.prog.window.ex.clear": "Use the general rule",
+  "@inst.prog.window.ex.clear": {
+    "description": "Button on an exception: take it away, so the general rule holds there"
+  },
+  "inst.prog.window.ex.clearedToast": "{where} follows the general rule again.",
+  "@inst.prog.window.ex.clearedToast": {
+    "description": "Toast after an exception was taken away: {where} the programme or section"
+  },
+  "inst.prog.window.ex.add": "Add an exception",
+  "@inst.prog.window.ex.add": {
+    "description": "Button: add an exception for a programme or a section"
+  },
+  "inst.prog.window.ex.forLabel": "For",
+  "@inst.prog.window.ex.forLabel": {
+    "description": "Label: the programme or section the exception is for"
+  },
+  "inst.prog.window.ex.pick": "Choose…",
+  "@inst.prog.window.ex.pick": {
+    "description": "The first, empty choice of the programme or section menu"
+  },
+  "inst.prog.window.ex.programmes": "Programmes",
+  "@inst.prog.window.ex.programmes": {
+    "description": "Group of the menu: the programmes"
+  },
+  "inst.prog.window.ex.sectionsOf": "Sections · {term}",
+  "@inst.prog.window.ex.sectionsOf": {
+    "description": "Group of the menu: the sections of a term ({term} its name)"
+  },
+  "inst.prog.window.ex.sections": "Other sections",
+  "@inst.prog.window.ex.sections": {
+    "description": "Group of the menu: sections with no term"
+  },
+  "inst.prog.window.ex.what": "Rule",
+  "@inst.prog.window.ex.what": {
+    "description": "Label: which rule the exception changes"
+  },
+  "inst.prog.window.ex.key.window": "Registration days",
+  "@inst.prog.window.ex.key.window": {
+    "description": "A rule an exception may change: the registration days"
+  },
+  "inst.prog.window.ex.key.capacity_policy": "When full",
+  "@inst.prog.window.ex.key.capacity_policy": {
+    "description": "A rule an exception may change: what a full section does"
+  },
+  "inst.prog.window.ex.key.overbook_percent": "How many more",
+  "@inst.prog.window.ex.key.overbook_percent": {
+    "description": "A rule an exception may change: how many more a full section takes"
+  },
+  "inst.prog.window.ex.save": "Save the exception",
+  "@inst.prog.window.ex.save": {
+    "description": "Button: save the exception"
+  },
+  "inst.prog.window.ex.cancel": "Cancel",
+  "@inst.prog.window.ex.cancel": {
+    "description": "Button: close the form of a new exception"
+  },
+  "inst.prog.window.ex.added": "Exception saved.",
+  "@inst.prog.window.ex.added": {
+    "description": "Toast after an exception was saved"
+  },
+  "inst.prog.window.ex.needTarget": "Choose a programme or a section.",
+  "@inst.prog.window.ex.needTarget": {
+    "description": "Error: no programme or section chosen for the exception"
+  },
+  "inst.prog.window.unchanged": "Nothing changed.",
+  "@inst.prog.window.unchanged": {
+    "description": "Toast: Save pressed with nothing changed"
+  },
+  "inst.prog.window.part.window": "the days",
+  "@inst.prog.window.part.window": {
+    "description": "A part of the registration rules, in a message of what was saved: the days"
+  },
+  "inst.prog.window.part.policy": "what a full section does",
+  "@inst.prog.window.part.policy": {
+    "description": "A part of the registration rules, in a message of what was saved: what a full section does"
+  },
+  "inst.prog.window.part.percent": "how many more it takes",
+  "@inst.prog.window.part.percent": {
+    "description": "A part of the registration rules, in a message of what was saved: the percent more"
+  },
+  "inst.prog.window.partly": "Saved: {saved}. Not saved: {failed} — {why}",
+  "@inst.prog.window.partly": {
+    "description": "Error after a save that stopped half-way: {saved} the parts saved (a list), {failed} the part not saved, {why} the reason"
+  },
+  "inst.prog.window.notSaved": "Not saved: {failed} — {why}",
+  "@inst.prog.window.notSaved": {
+    "description": "Error after a save that failed at once: {failed} the part not saved, {why} the reason"
+  },
+  "inst.prog.window.forTerm": "for {term}",
+  "@inst.prog.window.forTerm": {
+    "description": "After the window's dates: the term it registers for ({term} its name)"
+  },
+  "inst.prog.window.forTermTip": "The first term that starts once registration opens.",
+  "@inst.prog.window.forTermTip": {
+    "description": "Tooltip: how the term a window registers for is found"
   }
 }

@@ -10,83 +10,17 @@
          violation (WCAG 2.2 AA);
      2 · the words of the platforms page, the steps, the class list and the pick in en, el, ru, de, fr: no key shown.
    Usage: node tests/inst_phase5_lms.js [prepared-repo-dir]   SHOTS=<dir>: screenshots at 320 and 1280 px (scale 2) */
-const path = require('path'),
-  fs = require('fs');
+const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require(process.env.PW || 'playwright');
-const { AxeBuilder } = require('@axe-core/playwright');
 const { appUrl } = require('./serve');
 const { openInst, wait } = require('./inst_harness');
+const { gate } = require('./inst_phase5_kit');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const g = gate();
+const { ok, axe, fits, go, until, text, noKeys, view, shot } = g;
 const SHOTS = process.env.SHOTS || '';
-let fails = 0,
-  n = 0;
-const ok = (c, m) => {
-  n++;
-  console.log((c ? '  ✅ ' : '  ❌ ') + m);
-  if (!c) fails++;
-};
-
-async function axe(page, what) {
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await wait(600);
-  const res = await new AxeBuilder({ page }).include('main').withTags(TAGS).analyze();
-  const bad = res.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''));
-  for (const v of bad)
-    console.log(
-      `     ${v.id} (${v.impact}): ${v.nodes
-        .slice(0, 3)
-        .map(x => x.target.join(' '))
-        .join(' | ')} — ${v.help}`,
-    );
-  ok(!bad.length, `${what}: axe finds no serious or critical violation`);
-}
-const noSideways = page =>
-  page.evaluate(() => {
-    const w = document.documentElement.clientWidth;
-    if (document.documentElement.scrollWidth > w + 1) return false;
-    return [
-      ...document.querySelectorAll(
-        'noema-inst-area .ia-outlet select, noema-inst-area .ia-outlet input, noema-inst-area .ia-outlet button, noema-inst-area .ia-outlet code',
-      ),
-    ].every(e => e.getBoundingClientRect().right <= w + 1);
-  });
-let width = 320;
-const shot = async (page, name) => {
-  if (SHOTS) {
-    fs.mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: path.join(SHOTS, `${width}-${name}.png`), fullPage: true });
-  }
-};
-const go = async (page, hash, sel) => {
-  await page.evaluate(h => {
-    location.hash = h;
-  }, hash);
-  return page.waitForSelector(sel, { timeout: 20000 }).then(
-    () => true,
-    () => false,
-  );
-};
-const until = (page, f, arg) =>
-  page.waitForFunction(f, arg, { timeout: 15000 }).then(
-    () => true,
-    () => false,
-  );
-const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(/\s+/g, ' '));
-/** the screen fits at this width and passes axe; its picture */
-async function fits(page, what, name) {
-  ok(await noSideways(page), `${what}: nothing scrolls sideways`);
-  await axe(page, what);
-  await shot(page, name);
-}
-const noKeys = async (page, what) => {
-  const t = await text(page);
-  const keys = t.match(/inst\.(lms|lti)\.[a-zA-Z.]+/g);
-  ok(!keys, `${what}: no key shown${keys ? ' — ' + keys.slice(0, 3).join(', ') : ''}`);
-};
-
 (async () => {
   const url = await appUrl(ROOT);
   const F = await import(pathToFileURL(path.join(SRC, 'composition/inst-fake.ts')).href);
@@ -95,7 +29,7 @@ const noKeys = async (page, what) => {
   const sized = w => browser.newContext({ viewport: { width: w, height: w > 600 ? 900 : 720 }, deviceScaleFactor: SHOTS ? 2 : 1 });
 
   for (const w of [320, 1280]) {
-    width = w;
+    g.width = w;
     const fake = F.fakeInstitutions();
     const demo = await F.seedDemoSchool(fake);
     const lms = await L.seedDemoLms(fake, demo);
@@ -157,10 +91,7 @@ const noKeys = async (page, what) => {
       await page.click('noema-inst-lms-connect .lm-steps [data-step="save"]');
       ok(await until(page, () => !!document.querySelector('noema-inst-lms-connect .lm-save')), 'a change after saving: Save again');
       await page.click('noema-inst-lms-connect .lm-save');
-      ok(
-        await until(page, () => /is connected/.test(document.querySelector('noema-inst-lms-connect')?.textContent || '')),
-        'saved again',
-      );
+      ok(await until(page, () => /is connected/.test(document.querySelector('noema-inst-lms-connect')?.textContent || '')), 'saved again');
       const list = await fake.client(P.owner).integListLtiPlatforms({ tenantId: T });
       const made = list.platforms.find(p => p.issuer === 'https://moodle.uni.test');
       ok(!!made && made.deploymentIds.join() === '7,8,9' && made.clientId === 'abc123', 'the server keeps it, with its three deployments');
@@ -196,9 +127,12 @@ const noKeys = async (page, what) => {
       );
       await page.click(`${cl} [data-view="auto"]`);
       await page.waitForSelector(`${cl} #lm-auto`, { timeout: 5000 });
-      const at = await page.$$eval(`${cl} .lm-log li`, l => l.map(e => Number(e.dataset.at)));
+      const at = await page.$$eval(`${cl} .lm-log li`, l => l.map(e => Date.parse(e.dataset.at)));
       ok(at.length === 3, 'automatic: the log of three syncs');
-      ok(at.every((x, i) => i === 0 || at[i - 1] >= x), 'newest first: the sync just applied at the top (review 1 S2-09)');
+      ok(
+        at.every(Number.isFinite) && at.every((x, i) => i === 0 || at[i - 1] >= x),
+        'newest first: the sync just applied at the top (review 1 S2-09)',
+      );
       await page.click(`${cl} #lm-auto`);
       ok(
         await until(page, s => document.querySelector(s)?.checked === true, `${cl} #lm-auto`),
@@ -302,7 +236,7 @@ const noKeys = async (page, what) => {
 
   console.log('— 2 · five languages');
   {
-    width = 320;
+    g.width = 320;
     const fake = F.fakeInstitutions();
     const demo = await F.seedDemoSchool(fake);
     await L.seedDemoLms(fake, demo);
@@ -327,8 +261,7 @@ const noKeys = async (page, what) => {
   }
 
   await browser.close();
-  console.log(`\n${n - fails}/${n} passed`);
-  process.exit(fails ? 1 : 0);
+  g.end();
 })().catch(e => {
   console.error(e);
   process.exit(1);

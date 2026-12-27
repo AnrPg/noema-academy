@@ -17,7 +17,6 @@ const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
 const g = gate();
 const { ok } = g;
-const KEYS = /inst\.(quality|qa|p5)\.[a-zA-Z_.]+/g;
 
 (async () => {
   const url = await appUrl(ROOT);
@@ -152,11 +151,11 @@ const KEYS = /inst\.(quality|qa|p5)\.[a-zA-Z_.]+/g;
       ok(await g.go(page, '#/inst/qa', 'noema-inst-qa-run .qa-check'), `${lang}: the export`);
       await page.click('noema-inst-qa-run .qa-check');
       ok(await g.seen(page, 'noema-inst-qa-run .qa-gap', 15000), `${lang}: the gap check`);
-      await g.noKeys(page, `${lang}: the gap check`, KEYS);
+      await g.noKeys(page, `${lang}: the gap check`);
       ok(await g.go(page, '#/inst/qa/templates', 'noema-inst-qa-templates .qa-tile'), `${lang}: the templates`);
       await page.click('noema-inst-qa-templates .qa-tile >> nth=0');
       ok(await g.seen(page, 'noema-inst-qa-templates .qa-tfield'), `${lang}: a template`);
-      await g.noKeys(page, `${lang}: a template`, KEYS);
+      await g.noKeys(page, `${lang}: a template`);
       if (lang !== 'en') await wait(400).then(() => g.shot(page, `qa-template-${lang}`));
       await ctx.close();
     }

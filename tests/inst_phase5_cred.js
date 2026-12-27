@@ -21,7 +21,6 @@ const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
 const g = gate();
 const { ok } = g;
-const KEYS = /inst\.(creds|cred|p5)\.[a-zA-Z_.]+/g;
 
 (async () => {
   const url = await appUrl(ROOT);
@@ -223,17 +222,17 @@ const KEYS = /inst\.(creds|cred|p5)\.[a-zA-Z_.]+/g;
       const ctx = await sized(320);
       const page = await openInst(ctx, url, { fake, person: F.DEMO.owner, hash: '#/inst', lang });
       ok(await g.go(page, '#/inst/cred', 'noema-inst-cred-micros .cr-micro'), `${lang}: the micro-credentials`);
-      await g.noKeys(page, `${lang}: the micro-credentials`, KEYS);
+      await g.noKeys(page, `${lang}: the micro-credentials`);
       ok(await g.go(page, `#/inst/cred/micro/${demo.micro}`, 'noema-inst-cred-micro .cm-outcomes'), `${lang}: a definition`);
-      await g.noKeys(page, `${lang}: a definition`, KEYS);
+      await g.noKeys(page, `${lang}: a definition`);
       ok(await g.go(page, `#/inst/cred/micro/${demo.micro}/award`, 'noema-inst-cred-award .cr-held'), `${lang}: awarding`);
-      await g.noKeys(page, `${lang}: awarding`, KEYS);
+      await g.noKeys(page, `${lang}: awarding`);
       ok(await g.go(page, '#/inst/cred/certificates', 'noema-inst-cred-certificates .p5-cert'), `${lang}: certificates`);
-      await g.noKeys(page, `${lang}: certificates`, KEYS);
+      await g.noKeys(page, `${lang}: certificates`);
       ok(await g.go(page, `#/inst/cred/credential/${demo.revoked}`, 'noema-inst-cred-credential .p5-facts'), `${lang}: a credential`);
-      await g.noKeys(page, `${lang}: a credential`, KEYS);
+      await g.noKeys(page, `${lang}: a credential`);
       ok(await g.go(page, `#/check/${demo.revoked}`, 'noema-cred-check .ck-verdict'), `${lang}: the public check`);
-      await g.noKeys(page, `${lang}: the public check`, KEYS);
+      await g.noKeys(page, `${lang}: the public check`);
       if (lang !== 'en') await wait(600).then(() => g.shot(page, `cred-check-${lang}`));
       await ctx.close();
     }

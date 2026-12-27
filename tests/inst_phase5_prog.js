@@ -12,90 +12,17 @@
          (WCAG 2.2 AA);
      2 · the words of the catalogue, the window, the registrations and registering in en, el, ru, de, fr: no key shown.
    Usage: node tests/inst_phase5_prog.js [prepared-repo-dir]   SHOTS=<dir>: screenshots at 320 and 1280 px (scale 2) */
-const path = require('path'),
-  fs = require('fs');
+const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require(process.env.PW || 'playwright');
-const { AxeBuilder } = require('@axe-core/playwright');
 const { appUrl } = require('./serve');
 const { openInst, wait } = require('./inst_harness');
+const { gate } = require('./inst_phase5_kit');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SRC = path.resolve(__dirname, '..', 'src');
-const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+const g = gate();
+const { ok, axe, fits, go, until, text, noKeys, view, shot } = g;
 const SHOTS = process.env.SHOTS || '';
-let fails = 0,
-  n = 0;
-const ok = (c, m) => {
-  n++;
-  console.log((c ? '  ✅ ' : '  ❌ ') + m);
-  if (!c) fails++;
-};
-
-async function axe(page, what, include = 'main') {
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await wait(600);
-  const res = await new AxeBuilder({ page }).include(include).withTags(TAGS).analyze();
-  const bad = res.violations.filter(v => ['serious', 'critical'].includes(v.impact || ''));
-  for (const v of bad)
-    console.log(
-      `     ${v.id} (${v.impact}): ${v.nodes
-        .slice(0, 3)
-        .map(x => x.target.join(' '))
-        .join(' | ')} — ${v.help}`,
-    );
-  ok(!bad.length, `${what}: axe finds no serious or critical violation`);
-}
-const noSideways = page =>
-  page.evaluate(() => {
-    const w = document.documentElement.clientWidth;
-    if (document.documentElement.scrollWidth > w + 1) return false;
-    return [
-      ...document.querySelectorAll(
-        'noema-inst-area .ia-outlet select, noema-inst-area .ia-outlet input, noema-inst-area .ia-outlet button, noema-inst-area .ia-outlet textarea',
-      ),
-    ]
-      .filter(e => e.getClientRects().length)
-      .every(e => e.getBoundingClientRect().right <= w + 1);
-  });
-let width = 320;
-const shot = async (page, name) => {
-  if (SHOTS) {
-    fs.mkdirSync(SHOTS, { recursive: true });
-    await page.screenshot({ path: path.join(SHOTS, `${width}-${name}.png`), fullPage: true });
-  }
-};
-const go = async (page, hash, sel) => {
-  await page.evaluate(h => {
-    location.hash = h;
-  }, hash);
-  return page.waitForSelector(sel, { timeout: 20000 }).then(
-    () => true,
-    () => false,
-  );
-};
-const until = (page, f, arg) =>
-  page.waitForFunction(f, arg, { timeout: 15000 }).then(
-    () => true,
-    () => false,
-  );
-const text = (page, sel = 'main') => page.$eval(sel, e => e.textContent.replace(/\s+/g, ' '));
-async function fits(page, what, name) {
-  ok(await noSideways(page), `${what}: nothing scrolls sideways`);
-  await axe(page, what);
-  await shot(page, name);
-}
-const noKeys = async (page, what) => {
-  const t = await text(page);
-  const keys = t.match(/inst\.(prog|enrol)\.[a-zA-Z.]+/g);
-  ok(!keys, `${what}: no key shown${keys ? ' — ' + keys.slice(0, 3).join(', ') : ''}`);
-};
-const view = async (page, el, key, sel) => {
-  await page.click(`${el} .ia-views [data-view="${key}"]`);
-  return page.waitForSelector(`${el} ${sel}`, { timeout: 8000 }).then(
-    () => true,
-    () => false,
-  );
-};
 const count = (page, sel) => page.$$eval(sel, l => l.length);
 
 (async () => {
@@ -110,7 +37,7 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
     });
 
   for (const w of [320, 1280]) {
-    width = w;
+    g.width = w;
     const fake = F.fakeInstitutions();
     const uni = await U.seedDemoUniversity(fake);
     const T = uni.tenantId;
@@ -209,26 +136,45 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await page.waitForSelector(`${we} #pg-pct`, { timeout: 5000 });
       await page.fill(`${we} #pg-pct`, '50');
       await fits(page, 'the window, form', 'prog-window-form');
-      await page.click(`${we} .ia-actions button`);
-      ok(
-        await until(page, () => /saved/.test(document.querySelector('noema-toast, .toast, [role="status"]')?.textContent || '') || true),
-        'saved',
-      );
+      await page.click(`${we} .pg-save`);
+      ok(await until(page, () => /Registration window saved/.test(document.body.textContent || '')), 'saved: the message says so');
       const eff = async () => (await fake.client(F.DEMO.owner).enrolGetRegistrationSettings({ tenantId: T })).effective;
-      ok(
-        await until(page, () => new Promise(r => setTimeout(() => r(true), 400))).then(async () => {
-          const e = await eff();
-          return JSON.stringify(e).includes('overbook_percent');
-        }),
-        'the server keeps the policy “take more”',
-      );
+      ok((await eff()).policy === 'overbook_percent' && (await eff()).overbookPercent === 50, 'the server keeps “take more”, 50 %');
+      ok(/for Spring 2027/.test(await text(page, we)), 'the term the window registers for, named');
+      // the days out of order: refused before anything is sent (review 1 S2-15)
+      const before = JSON.stringify((await eff()).window);
+      await page.fill(`${we} #pg-closes`, '2027-01-01');
+      await page.dispatchEvent(`${we} #pg-closes`, 'change');
+      await page.click(`${we} .pg-save`);
+      ok(await until(page, s => /in order/.test(document.querySelector(s)?.textContent || ''), `${we} .ia-err`), 'days out of order: said');
+      ok(JSON.stringify((await eff()).window) === before, 'and nothing sent');
+      await page.fill(`${we} #pg-closes`, '2027-02-11');
+      await page.dispatchEvent(`${we} #pg-closes`, 'change');
       ok(await view(page, we, 'sentences', '.pg-sentence #pg-s-opens'), 'rules as sentences, the fields inside');
+      // an exception for a section, added and taken away there (review 1 S2-15)
+      await page.click(`${we} .pg-ex-add`);
+      await page.waitForSelector(`${we} #pg-ex-for`, { timeout: 5000 });
+      await page.selectOption(`${we} #pg-ex-for`, uni.sections.PHY390);
+      await page.selectOption(`${we} #pg-ex-key`, 'enrolment.capacity_policy');
+      await page.selectOption(`${we} #pg-ex-policy`, 'hard');
+      await page.click(`${we} .pg-ex-save`);
+      ok(
+        await until(page, s => !!document.querySelector(s), `${we} [data-exception="${uni.sections.PHY390}"]`),
+        'an exception added for a section',
+      );
+      ok(/PHY390 · A \(Spring 2027\): when a section is full, no one else gets in\./.test(await text(page, we)), 'as one sentence');
       await fits(page, 'the window, sentences', 'prog-window-sentences');
+      await page.click(`${we} [data-exception="${uni.sections.PHY390}"] .pg-ex-clear`);
+      ok(
+        await until(page, s => !document.querySelector(s), `${we} [data-exception="${uni.sections.PHY390}"]`),
+        'Use the general rule: the exception goes',
+      );
 
       // CASE 1.1: a first version kept, the next one read and compared
       await fake.client(F.DEMO.owner).planImportCaseFramework({ tenantId: T, package: U.caseDemoPackage('2026') });
       const oe = 'noema-inst-prog-outcomes';
       ok(await go(page, '#/inst/prog/outcomes', `${oe} #pg-case-text`), 'the CASE import');
+      await fits(page, 'the CASE import, before anything is read (the file field)', 'prog-case-start');
       await page.fill(`${oe} #pg-case-text`, JSON.stringify(U.caseDemoPackage('2027')));
       await page.click(`${oe} button:has-text("Show what changes")`);
       ok(
@@ -415,7 +361,7 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
 
   console.log('— 2 · five languages');
   {
-    width = 320;
+    g.width = 320;
     const fake = F.fakeInstitutions();
     await U.seedDemoUniversity(fake);
     for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
@@ -426,22 +372,47 @@ const count = (page, sel) => page.$$eval(sel, l => l.length);
       await noKeys(page, `${lang}: the catalogue`);
       ok(await go(page, '#/inst/prog/window', 'noema-inst-prog-window #pg-opens'), `${lang}: the window`);
       await noKeys(page, `${lang}: the window`);
+      if (lang === 'de') {
+        await page.click('noema-inst-prog-window .ia-views [data-view="sentences"]');
+        await page.waitForSelector('noema-inst-prog-window #pg-s-drop', { timeout: 8000 });
+        const tail = await page.$eval('noema-inst-prog-window #pg-s-drop', e => {
+          let t = '';
+          for (let n = e.nextSibling; n; n = n.nextSibling) t += n.textContent;
+          return t.replace(/\s+/g, ' ');
+        });
+        ok(/abmelden\./.test(tail), 'de: the verb after the date field (“… bis zum [date] von einem Kurs abmelden.”)');
+        await noKeys(page, `${lang}: the window as sentences`);
+        await page.click('noema-inst-prog-window .ia-views [data-view="form"]');
+      }
       ok(await go(page, '#/inst/prog/registrations', 'noema-inst-prog-registrations [data-fill]'), `${lang}: registrations`);
       await noKeys(page, `${lang}: registrations`);
+      for (const v of ['problems', 'queue']) {
+        await page.click(`noema-inst-prog-registrations .ia-views [data-view="${v}"]`);
+        await wait(400);
+        await noKeys(page, `${lang}: registrations, ${v}`);
+      }
+      ok(await go(page, '#/inst/prog', 'noema-inst-prog-programmes [data-programme]'), `${lang}: the programmes`);
+      await noKeys(page, `${lang}: the programmes`);
+      await page.click('noema-inst-prog-programmes [data-programme="BSC-PHY"]');
+      ok(await g.seen(page, 'noema-inst-prog-programme [data-group]'), `${lang}: a programme`);
+      await noKeys(page, `${lang}: a programme`);
+      ok((await g.overflow(page)).ok, `${lang}: a programme fits at 320 px`);
       if (lang !== 'en') await wait(800).then(() => shot(page, `prog-regs-${lang}`));
       await ctx.close();
       const ctx2 = await sized(320);
       const learner = await openInst(ctx2, url, { fake, person: F.DEMO.learners[0], hash: '#/inst', lang });
       ok(await go(learner, '#/inst/prog/register', 'noema-inst-prog-register [data-add]'), `${lang}: registering`);
       await noKeys(learner, `${lang}: registering`);
+      ok((await g.overflow(learner)).ok, `${lang}: registering fits at 320 px`);
+      ok(await go(learner, '#/inst/prog/mine', 'noema-inst-prog-mine .pg-meter'), `${lang}: my programme`);
+      await noKeys(learner, `${lang}: my programme`);
       if (lang !== 'en') await wait(800).then(() => shot(learner, `prog-register-${lang}`));
       await ctx2.close();
     }
   }
 
   await browser.close();
-  console.log(`\n${n - fails}/${n} passed`);
-  process.exit(fails ? 1 : 0);
+  g.end();
 })().catch(e => {
   console.error(e);
   process.exit(1);
