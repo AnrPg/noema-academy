@@ -156,8 +156,8 @@ Tokens ≈ characters / 4. "Units": sentences, list items, table rows, code line
 | `src/connector/prompts.ts` | 9,623 | 2,405 | when the learner picks the prompt | 46 | 35 |  |
 | `docs/ARCHITECTURE.md` | 82,226 | 20,556 | not shipped to agents (repository docs) | 477 | 216 |  |
 | `docs/i18n.md` | 67,043 | 16,760 | not shipped to agents (repository docs) | 472 | 281 |  |
+| `docs/UI_MAP.md` | 63,956 | 15,989 | not shipped to agents (repository docs) | 461 | 200 |  |
 | `docs/TOOL_TASKS.md` | 59,587 | 14,896 | not shipped to agents (repository docs) | 396 | 225 |  |
-| `docs/UI_MAP.md` | 51,129 | 12,782 | not shipped to agents (repository docs) | 380 | 164 |  |
 | `docs/ANSWER_LEAKS.md` | 46,040 | 11,510 | not shipped to agents (repository docs) | 236 | 138 |  |
 | `docs/API_SERVER.md` | 43,358 | 10,839 | not shipped to agents (repository docs) | 225 | 146 |  |
 | `docs/CLAUDE_CONNECTOR.md` | 32,774 | 8,193 | not shipped to agents (repository docs) | 183 | 94 |  |
