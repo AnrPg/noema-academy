@@ -269,5 +269,13 @@ export function pgGraduationStore(tx: SqlClient): GraduationStore {
       );
       return rows.map(transcriptOf);
     },
+    async mineTranscripts() {
+      const rows = await tx.query<TranscriptRow>(
+        `select ${TRANSCRIPT} from inst.transcripts
+          where person_id = inst.current_person() and snapshot <> '{}'::jsonb
+          order by issued_at desc, id desc limit 1000`,
+      );
+      return rows.map(transcriptOf);
+    },
   };
 }

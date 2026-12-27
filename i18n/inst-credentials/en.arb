@@ -900,7 +900,7 @@
   "@inst.creds.wallet.pageTitle": {
     "description": "Heading of the person’s credentials in My learning"
   },
-  "inst.creds.wallet.linkSub": "Certificates and micro-credentials, kept for life",
+  "inst.creds.wallet.linkSub": "Certificates, micro-credentials and transcripts, kept for life",
   "@inst.creds.wallet.linkSub": {
     "description": "Under the link on Progress"
   },
@@ -911,6 +911,14 @@
   "inst.creds.wallet.none": "No credentials yet.",
   "@inst.creds.wallet.none": {
     "description": "Empty"
+  },
+  "inst.creds.wallet.transcript": "Transcript: {programme}",
+  "@inst.creds.wallet.transcript": {
+    "description": "A transcript of records in My credentials, with its programme"
+  },
+  "inst.creds.wallet.signed": "Signed on {date}",
+  "@inst.creds.wallet.signed": {
+    "description": "Under a transcript in My credentials: the day it was signed"
   },
   "inst.creds.wallet.someIssuer": "An institution",
   "@inst.creds.wallet.someIssuer": {

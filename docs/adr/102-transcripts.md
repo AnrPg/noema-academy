@@ -47,7 +47,8 @@
 ### Operations and who
 
 - cred.preview_transcript: the learner's own record now as a transcript (a preview, unsigned, optionally its PDF), the
-  transcripts issued to a learner, an issued one again by id, or (`batch`) the office's list of a programme's learners with
+  transcripts issued to a learner, an issued one again by id, the person's own (`mine`, see "For life in My
+  credentials" below), or (`batch`) the office's list of a programme's learners with
   whether they met the rule, the ECTS earned and left and the last issued. cred.issue_transcript issues to up to 100
   learners at once (only those who met the rule, if asked; the others are listed as skipped with the reason), in one of
   the five languages; event TranscriptIssued (ids only). Nobody ready: nothing is issued and no event is emitted.
@@ -77,10 +78,10 @@
   id); event TranscriptRevoked (ids only). The public check answers `revoked`, when, why, and the replacement's code;
   the status list's bit is set.
 
-### The office's staff issue (review 2, 2026-12-27; the owner's decision pending)
+### The office's staff issue (review 2, 2026-12-27; decided by the owner 2026-12-27: yes)
 
-- The owner was asked whether the registrar (the office's staff, role `staff`) may issue transcripts. Until they answer,
-  the recommended option is built: the staff preview any learner's record as a transcript, get the batch list and issue;
+- The owner was asked whether the registrar (the office's staff, role `staff`) may issue transcripts, and chose yes
+  ("Ναι, και η γραμματεία"). As built: the staff preview any learner's record as a transcript, get the batch list and issue;
   revoking stays a manager's. This replaces the first rule (a manager only, as ADR 101 keeps for grades), which left the
   office that issues transcripts in a school without them.
 - A transcript is made from the learner's grades, which the staff do not read in the gradebook (`grade_entries`: the
@@ -88,8 +89,22 @@
   `inst.record_grades(tenant, learner, classes)` (GradebookStore.recordEntries, rule `RECORD_GRADE_READERS` in
   src/contracts/authz.ts): the learner, their guardian and the office, its staff included, the completed classes only.
   The degree audit and the transcript read the grades so, whoever asks.
-- To revert if the owner says no: `TRANSCRIPT_OFFICE` back to owner and admin, and the staff out of `inst.record_grades`
-  and `RECORD_GRADE_READERS`; the commit "Review 2 (owner question)" holds the whole change.
+- Had the owner said no, the change would have been reverted: `TRANSCRIPT_OFFICE` back to owner and admin, and the
+  staff out of `inst.record_grades` and `RECORD_GRADE_READERS` (the commit "Review 2 (owner question)").
+
+### For life in My credentials (the owner's decision, 2026-12-27)
+
+- The owner chose that a learner's transcripts are also listed in My credentials (#/credentials, ADR 103, 105), beside
+  their certificates and micro-credentials, each institution's under its name, and kept after the learner leaves.
+- cred.preview_transcript with `mine` (or without a tenant): the person's own issued transcripts of every institution,
+  also one they left and whatever its switch, read by row-level security only (`transcripts` select: `self person_id`,
+  no membership); each with its institution and programme as the snapshot says them (`tenantId`, `institution`,
+  `programmeName`). With `transcriptId`, one of them with its signed PDF made again, as for an institution's call. A
+  guardian, the office and anyone else get none of another's through `mine`. Port: `GraduationStore.mineTranscripts`
+  (memory and postgres, contract test).
+- The page shows each transcript's programme and the day it was signed; while it holds, its PDF and Share (the public
+  check address); once revoked, its status and no actions. A preview of the record now stays in the institution's space
+  (Grades › My transcript), which needs a membership.
 
 ## Consequences
 

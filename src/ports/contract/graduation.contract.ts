@@ -210,6 +210,17 @@ export function graduationContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run('m', tx => tx.graduation.transcripts(TN, { personId: 'l' })), []);
       assert.deepEqual(await run('m', tx => tx.graduation.transcripts(TN, { ids: ['tr_000001'] })), []);
       assert.equal((await run('s', tx => tx.graduation.transcripts(TN, { programmeId: 'pg_000001' }))).length, 3);
+      // a person's own, for life (docs/adr/102): theirs alone, whoever else may read them
+      assert.deepEqual(
+        (await run('l', tx => tx.graduation.mineTranscripts())).map(t => t.id),
+        ['tr_000002', 'tr_000001'],
+      );
+      assert.deepEqual(
+        (await run('m', tx => tx.graduation.mineTranscripts())).map(t => t.id),
+        ['tr_000003'],
+      );
+      assert.deepEqual(await run('s', tx => tx.graduation.mineTranscripts()), []);
+      assert.deepEqual(await run('g', tx => tx.graduation.mineTranscripts()), []);
       const t = (await run('l', tx => tx.graduation.transcripts(TN, { ids: ['tr_000001'] })))[0];
       assert.deepEqual(
         [t?.signature, t?.snapshot.personId, t?.pdfDigest, t?.status, t?.revoked, t?.supersededBy],

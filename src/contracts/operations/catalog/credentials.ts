@@ -157,6 +157,10 @@ const issuedProps = {
   revokedAt: WHEN,
   revokeReason: oneOf([...REVOKE_REASONS]),
   supersededBy: TRANSCRIPT_ID,
+  /** mine: whose it is, as the transcript says (docs/adr/102) */
+  tenantId: TENANT_ID,
+  institution: str(),
+  programmeName: str(),
 };
 const issuedView = obj(issuedProps, ['id', 'personId', 'programmeId', 'language', 'digest', 'pdfDigest', 'kid', 'issuedAt']);
 
@@ -366,7 +370,7 @@ export const CREDENTIAL_RULE_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'cred.preview_transcript',
     context: 'C9',
     summary:
-      'A transcript of records: as it will print for a learner and programme now (the snapshot and, with pdf, the PDF marked as a preview), an issued one (its snapshot and signed PDF again, the same bytes as issued), the transcripts issued to a learner, or (batch, the office) the programme’s learners each ready or not by their audit. The learner, their guardian and the office, its staff included (a preview of any learner’s, the batch).',
+      'A transcript of records: as it will print for a learner and programme now (the snapshot and, with pdf, the PDF marked as a preview), an issued one (its snapshot and signed PDF again, the same bytes as issued), the transcripts issued to a learner, the person’s own (mine: every institution’s, also those left, for life; one of them with its PDF), or (batch, the office) the programme’s learners each ready or not by their audit. The learner, their guardian and the office, its staff included (a preview of any learner’s, the batch).',
     audiences: ['learner', 'guardian', 'admin'],
     input: obj(
       {
@@ -378,8 +382,9 @@ export const CREDENTIAL_RULE_OPERATIONS: readonly OperationDescriptor[] = [
         scale: SCALE,
         pdf: bool(),
         batch: bool(),
+        mine: bool(),
       },
-      ['tenantId'],
+      [],
     ),
     output: obj(
       {
@@ -418,6 +423,7 @@ export const CREDENTIAL_RULE_OPERATIONS: readonly OperationDescriptor[] = [
     errors: ['state.not_found', 'input.constraint', 'dependency.unavailable'],
     examples: [
       { title: 'My transcript', audience: 'learner', input: { tenantId: 'tn_abc123', pdf: true } },
+      { title: 'My transcripts, of every institution', audience: 'learner', input: { mine: true } },
       {
         title: 'Graduates of the BSc, ready or not',
         audience: 'admin',

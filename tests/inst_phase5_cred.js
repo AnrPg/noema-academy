@@ -258,10 +258,26 @@ const { ok } = g;
 
     // review 2 S2-R2-01: for life — after Ana leaves the university, her PDF still comes from My learning
     {
+      // her transcript, issued before she leaves, sits beside her credentials (docs/adr/102)
+      const prog = (await fake.client(ana).credCheckProgress({ tenantId: uni.tenantId })).audits[0].programmeId;
+      const tr = (
+        await fake.client(F.DEMO.owner).credIssueTranscript(
+          { tenantId: uni.tenantId, programmeId: prog, personIds: [ana], language: 'en' },
+          { idempotencyKey: 'wallet-transcript' },
+        )
+      ).transcripts[0];
       await fake.store.transact(F.DEMO.owner, tx => tx.tenancy.endMembership(uni.tenantId, ana, fake.now()));
       const ctx = await sized(w);
       const page = await openInst(ctx, url, { fake, person: ana, hash: '#/credentials' });
       ok(await g.go(page, '#/credentials', 'noema-cred-wallet .cr-wallet-list li .cr-mine-pdf'), 'after leaving: my credentials, each with its PDF');
+      const tsel = `noema-cred-wallet .cr-wallet-list li:has([data-transcript="${tr.id}"])`;
+      ok(!!(await page.$(`${tsel} .cr-mine-pdf`)) && !!(await page.$(`${tsel} .cr-share`)), 'after leaving: my transcript too, with its PDF and Share');
+      const [tdl] = await Promise.all([
+        page.waitForEvent('download', { timeout: 15000 }).catch(() => null),
+        page.click(`${tsel} .cr-mine-pdf`),
+      ]);
+      ok(!!tdl && tdl.suggestedFilename() === `${tr.id}.pdf`, 'after leaving: the transcript’s signed PDF downloads');
+      await g.fits(page, 'my credentials and transcript, after leaving', 'cred-wallet-transcript');
       const [dl] = await Promise.all([
         page.waitForEvent('download', { timeout: 15000 }).catch(() => null),
         page.click('noema-cred-wallet .cr-wallet-list li .cr-mine-pdf'),

@@ -45,4 +45,9 @@ export interface GraduationStore {
     tenantId: string,
     filter: { readonly personId?: string; readonly ids?: readonly string[]; readonly programmeId?: string },
   ): Promise<readonly Transcript[]>;
+  /**
+   * The signed-in person's own transcripts, of every institution, also one they left (for life in My learning,
+   * docs/adr/102), newest first; one emptied by an erasure is no one's to read.
+   */
+  mineTranscripts(): Promise<readonly Transcript[]>;
 }

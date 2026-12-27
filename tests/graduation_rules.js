@@ -634,6 +634,22 @@ const ok = (cond, what) => {
     listed.find(t => t.id === t1.id)?.revokeReason === 'replaced' && !listed.find(t => t.id === t2.id)?.revokedAt,
     'S1-09: the list shows which is revoked',
   );
+  // docs/adr/102: the learner's own transcripts for life, in My credentials (no institution named, none needed)
+  const mineT = data(await run('cred.preview_transcript', { mine: true }, 'l'))?.issued ?? [];
+  ok(
+    mineT.length === 2 &&
+      mineT.every(t => t.tenantId === tenantId && t.institution && t.programmeName) &&
+      mineT.find(t => t.id === t1.id)?.revokedAt &&
+      !mineT.find(t => t.id === t2.id)?.revokedAt,
+    'ADR 102: mine lists my transcripts, each with its institution and programme, the revoked one marked',
+  );
+  ok((data(await run('cred.preview_transcript', { mine: true }, 'g'))?.issued ?? []).length === 0, 'ADR 102: mine is mine alone (a guardian has none)');
+  const myPdf = data(await run('cred.preview_transcript', { mine: true, transcriptId: t2.id, pdf: true }, 'l'))?.transcript;
+  ok(myPdf?.pdf && myPdf.reproduced === true && myPdf.signatureValid === true && myPdf.preview === false, 'ADR 102: mine, one with its signed PDF');
+  ok(
+    code(await run('cred.preview_transcript', { mine: true, transcriptId: t2.id }, 'm')) === 'state.not_found',
+    'ADR 102: another learner gets none of mine',
+  );
   const told = await store.transact('l', tx => tx.notify.mine(null, 50, false));
   ok(
     (told ?? []).some(x => x.kind === 'cred.revoked' && x.params?.transcriptId === t1.id),
