@@ -146,16 +146,17 @@ const org: SectionDef = {
   icon: 'gear',
   label: { key: 'inst.space.sec.org' },
   ids: ORG_IDS,
-  areas: ['admin', 'school', 'enrol', 'prog', 'lms'],
+  areas: ['admin', 'school', 'enrol', 'prog', 'lms', 'grad', 'cred', 'qa'],
   // no list of sub-tabs: they come in the order of the nav, so "Get started" still leaves it once the setup is done
   groups: [
     { key: 'setup', label: 'inst.space.group.setup', ids: ORG_SETUP, areas: ['lms'] },
     { key: 'people', label: 'inst.space.group.people', ids: ORG_PEOPLE },
-    { key: 'academic', label: 'inst.space.group.academic', ids: [], areas: ['prog'] },
+    { key: 'academic', label: 'inst.space.group.academic', ids: [], areas: ['prog', 'grad', 'cred', 'qa'] },
   ],
 };
-/** a learner's registration and catalogue sit under Grades (docs/adr/103, the owner's choice "All under Grades") */
-const LEARNER_PROG_IDS = ['prog.register', 'prog.catalogue', 'prog.mine', 'prog.programme'];
+/** a learner's registration and catalogue, their degree audit, what-if, transcript and a credential's page sit under
+ * Grades (docs/adr/103, the owner's choice "All under Grades"; their list of credentials is in My learning) */
+const LEARNER_PROG_IDS = ['prog.register', 'prog.catalogue', 'prog.mine', 'prog.programme', 'cred.mine'];
 const COMPLIANCE_IDS = ['admin.consent', 'admin.data', 'admin.audit', 'admin.oversight'];
 
 /** the sections of each kind of space, in the frame's order (docs/adr/073 §Sections) */
@@ -192,11 +193,11 @@ export const SECTIONS: Readonly<Record<SpaceKind, readonly SectionDef[]>> = {
     today(),
     { ...classes, ids: ['class.sharing', 'class.contract', 'lms.classlist'] },
     { key: 'work', icon: 'doc', label: { key: 'inst.space.sec.myWork' }, areas: ['assign'] },
-    { ...grades, ids: LEARNER_PROG_IDS, areas: ['grades', 'prog'] },
+    { ...grades, ids: LEARNER_PROG_IDS, areas: ['grades', 'prog', 'grad'] },
     lessons,
     messages,
   ],
-  family: [today('inst.space.sec.children'), lessons, grades, { ...classes, icon: 'school' }, messages],
+  family: [today('inst.space.sec.children'), lessons, { ...grades, ids: ['cred.mine'] }, { ...classes, icon: 'school' }, messages],
 };
 
 /** the section of a kind of space that a screen belongs to (its own, else its parent's, else Today) */

@@ -45,6 +45,11 @@ export const INST_AREAS = [
   // phase 5 (docs/adr/103): programmes and registration (i18n/inst-prog), the learning platforms (LTI, i18n/inst-lms)
   'prog',
   'lms',
+  // phase 5, second part (docs/adr/103): graduation and transcripts (i18n/inst-grad), certificates and credentials
+  // (i18n/inst-credentials), quality assurance (i18n/inst-quality)
+  'grad',
+  'cred',
+  'qa',
 ] as const;
 export type InstArea = (typeof INST_AREAS)[number];
 
