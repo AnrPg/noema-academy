@@ -5,8 +5,9 @@
  *   compare    what would change, then Apply (A): integ.lti_apply_members with dryRun, then without
  *   automatic  the list follows the platform by itself, with its log (B): integ.set_lti_roster_sync, the log of
  *              integ.lti_class_status
- *   people     everyone with where they come from (C): the class's members (class.get_space) beside the platform's
- *              (integ.lti_members) — both, Noema only, or on the platform and not yet in Noema (names stay there)
+ *   people     everyone with where they come from (C), with Sync now: the class's members (class.get_space) beside the
+ *              platform's (integ.lti_members) — both; added here (they stay); left the platform (they leave at the next
+ *              sync: the dry run of integ.lti_apply_members names them); on the platform and not yet in Noema
  */
 import { html, nothing, type TemplateResult } from 'lit';
 import type {
@@ -29,8 +30,10 @@ interface People {
   readonly space: ClassGetSpaceOutput;
   readonly lms: IntegLtiMembersOutput | null;
   readonly lmsError: unknown;
+  /** who leaves at the next sync (the platform's list says they left): the dry run's, else the list's own word */
+  readonly leaving: ReadonlySet<string>;
 }
-type Source = 'both' | 'noema' | 'lms';
+type Source = 'both' | 'here' | 'left';
 
 export class LmsClassList extends LmsScreen {
   static override properties = { ...LmsScreen.properties, view: { state: true } };
@@ -52,15 +55,23 @@ export class LmsClassList extends LmsScreen {
   #people = new InstLoad(this, async (ctx): Promise<People | null> => {
     if (this.view !== 'people') return null;
     const classId = ctx.params['classId'] ?? '';
-    const [space, lms] = await Promise.all([
+    const [space, lms, dry] = await Promise.all([
       ctx.ops.classGetSpace({ tenantId: ctx.tenant.id, classId }),
       ctx.ops.integLtiMembers({ tenantId: ctx.tenant.id, classId }).then(
         r => ({ r, e: null as unknown }),
         (e: unknown) => ({ r: null, e }),
       ),
+      ctx.ops
+        .integLtiApplyMembers({ tenantId: ctx.tenant.id, classId, dryRun: true }, { idempotencyKey: crypto.randomUUID() })
+        .catch(() => null), // unread: the platform's list says who left
     ]);
     await ctx.people.load(space.members.map(m => m.personId));
-    return { space, lms: lms.r, lmsError: lms.e };
+    const leaving = new Set(
+      dry
+        ? dry.left.map(m => m.personId)
+        : (lms.r?.members ?? []).filter(m => m.personId && m.status !== 'Active').map(m => m.personId ?? ''),
+    );
+    return { space, lms: lms.r, lmsError: lms.e, leaving };
   });
 
   constructor() {
@@ -94,6 +105,7 @@ export class LmsClassList extends LmsScreen {
     c.toast(this.w('roster.appliedToast', { joined: r.joined.length, left: r.left.length }));
     void this.#status.reload();
     void this.#preview.reload();
+    void this.#people.reload();
   }
 
   #group(c: InstContext, key: 'joined' | 'left', list: Preview['joined']): TemplateResult | typeof nothing {
@@ -204,45 +216,62 @@ export class LmsClassList extends LmsScreen {
       const lmsIds = new Set((d.lms?.members ?? []).filter(m => m.personId && m.status === 'Active').map(m => m.personId));
       const rows = d.space.members
         .filter(m => m.role === 'teacher' || m.role === 'learner')
-        .map(m => ({ id: m.personId, role: m.role, source: lmsIds.has(m.personId) ? 'both' : 'noema' }));
+        .map(m => ({
+          id: m.personId,
+          role: m.role,
+          source: (lmsIds.has(m.personId) ? 'both' : d.leaving.has(m.personId) ? 'left' : 'here'),
+        }));
       const waiting = (d.lms?.members ?? []).filter(m => m.status === 'Active' && !m.personId).length;
       const lms = this.platformKind(st.issuer ?? '');
-      const order: Source[] = ['both', 'noema'];
-      return html`${
-        d.lms
-          ? nothing
-          : html`<p class="lm-note">
-              ${icon('alert')}<span>${this.w('roster.lmsUnread', { lms })}</span>${instTip(k => this.t(k), this.explain(d.lmsError))}
-            </p>`
-      }
-      ${order.map(src => {
-        const list = rows.filter(r => r.source === src);
-        if (!list.length) return nothing;
-        return html`<div class="ia-card lm-card lm-src-${src}">
-          <h2 class="ia-row">
-            <span>${this.w('roster.source.' + src, { n: list.length, lms })}</span
-            >${instTip(k => this.t(k), this.w('roster.sourceTip.' + src, { lms }))}
-          </h2>
-          <ul class="ia-list">
-            ${list.map(
-              r =>
-                html`<li class="ia-item lm-split">
-                  <span>${this.#name(c, r.id)}</span><span class="ia-pill">${this.w('role.' + r.role)}</span>
-                </li>`,
-            )}
-          </ul>
-        </div>`;
-      })}
-      ${
-        waiting
-          ? html`<div class="ia-card lm-card lm-src-lms">
-              <h2 class="ia-row">
-                <span>${this.w('roster.source.lms', { n: waiting, lms })}</span
-                >${instTip(k => this.t(k), this.w('roster.sourceTip.lms', { lms }))}
-              </h2>
-            </div>`
-          : nothing
-      }`;
+      const order: Source[] = ['both', 'here', 'left'];
+      return html`<div class="ia-actions lm-sync">
+          <button
+            type="button"
+            class="ia-btn lm-sync-now"
+            ?disabled=${!!this.#cmd.busy}
+            @click=${() => {
+              void this.#apply(c);
+            }}
+          >
+            ${icon('regenerate')}<span>${this.w('roster.syncNow')}</span></button
+          >${instTip(k => this.t(k), this.w('roster.syncNowTip', { lms }))}
+        </div>
+        ${this.#cmd.failure('apply')}
+        ${
+          d.lms
+            ? nothing
+            : html`<p class="lm-note">
+                ${icon('alert')}<span>${this.w('roster.lmsUnread', { lms })}</span>${instTip(k => this.t(k), this.explain(d.lmsError))}
+              </p>`
+        }
+        ${order.map(src => {
+          const list = rows.filter(r => r.source === src);
+          if (!list.length) return nothing;
+          return html`<div class="ia-card lm-card lm-src-${src}">
+            <h2 class="ia-row">
+              <span>${this.w('roster.source.' + src, { n: list.length, lms })}</span
+              >${instTip(k => this.t(k), this.w('roster.sourceTip.' + src, { lms }))}
+            </h2>
+            <ul class="ia-list">
+              ${list.map(
+                r =>
+                  html`<li class="ia-item lm-split">
+                    <span>${this.#name(c, r.id)}</span><span class="ia-pill">${this.w('role.' + r.role)}</span>
+                  </li>`,
+              )}
+            </ul>
+          </div>`;
+        })}
+        ${
+          waiting
+            ? html`<div class="ia-card lm-card lm-src-lms">
+                <h2 class="ia-row">
+                  <span>${this.w('roster.source.lms', { n: waiting, lms })}</span
+                  >${instTip(k => this.t(k), this.w('roster.sourceTip.lms', { lms }))}
+                </h2>
+              </div>`
+            : nothing
+        }`;
     });
   }
 

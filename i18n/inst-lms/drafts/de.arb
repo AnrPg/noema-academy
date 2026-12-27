@@ -188,10 +188,8 @@
   "inst.lms.roster.trigger.auto": "Täglich",
   "inst.lms.roster.trigger.launch": "Beim Start",
   "inst.lms.roster.source.both": "{n, plural, one {# in Noema und {lms}} other {# in Noema und {lms}}}",
-  "inst.lms.roster.source.noema": "{n, plural, one {# nur in Noema} other {# nur in Noema}}",
   "inst.lms.roster.source.lms": "{n, plural, one {# in {lms}, noch nicht in Noema} other {# in {lms}, noch nicht in Noema}}",
   "inst.lms.roster.sourceTip.both": "Auf der Kursliste in {lms} und in dieser Klasse.",
-  "inst.lms.roster.sourceTip.noema": "In dieser Klasse, aber nicht auf der Kursliste in {lms}. Wer in Noema hinzugefügt wurde, bleibt; wer aus {lms} kam, geht, wenn die Liste übernommen wird.",
   "inst.lms.roster.sourceTip.lms": "Die Namen bleiben in {lms}: Beim ersten Öffnen von Noema aus dem Kurs kommen diese Personen in die Klasse.",
   "inst.lms.roster.lmsUnread": "Die Liste aus {lms} konnte gerade nicht gelesen werden.",
   "inst.lms.marks.title": "Noten zurück an {lms}",
@@ -221,5 +219,11 @@
   "inst.lms.launch.sharedTip": "Nur das, was {lms} bei der Anmeldung geschickt hat. Noema speichert es bei deinem Konto.",
   "inst.lms.launch.fact.name": "Name",
   "inst.lms.launch.fact.email": "E-Mail",
-  "inst.lms.launch.fact.role": "Rolle"
+  "inst.lms.launch.fact.role": "Rolle",
+  "inst.lms.roster.source.here": "{n, plural, one {# hier hinzugefügt} other {# hier hinzugefügt}}",
+  "inst.lms.roster.source.left": "{n, plural, one {# hat {lms} verlassen} other {# haben {lms} verlassen}}",
+  "inst.lms.roster.sourceTip.here": "In Noema hinzugefügt, nicht auf der Kursliste in {lms}. Sie bleiben beim Abgleich.",
+  "inst.lms.roster.sourceTip.left": "Sie kamen aus {lms} und sind nicht mehr in dessen Kurs. Beim nächsten Abgleich verlassen sie die Klasse.",
+  "inst.lms.roster.syncNow": "Jetzt abgleichen",
+  "inst.lms.roster.syncNowTip": "Übernimmt jetzt die Kursliste aus {lms}: Neue kommen dazu, wer {lms} verlassen hat, geht."
 }

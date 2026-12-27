@@ -188,10 +188,8 @@
   "inst.lms.roster.trigger.auto": "Ежедневно",
   "inst.lms.roster.trigger.launch": "При запуске",
   "inst.lms.roster.source.both": "{n, plural, one {# в Noema и {lms}} few {# в Noema и {lms}} many {# в Noema и {lms}} other {# в Noema и {lms}}}",
-  "inst.lms.roster.source.noema": "{n, plural, one {# только в Noema} few {# только в Noema} many {# только в Noema} other {# только в Noema}}",
   "inst.lms.roster.source.lms": "{n, plural, one {# в {lms}, ещё не в Noema} few {# в {lms}, ещё не в Noema} many {# в {lms}, ещё не в Noema} other {# в {lms}, ещё не в Noema}}",
   "inst.lms.roster.sourceTip.both": "В списке курса в {lms} и в этом классе.",
-  "inst.lms.roster.sourceTip.noema": "В этом классе, но не в списке курса в {lms}. Добавленные в Noema остаются; пришедшие из {lms} уходят, когда список применяется.",
   "inst.lms.roster.sourceTip.lms": "Их имена остаются в {lms}: они попадут в класс, когда впервые откроют Noema из курса.",
   "inst.lms.roster.lmsUnread": "Список из {lms} сейчас не удалось прочитать.",
   "inst.lms.marks.title": "Оценки обратно в {lms}",
@@ -221,5 +219,11 @@
   "inst.lms.launch.sharedTip": "Только то, что {lms} отправил при входе. Noema хранит это в твоём аккаунте.",
   "inst.lms.launch.fact.name": "Имя",
   "inst.lms.launch.fact.email": "Эл. почта",
-  "inst.lms.launch.fact.role": "Роль"
+  "inst.lms.launch.fact.role": "Роль",
+  "inst.lms.roster.source.here": "{n, plural, one {# добавлен здесь} few {# добавлены здесь} many {# добавлены здесь} other {# добавлены здесь}}",
+  "inst.lms.roster.source.left": "{n, plural, one {# покинул {lms}} few {# покинули {lms}} many {# покинули {lms}} other {# покинули {lms}}}",
+  "inst.lms.roster.sourceTip.here": "Добавлены в Noema, их нет в списке курса в {lms}. Они остаются при синхронизации.",
+  "inst.lms.roster.sourceTip.left": "Пришли из {lms} и больше не в его курсе. Покинут класс при следующей синхронизации.",
+  "inst.lms.roster.syncNow": "Синхронизировать",
+  "inst.lms.roster.syncNowTip": "Берёт список курса из {lms} сейчас: новые входят, ушедшие из {lms} выходят."
 }

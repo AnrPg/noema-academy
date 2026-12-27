@@ -188,10 +188,8 @@
   "inst.lms.roster.trigger.auto": "Quotidien",
   "inst.lms.roster.trigger.launch": "Au lancement",
   "inst.lms.roster.source.both": "{n, plural, one {# dans Noema et {lms}} many {# dans Noema et {lms}} other {# dans Noema et {lms}}}",
-  "inst.lms.roster.source.noema": "{n, plural, one {# seulement dans Noema} many {# seulement dans Noema} other {# seulement dans Noema}}",
   "inst.lms.roster.source.lms": "{n, plural, one {# dans {lms}, pas encore dans Noema} many {# dans {lms}, pas encore dans Noema} other {# dans {lms}, pas encore dans Noema}}",
   "inst.lms.roster.sourceTip.both": "Sur la liste du cours dans {lms} et dans cette classe.",
-  "inst.lms.roster.sourceTip.noema": "Dans cette classe mais pas sur la liste du cours dans {lms}. Les personnes ajoutées dans Noema restent ; celles venues de {lms} partent quand la liste est appliquée.",
   "inst.lms.roster.sourceTip.lms": "Leurs noms restent dans {lms} : ils rejoignent la classe la première fois qu’ils ouvrent Noema depuis le cours.",
   "inst.lms.roster.lmsUnread": "La liste de {lms} n’a pas pu être lue pour l’instant.",
   "inst.lms.marks.title": "Notes renvoyées à {lms}",
@@ -221,5 +219,11 @@
   "inst.lms.launch.sharedTip": "Seulement ce que {lms} a envoyé à ta connexion. Noema le garde avec ton compte.",
   "inst.lms.launch.fact.name": "Nom",
   "inst.lms.launch.fact.email": "E-mail",
-  "inst.lms.launch.fact.role": "Rôle"
+  "inst.lms.launch.fact.role": "Rôle",
+  "inst.lms.roster.source.here": "{n, plural, one {# ajouté ici} many {# ajoutés ici} other {# ajoutés ici}}",
+  "inst.lms.roster.source.left": "{n, plural, one {# a quitté {lms}} many {# ont quitté {lms}} other {# ont quitté {lms}}}",
+  "inst.lms.roster.sourceTip.here": "Ajoutés dans Noema, pas sur la liste du cours dans {lms}. Ils restent lors de la synchronisation.",
+  "inst.lms.roster.sourceTip.left": "Ils venaient de {lms} et ne sont plus dans son cours. Ils quittent la classe à la prochaine synchronisation.",
+  "inst.lms.roster.syncNow": "Synchroniser",
+  "inst.lms.roster.syncNowTip": "Reprend maintenant la liste du cours depuis {lms} : les nouveaux entrent, ceux qui ont quitté {lms} sortent."
 }

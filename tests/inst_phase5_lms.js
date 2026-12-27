@@ -118,6 +118,21 @@ const SHOTS = process.env.SHOTS || '';
       ok(/2 join/.test(await text(page, cl)) && /1 leaves/.test(await text(page, cl)), 'two join, one leaves (gone from the course)');
       ok(/Dan Kostas/.test(await text(page, cl)), 'each by the name the teacher may see');
       await fits(page, 'the class list, compare', 'lms-classlist-compare');
+      // review 1 S2-13: people (C) tells those added here (they stay) from those who left the platform (they leave)
+      await page.click(`${cl} [data-view="people"]`);
+      ok(await until(page, s => !!document.querySelector(s), `${cl} .lm-src-left`), 'people: a group of those who left Moodle');
+      ok(
+        (await page.$$(`${cl} .lm-src-left li`)).length === 1 && (await page.$$(`${cl} .lm-src-here li`)).length === 2,
+        'one left Moodle (leaves at the next sync), two added here (stay)',
+      );
+      ok(
+        /1 left Moodle/.test(await text(page, `${cl} .lm-src-left h2`)) && /2 added here/.test(await text(page, `${cl} .lm-src-here h2`)),
+        'each group says so',
+      );
+      ok(!!(await page.$(`${cl} .lm-sync-now`)), 'Sync now at the top of people');
+      await fits(page, 'the class list, people before a sync', 'lms-classlist-people-before');
+      await page.click(`${cl} [data-view="compare"]`);
+      await page.waitForSelector(`${cl} .lm-apply`, { timeout: 10000 });
       await page.click(`${cl} .lm-apply`);
       ok(await until(page, s => /Everyone matches/.test(document.querySelector(s)?.textContent || ''), cl), 'Apply: everyone matches now');
       const space = await fake.client(P.teacher).classGetSpace({ tenantId: T, classId: demo.classId });
@@ -146,9 +161,11 @@ const SHOTS = process.env.SHOTS || '';
       await page.click(`${cl} [data-view="people"]`);
       ok(await until(page, s => !!document.querySelector(s), `${cl} .lm-src-both`), 'people: grouped by where they come from');
       ok(
-        !!(await page.$(`${cl} .lm-src-noema`)) && !!(await page.$(`${cl} .lm-src-lms`)),
-        'in Noema only, and on the platform not yet in Noema',
+        !!(await page.$(`${cl} .lm-src-here`)) && !(await page.$(`${cl} .lm-src-left`)) && !!(await page.$(`${cl} .lm-src-lms`)),
+        'after the sync: added here stay, no one left; on the platform not yet in Noema',
       );
+      await page.click(`${cl} .lm-sync-now`);
+      ok(await until(page, () => /0 joined, 0 left/.test(document.body.textContent || '')), 'Sync now: the list applied (nothing new)');
       await fits(page, 'the class list, people', 'lms-classlist-people');
       ok(
         (await go(page, '#/inst', 'noema-inst-home')) && (await go(page, `#/inst/lms/class/${demo.classId}`, `${cl} .lm-src-both`)),

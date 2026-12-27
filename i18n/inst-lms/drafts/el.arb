@@ -188,10 +188,8 @@
   "inst.lms.roster.trigger.auto": "Ημερήσια",
   "inst.lms.roster.trigger.launch": "Σε εκκίνηση",
   "inst.lms.roster.source.both": "{n, plural, one {# στο Noema και στο {lms}} other {# στο Noema και στο {lms}}}",
-  "inst.lms.roster.source.noema": "{n, plural, one {# μόνο στο Noema} other {# μόνο στο Noema}}",
   "inst.lms.roster.source.lms": "{n, plural, one {# στο {lms}, όχι ακόμη στο Noema} other {# στο {lms}, όχι ακόμη στο Noema}}",
   "inst.lms.roster.sourceTip.both": "Στη λίστα του μαθήματος στο {lms} και σε αυτή την τάξη.",
-  "inst.lms.roster.sourceTip.noema": "Σε αυτή την τάξη αλλά όχι στη λίστα του μαθήματος στο {lms}. Όσοι προστέθηκαν στο Noema μένουν· όσοι ήρθαν από το {lms} φεύγουν όταν εφαρμοστεί η λίστα.",
   "inst.lms.roster.sourceTip.lms": "Τα ονόματά τους μένουν στο {lms}: μπαίνουν στην τάξη την πρώτη φορά που ανοίγουν το Noema από το μάθημα.",
   "inst.lms.roster.lmsUnread": "Η λίστα από το {lms} δεν διαβάστηκε αυτή τη στιγμή.",
   "inst.lms.marks.title": "Βαθμοί πίσω στο {lms}",
@@ -221,5 +219,11 @@
   "inst.lms.launch.sharedTip": "Μόνο ό,τι έστειλε το {lms} όταν συνδέθηκες. Το Noema το κρατά στον λογαριασμό σου.",
   "inst.lms.launch.fact.name": "Όνομα",
   "inst.lms.launch.fact.email": "E-mail",
-  "inst.lms.launch.fact.role": "Ρόλος"
+  "inst.lms.launch.fact.role": "Ρόλος",
+  "inst.lms.roster.source.here": "{n, plural, one {# προστέθηκε εδώ} other {# προστέθηκαν εδώ}}",
+  "inst.lms.roster.source.left": "{n, plural, one {# έφυγε από το {lms}} other {# έφυγαν από το {lms}}}",
+  "inst.lms.roster.sourceTip.here": "Προστέθηκαν στο Noema, δεν είναι στη λίστα του μαθήματος στο {lms}. Μένουν όταν συγχρονίζεται η λίστα.",
+  "inst.lms.roster.sourceTip.left": "Ήρθαν από το {lms} και δεν είναι πια στο μάθημά του. Φεύγουν από την τάξη στον επόμενο συγχρονισμό.",
+  "inst.lms.roster.syncNow": "Συγχρονισμός τώρα",
+  "inst.lms.roster.syncNowTip": "Παίρνει τώρα τη λίστα του μαθήματος από το {lms}: όσοι ήρθαν μπαίνουν, όσοι έφυγαν από το {lms} βγαίνουν."
 }
