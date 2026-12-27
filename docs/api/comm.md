@@ -1604,7 +1604,8 @@ Output:
               "grades.report",
               "tdev.observation",
               "wellbeing.escalated",
-              "wellbeing.contact"
+              "wellbeing.contact",
+              "wellbeing.role"
             ]
           },
           "params": {
@@ -2104,6 +2105,16 @@ Output:
           "maxItems": 2
         },
         "wellbeing.contact": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "wellbeing.role": {
           "type": "array",
           "items": {
             "enum": [
@@ -4492,6 +4503,16 @@ Input:
             ]
           },
           "maxItems": 2
+        },
+        "wellbeing.role": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
         }
       },
       "additionalProperties": false
@@ -4721,6 +4742,16 @@ Output:
           "maxItems": 2
         },
         "wellbeing.contact": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "push"
+            ]
+          },
+          "maxItems": 2
+        },
+        "wellbeing.role": {
           "type": "array",
           "items": {
             "enum": [

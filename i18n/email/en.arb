@@ -293,5 +293,13 @@
   "email.notify.wellbeing.contact.body": "A counsellor at the school would like to talk with you. Open the app to see who.",
   "@email.notify.wellbeing.contact.body": {
     "description": "E-mail body of a notification of kind wellbeing.contact (docs/adr/097). No names, signals or notes."
+  },
+  "email.notify.wellbeing.role.subject": "{event, select, given {A wellbeing role was given} ended {A wellbeing role was ended} other {A wellbeing role changed}}",
+  "@email.notify.wellbeing.role.subject": {
+    "description": "Subject of a notification of kind wellbeing.role (phase-4 review S1-01): the counsellor or wellbeing alert reviewer role was given to someone, or ended. Short. {event}: given, ended."
+  },
+  "email.notify.wellbeing.role.body": "{event, select, given {Someone at the school was given a role that reads wellbeing alerts. Open the app to see who gave it, and to whom.} ended {A role that reads wellbeing alerts was ended at the school. Open the app to see whose.} other {A role that reads wellbeing alerts changed at the school. Open the app to see it.}}",
+  "@email.notify.wellbeing.role.body": {
+    "description": "E-mail body of a notification of kind wellbeing.role (phase-4 review S1-01). No names: the app shows them. {event}: given, ended."
   }
 }

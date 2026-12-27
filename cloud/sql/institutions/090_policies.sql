@@ -15,6 +15,30 @@ create or replace function inst.unit_builtin_allows(p_role text, p_action text) 
 $$;
 revoke all on function inst.unit_builtin_allows(text, text) from public;
 
+-- a notification gets its deliveries from the person's own choices, which the one who tells them cannot read (security
+-- definer); before a person chooses, e-mail for the kinds of DEFAULT_CHANNELS (src/contracts/notify.ts) that name it
+create or replace function inst.notification_plan() returns trigger
+language plpgsql security definer set search_path = pg_catalog, inst as $$
+declare
+  p inst.notify_prefs%rowtype;
+  chans jsonb;
+  c text;
+begin
+  select * into p from inst.notify_prefs where person_id = new.person_id;
+  chans := coalesce(p.channels -> new.kind,
+                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report', 'tdev.observation', 'wellbeing.escalated', 'wellbeing.contact', 'wellbeing.role') then '["email"]'::jsonb else '[]'::jsonb end);
+  for c in select jsonb_array_elements_text(chans) loop
+    if c in ('email', 'push') then
+      insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)
+      values (new.id, c, new.person_id,
+              inst.quiet_end(new.created_at, p.quiet_from, p.quiet_to, coalesce(p.time_zone, 'UTC')))
+      on conflict do nothing;
+    end if;
+  end loop;
+  return new;
+end $$;
+revoke all on function inst.notification_plan() from public;
+
 -- tenants
 alter table inst.tenants enable row level security;
 drop policy if exists tenants_read on inst.tenants;
@@ -363,7 +387,7 @@ drop policy if exists notifications_change on inst.notifications;
 drop policy if exists notifications_remove on inst.notifications;
 drop policy if exists notifications_own on inst.notifications;
 create policy notifications_read on inst.notifications for select using (person_id = inst.current_person());
-create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id) and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) or kind = 'enrol.joined' or kind = 'comm.message' or (kind = 'comm.announcement' and inst.person_holds(tenant_id, array['staff'])) or kind = 'office.booked' or kind = 'office.cancelled' or (kind = 'office.reminder' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.escalated' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.contact' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']))));
+create policy notifications_create on inst.notifications for insert with check (created_by = inst.current_person() and inst.person_holds(tenant_id) and (inst.person_holds(tenant_id, array['owner', 'admin', 'teacher']) or kind = 'enrol.joined' or kind = 'comm.message' or (kind = 'comm.announcement' and inst.person_holds(tenant_id, array['staff'])) or kind = 'office.booked' or kind = 'office.cancelled' or (kind = 'office.reminder' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.escalated' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.contact' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff'])) or (kind = 'wellbeing.role' and inst.person_holds(tenant_id, array['owner', 'admin', 'teacher', 'staff']))));
 create policy notifications_change on inst.notifications for update using (person_id = inst.current_person()) with check (person_id = inst.current_person());
 
 -- notification_deliveries

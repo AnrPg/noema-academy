@@ -148,5 +148,7 @@
   "inst.notify.kind.wellbeing.escalated.title": "Тебе передан сигнал о благополучии",
   "inst.notify.kind.wellbeing.escalated.name": "Переданные тебе сигналы о благополучии",
   "inst.notify.kind.wellbeing.contact.title": "Школьный психолог хотел бы с тобой поговорить",
-  "inst.notify.kind.wellbeing.contact.name": "Приглашения к разговору от школьного психолога"
+  "inst.notify.kind.wellbeing.contact.name": "Приглашения к разговору от школьного психолога",
+  "inst.notify.kind.wellbeing.role.title": "{event, select, given {Назначена роль по благополучию} ended {Снята роль по благополучию} other {Изменилась роль по благополучию}}",
+  "inst.notify.kind.wellbeing.role.name": "Назначение и снятие ролей по благополучию"
 }

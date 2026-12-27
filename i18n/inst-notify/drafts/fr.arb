@@ -148,5 +148,7 @@
   "inst.notify.kind.wellbeing.escalated.title": "Une alerte de bien-être t’a été transmise",
   "inst.notify.kind.wellbeing.escalated.name": "Alertes de bien-être qui te sont transmises",
   "inst.notify.kind.wellbeing.contact.title": "Un conseiller aimerait te parler",
-  "inst.notify.kind.wellbeing.contact.name": "Invitations du conseiller à parler"
+  "inst.notify.kind.wellbeing.contact.name": "Invitations du conseiller à parler",
+  "inst.notify.kind.wellbeing.role.title": "{event, select, given {Un rôle de bien-être a été attribué} ended {Un rôle de bien-être a pris fin} other {Un rôle de bien-être a changé}}",
+  "inst.notify.kind.wellbeing.role.name": "Rôles de bien-être attribués ou retirés"
 }

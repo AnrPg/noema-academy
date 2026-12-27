@@ -116,7 +116,9 @@ const ok = (cond, what) => {
     ok(why(r) === rule, `${what} (got ${why(r)})`);
   };
   const iso = t => new Date(t).toISOString();
-  const told = async p => (await store.transact(p, tx => tx.notify.mine(null, 100, false))).filter(x => x.kind.startsWith('wellbeing.'));
+  const mine = async p => store.transact(p, tx => tx.notify.mine(null, 100, false));
+  const told = async p => (await mine(p)).filter(x => x.kind.startsWith('wellbeing.') && x.kind !== 'wellbeing.role');
+  const roleNews = async p => (await mine(p)).filter(x => x.kind === 'wellbeing.role');
 
   /* a school in a tree: o owns it; t teaches 3B (l1, l2) in the maths department; u teaches 3C (m) under the root; c is the
      school's counsellor (at the root), r a wellbeing alert reviewer of the maths department; g is l1's guardian */
@@ -146,6 +148,7 @@ const ok = (cond, what) => {
     ['c', 'staff'],
     ['r', 'staff'],
     ['g', 'guardian'],
+    ['a', 'admin'],
   ])
     await store.transact('o', tx => tx.tenancy.addMembership({ tenantId, personId: p, roles: [role], status: 'active', createdAt: now, updatedAt: now }));
   await call('audit.sign_dpa', { tenantId, textVersion: 'dpa@2026-12-23', signerName: 'O', signerRole: 'Owner' }, 'o');
@@ -161,11 +164,50 @@ const ok = (cond, what) => {
   await call('org.create_unit', { tenantId, parentId: maths, kind: 'class', name: '3B', classId: c3b }, 'o');
   await call('org.create_unit', { tenantId, parentId: root, kind: 'class', name: '3C', classId: c3c }, 'o');
 
-  /* 1 · the two wellbeing roles, and only they */
-  ok(code(await run('iam.assign_role', { tenantId, unitId: root, personId: 'c', role: 'counsellor' }, 'o')) === 'ok', 'o makes c the school counsellor');
+  /* 1 · the two wellbeing roles, and only they; nobody gives one to themselves, and giving or ending one is told
+     (phase-4 review S1-01) */
+  for (const [p, role] of [
+    ['o', 'counsellor'],
+    ['a', 'counsellor'],
+    ['o', 'wellbeing_reviewer'],
+  ])
+    refused(
+      await run('iam.assign_role', { tenantId, unitId: root, personId: p, role }, p),
+      'wellbeing_self',
+      `${p} (a manager) gives themselves no ${role} role`,
+    );
+  ok(
+    (await store.transact('o', tx => tx.audit.search(tenantId, { action: 'iam.assign_role', limit: 500 }))).some(
+      x => x.action === 'iam.assign_role' && x.outcome === 'denied' && x.reasons.includes('wellbeing_self'),
+    ),
+    'the refusal is audited',
+  );
+  ok((await store.transact('o', tx => tx.school.unitRoles(tenantId, { personId: 'o' }))).length === 0, 'o holds no wellbeing role');
+  ok(code(await run('iam.assign_role', { tenantId, unitId: root, personId: 'c', role: 'counsellor' }, 'a')) === 'ok', 'a makes c the school counsellor');
+  const toO = await roleNews('o');
+  ok(
+    toO.length === 1 && toO[0].params.event === 'given' && toO[0].params.personId === 'c' && toO[0].params.role === 'counsellor',
+    'the school had no counsellor: its owner o is told',
+  );
+  ok((await roleNews('a')).length === 0 && (await roleNews('c')).length === 0, 'neither the giver nor c is told');
+  ok(
+    (await store.transact('o', tx => tx.audit.search(tenantId, { action: 'iam.assign_role', limit: 500 }))).some(
+      x => x.action === 'iam.assign_role' && x.outcome === 'ok' && x.target === 'c' && x.reasons.includes('told:1'),
+    ),
+    'the audit records whom it was told to (how many)',
+  );
   ok(
     code(await run('iam.assign_role', { tenantId, unitId: maths, personId: 'r', role: 'wellbeing_reviewer' }, 'o')) === 'ok',
     'o makes r a wellbeing alert reviewer of the maths department',
+  );
+  const toC0 = await roleNews('c');
+  ok(toC0.length === 1 && toC0[0].params.event === 'given' && toC0[0].params.personId === 'r', 'the counsellor c is told');
+  ok((await roleNews('o')).length === 1, 'the owner is not told again: the school has a counsellor');
+  const extra = data(await run('iam.assign_role', { tenantId, unitId: maths, personId: 'u', role: 'wellbeing_reviewer' }, 'o'));
+  ok(code(await run('iam.revoke_role', { tenantId, unitRoleId: extra.id }, 'o')) === 'ok', 'o ends u’s reviewer role');
+  ok(
+    (await roleNews('c')).some(x => x.params.event === 'ended' && x.params.personId === 'u'),
+    'the counsellor is told that it ended too',
   );
   refused(
     await run('iam.define_role', { tenantId, name: 'Pastoral', actions: ['learner.view', 'wellbeing.review'] }, 'o'),
@@ -477,7 +519,7 @@ const ok = (cond, what) => {
       `${loc}: the two roles have their names`,
     );
     ok(
-      ['wellbeing.escalated', 'wellbeing.contact'].every(k => typeof arb('inst-notify', loc)[`inst.notify.kind.${k}.title`] === 'string'),
+      ['wellbeing.escalated', 'wellbeing.contact', 'wellbeing.role'].every(k => typeof arb('inst-notify', loc)[`inst.notify.kind.${k}.title`] === 'string'),
       `${loc}: the notifications have their words`,
     );
     ok(!/alert|Hinweis|ειδοποίηση|alerte|сигнал/i.test(arb('inst-notify', loc)['inst.notify.kind.wellbeing.contact.title']), `${loc}: an invitation never says “alert”`);

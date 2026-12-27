@@ -148,5 +148,7 @@
   "inst.notify.kind.wellbeing.escalated.title": "Σου παραδόθηκε μια ειδοποίηση ευημερίας",
   "inst.notify.kind.wellbeing.escalated.name": "Ειδοποιήσεις ευημερίας που σου παραδίδονται",
   "inst.notify.kind.wellbeing.contact.title": "Ένας σύμβουλος θα ήθελε να μιλήσει μαζί σου",
-  "inst.notify.kind.wellbeing.contact.name": "Προσκλήσεις για συζήτηση από τον σύμβουλο"
+  "inst.notify.kind.wellbeing.contact.name": "Προσκλήσεις για συζήτηση από τον σύμβουλο",
+  "inst.notify.kind.wellbeing.role.title": "{event, select, given {Δόθηκε ένας ρόλος ευημερίας} ended {Έληξε ένας ρόλος ευημερίας} other {Άλλαξε ένας ρόλος ευημερίας}}",
+  "inst.notify.kind.wellbeing.role.name": "Ρόλοι ευημερίας που δίνονται ή λήγουν"
 }

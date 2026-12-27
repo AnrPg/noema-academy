@@ -9,6 +9,7 @@
  * role in the row's tenant, do they stand in a relation to someone in it.
  */
 import type { Role } from './tenancy.ts';
+import { DEFAULT_CHANNELS, NOTIFY_KINDS } from './notify.ts';
 
 /** What authorize() decides about (src/features/identity/domain/authorize.ts); grants name them too. */
 export const ACTIONS = [
@@ -832,6 +833,9 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             // counsellors, and a counsellor invites someone to talk; neither names a signal or a note
             { all: [{ is: { column: 'kind', value: 'wellbeing.escalated' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
             { all: [{ is: { column: 'kind', value: 'wellbeing.contact' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            // a wellbeing role given or ended (phase-4 review S1-01): whoever gave or ended it tells the counsellors (or
+            // the owners); it names the role, the person and the unit only
+            { all: [{ is: { column: 'kind', value: 'wellbeing.role' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
           ],
         },
       ],
@@ -2942,6 +2946,41 @@ function renderUnitRoles(): string[] {
   ];
 }
 
+/**
+ * How a notification gets its deliveries (010_notify.sql's trigger): the person's own choices, else e-mail for the kinds
+ * whose DEFAULT_CHANNELS name it. Generated here, after every file that adds kinds, so that no file redefines it with a list
+ * of its own and running an older file again drops no kind (phase-4 review S1-22).
+ */
+function renderNotificationPlan(): string[] {
+  const mailed = NOTIFY_KINDS.filter(k => DEFAULT_CHANNELS[k].includes('email')).map(literal);
+  return [
+    "-- a notification gets its deliveries from the person's own choices, which the one who tells them cannot read (security",
+    '-- definer); before a person chooses, e-mail for the kinds of DEFAULT_CHANNELS (src/contracts/notify.ts) that name it',
+    'create or replace function inst.notification_plan() returns trigger',
+    'language plpgsql security definer set search_path = pg_catalog, inst as $$',
+    'declare',
+    '  p inst.notify_prefs%rowtype;',
+    '  chans jsonb;',
+    '  c text;',
+    'begin',
+    '  select * into p from inst.notify_prefs where person_id = new.person_id;',
+    '  chans := coalesce(p.channels -> new.kind,',
+    `                    case when new.kind in (${mailed.join(', ')}) then '["email"]'::jsonb else '[]'::jsonb end);`,
+    '  for c in select jsonb_array_elements_text(chans) loop',
+    "    if c in ('email', 'push') then",
+    '      insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)',
+    '      values (new.id, c, new.person_id,',
+    "              inst.quiet_end(new.created_at, p.quiet_from, p.quiet_to, coalesce(p.time_zone, 'UTC')))",
+    '      on conflict do nothing;',
+    '    end if;',
+    '  end loop;',
+    '  return new;',
+    'end $$;',
+    'revoke all on function inst.notification_plan() from public;',
+    '',
+  ];
+}
+
 /** The row-level security of every table (dropped and created again: safe to run more than once). */
 export function renderRls(policies: readonly TablePolicy[] = TABLE_POLICIES): string {
   const out: string[] = [
@@ -2950,7 +2989,7 @@ export function renderRls(policies: readonly TablePolicy[] = TABLE_POLICIES): st
     '-- safe to run again. The API connects as noema_app, which owns no table, so these always apply to it.',
     '',
   ];
-  if (policies === TABLE_POLICIES) out.push(...renderUnitRoles());
+  if (policies === TABLE_POLICIES) out.push(...renderUnitRoles(), ...renderNotificationPlan());
   for (const p of policies) {
     const t = `inst.${ident(p.table)}`;
     out.push(`-- ${p.table}`, `alter table ${t} enable row level security;`);

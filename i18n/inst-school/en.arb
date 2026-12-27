@@ -272,6 +272,10 @@
   "@inst.school.problem.wellbeing_roles": {
     "description": "Refusal: a role the tenant defines may not allow reading wellbeing alerts (only the built-in counsellor and wellbeing alert reviewer roles do)"
   },
+  "inst.school.problem.wellbeing_self": "Nobody gives themselves a wellbeing role: ask another manager to give it to you.",
+  "@inst.school.problem.wellbeing_self": {
+    "description": "Refusal: a manager tried to give themselves the counsellor or wellbeing alert reviewer role (phase-4 review S1-01); another manager must give it"
+  },
   "inst.school.role.counsellor": "School counsellor",
   "@inst.school.role.counsellor": {
     "description": "A built-in unit role: the school counsellor, who reviews wellbeing alerts about the unit's learners and decides whether to invite someone to talk"

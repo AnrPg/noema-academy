@@ -967,6 +967,15 @@ try:
     ok(psql(ou.format(id='ou_bteach2', parent="'ou_blang01'", kind='other', who='t', cls='null'), 't', expect_error=True) and psql(ou.format(id='ou_bteach3', parent="'ou_broot01'", kind='other', who='t', cls='null'), 't', expect_error=True), '… so they make a unit in maths, and none beside or above it')
     ok(psql("insert into inst.unit_roles (id, tenant_id, unit_id, person_id, role, granted_by, granted_at) values ('ur_bt00002', 'tn_b', 'ou_blang01', 's', 'staff', 't', 1)", 't', expect_error=True), 'they give no role beside')
     ok(psql("select count(*) from inst.org_units", 'a') == ['0'] and psql("select count(*) from inst.unit_roles", 'a') == ['0'], 'another tenant sees no unit and no role of B')
+    # phase-4 review S1-01: nobody gives themselves a wellbeing role, the owner neither; who is told of one given or ended
+    ok(all(psql(f"insert into inst.unit_roles (id, tenant_id, unit_id, person_id, role, granted_by, granted_at) values ('ur_bself01', 'tn_b', 'ou_broot01', 'b', '{r}', 'b', 1)", 'b', expect_error=True) for r in ('counsellor', 'wellbeing_reviewer')),
+       'S1-01: the owner gives themselves no counsellor or wellbeing reviewer role')
+    psql("insert into inst.unit_roles (id, tenant_id, unit_id, person_id, role, granted_by, granted_at) values ('ur_bcoun01', 'tn_b', 'ou_broot01', 's', 'counsellor', 'b', 1)", 'b')
+    ok(psql("select string_agg(x, ',') from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 't') x", 'b') == ['s'] and psql("select string_agg(x, ',') from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 's') x", 'b') == ['b'],
+       'S1-01: a wellbeing role given or ended is told to the other counsellors, else the owners')
+    ok(psql("select count(*) from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 'x')", 'a') == ['0'] and psql("select count(*) from inst.wellbeing_role_watchers('tn_b', 'ou_broot01', 'x')", 's') == ['0'],
+       'S1-01: … answered only to whom may give roles in the unit')
+    psql("delete from inst.unit_roles where id = 'ur_bcoun01'")
     psql("update inst.unit_roles set revoked_by = 'b', revoked_at = 2 where id = 'ur_bt00001'", 'b')
     ok(psql("select inst.person_may_in_unit('tn_b', 'ou_bcls001', 'unit.manage')", 't') == ['f'], 'an ended role allows nothing')
     psql("insert into inst.resources (id, tenant_id, kind, name, created_by, created_at) values ('rs_broom01', 'tn_b', 'room', 'Room 1', 'b', 1)", 'b')

@@ -68,6 +68,7 @@
   "inst.school.role.staff": "Büro der Einheit",
   "inst.school.branding.own_theme": "Dein Logo und deine Akzentfarbe stehen neben der eigenen Figur und dem eigenen Design jeder Person; sie ersetzen sie nie.",
   "inst.school.problem.wellbeing_roles": "Wohlbefindens-Hinweise lesen nur die Schulberatung und die Prüfperson für Wohlbefindens-Hinweise: Gib stattdessen eine dieser Rollen.",
+  "inst.school.problem.wellbeing_self": "Niemand gibt sich selbst eine Rolle für Wohlbefinden: Bitte eine andere verwaltende Person, sie dir zu geben.",
   "inst.school.role.counsellor": "Schulberatung",
   "inst.school.role.wellbeing_reviewer": "Prüfperson für Wohlbefindens-Hinweise",
   "inst.school.nav.tree": "Struktur",

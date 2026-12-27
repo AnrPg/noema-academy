@@ -77,6 +77,11 @@ export function notificationLink(kind: NotifyKind, params: Readonly<Record<strin
     }
     case 'wellbeing.contact':
       return null;
+    // a wellbeing role given or ended (phase-4 review S1-01): the unit's roles
+    case 'wellbeing.role': {
+      const u = id('unitId');
+      return u ? `#/inst/school/structure/${u}` : '#/inst/school/structure';
+    }
   }
 }
 

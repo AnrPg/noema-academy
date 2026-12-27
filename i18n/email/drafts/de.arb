@@ -64,5 +64,7 @@
   "email.notify.wellbeing.escalated.subject": "Ein Wohlbefindens-Hinweis für dich",
   "email.notify.wellbeing.escalated.body": "Dir wurde ein Wohlbefindens-Hinweis zur Prüfung übergeben. Öffne die App, um ihn zu sehen.",
   "email.notify.wellbeing.contact.subject": "Eine Einladung zum Gespräch",
-  "email.notify.wellbeing.contact.body": "Die Schulberatung möchte mit dir sprechen. Öffne die App, um zu sehen, wer."
+  "email.notify.wellbeing.contact.body": "Die Schulberatung möchte mit dir sprechen. Öffne die App, um zu sehen, wer.",
+  "email.notify.wellbeing.role.subject": "{event, select, given {Eine Rolle für Wohlbefinden wurde vergeben} ended {Eine Rolle für Wohlbefinden wurde beendet} other {Eine Rolle für Wohlbefinden hat sich geändert}}",
+  "email.notify.wellbeing.role.body": "{event, select, given {Jemand an der Schule hat eine Rolle erhalten, die Hinweise zum Wohlbefinden liest. Öffne die App, um zu sehen, wer sie wem gegeben hat.} ended {An der Schule wurde eine Rolle beendet, die Hinweise zum Wohlbefinden liest. Öffne die App, um zu sehen, wessen.} other {An der Schule hat sich eine Rolle geändert, die Hinweise zum Wohlbefinden liest. Öffne die App, um sie zu sehen.}}"
 }

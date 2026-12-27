@@ -595,5 +595,13 @@
   "inst.notify.kind.wellbeing.contact.name": "Invitations to talk from the counsellor",
   "@inst.notify.kind.wellbeing.contact.name": {
     "description": "The kind wellbeing.contact as a row of the settings."
+  },
+  "inst.notify.kind.wellbeing.role.title": "{event, select, given {A wellbeing role was given} ended {A wellbeing role was ended} other {A wellbeing role changed}}",
+  "@inst.notify.kind.wellbeing.role.title": {
+    "description": "A notification of kind wellbeing.role in the list (phase-4 review S1-01): someone was given, or lost, the counsellor or wellbeing alert reviewer role; told to the school's counsellors (or its owners when it has none). {event}: given, ended. One short sentence."
+  },
+  "inst.notify.kind.wellbeing.role.name": "Wellbeing roles given or ended",
+  "@inst.notify.kind.wellbeing.role.name": {
+    "description": "The kind wellbeing.role as a row of the settings (a short name of what is told)."
   }
 }

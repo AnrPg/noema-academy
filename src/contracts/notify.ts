@@ -31,11 +31,17 @@ export const NOTIFY_KINDS = [
   // no note: only who would like to talk, and about whom)
   'wellbeing.escalated',
   'wellbeing.contact',
+  // a wellbeing role (counsellor, wellbeing alert reviewer) given or ended, told to the school's counsellors, or its owners
+  // when it has none (phase-4 review S1-01); params { event: WELLBEING_ROLE_EVENTS, role, personId, unitId }
+  'wellbeing.role',
 ] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
 /** What happened to a peer observation, the `event` of a notification of kind tdev.observation (its words choose by it). */
 export const OBSERVATION_EVENTS = ['requested', 'submitted', 'declined'] as const;
 export type ObservationEvent = (typeof OBSERVATION_EVENTS)[number];
+/** What happened to a wellbeing role, the `event` of a notification of kind wellbeing.role. */
+export const WELLBEING_ROLE_EVENTS = ['given', 'ended'] as const;
+export type WellbeingRoleEvent = (typeof WELLBEING_ROLE_EVENTS)[number];
 export const isNotifyKind = (k: string): k is NotifyKind => (NOTIFY_KINDS as readonly string[]).includes(k);
 
 /** Channels besides the app itself, which always gets every notification. */
@@ -63,6 +69,7 @@ export const DEFAULT_CHANNELS: Readonly<Record<NotifyKind, readonly NotifyChanne
   'tdev.observation': ['email'],
   'wellbeing.escalated': ['email'],
   'wellbeing.contact': ['email'],
+  'wellbeing.role': ['email'],
 });
 
 export const NOTIFICATION_ID_PATTERN = '^nt_[A-Za-z0-9_-]{6,64}$';

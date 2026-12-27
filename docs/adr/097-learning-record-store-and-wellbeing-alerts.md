@@ -65,6 +65,12 @@
   `wellbeing.counsel`, are held by nobody else: not a tenant's owner or admin (`authorize`), not a unit's admin role, never a
   role the tenant defines (iam.define_role refuses: `wellbeing_roles`; the database too). A manager gives and takes the two
   roles without holding them.
+- Nobody gives themselves either wellbeing role, a tenant's owner or admin included (phase-4 review S1-01): iam.assign_role
+  refuses it (`wellbeing_self`, audited as a refusal) and so does the database (the trigger
+  inst.unit_role_not_self_wellbeing of 060). Giving or ending a wellbeing role tells the school's other counsellors (the
+  active members holding `counsellor` in any unit), or its owners when it has none, never the person who acted
+  (notification `wellbeing.role`: what happened, the role, the person and the unit; e-mail by default); whom to tell is
+  answered by inst.wellbeing_role_watchers, only to whom may give roles in the unit, and the audit entry counts them.
 - Strict access in the database: `inst.wellbeing_alerts` and `inst.wellbeing_reviews` are read and written only when
   inst.person_wellbeing_for_learner holds (row rule `wellbeingFor`); to anyone else an alert does not exist. An invitation
   to talk is a counsellor's alone (the row rule of `wellbeing_reviews`).

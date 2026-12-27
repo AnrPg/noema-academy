@@ -215,5 +215,13 @@ export function pgWellbeingStore(tx: SqlClient): WellbeingStore {
       ]);
       return rows.map(r => r.id);
     },
+    async roleWatchers(tenantId, unitId, personId) {
+      const rows = await tx.query<{ id: string }>('select x as id from inst.wellbeing_role_watchers($1, $2, $3) as x', [
+        tenantId,
+        unitId,
+        personId,
+      ]);
+      return rows.map(r => r.id);
+    },
   };
 }

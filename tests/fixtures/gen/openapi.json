@@ -51966,7 +51966,8 @@
                                   "grades.report",
                                   "tdev.observation",
                                   "wellbeing.escalated",
-                                  "wellbeing.contact"
+                                  "wellbeing.contact",
+                                  "wellbeing.role"
                                 ]
                               },
                               "params": {
@@ -52668,6 +52669,16 @@
                               "maxItems": 2
                             },
                             "wellbeing.contact": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "wellbeing.role": {
                               "type": "array",
                               "items": {
                                 "enum": [
@@ -56655,6 +56666,16 @@
                           ]
                         },
                         "maxItems": 2
+                      },
+                      "wellbeing.role": {
+                        "type": "array",
+                        "items": {
+                          "enum": [
+                            "email",
+                            "push"
+                          ]
+                        },
+                        "maxItems": 2
                       }
                     },
                     "additionalProperties": false
@@ -56898,6 +56919,16 @@
                               "maxItems": 2
                             },
                             "wellbeing.contact": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "email",
+                                  "push"
+                                ]
+                              },
+                              "maxItems": 2
+                            },
+                            "wellbeing.role": {
                               "type": "array",
                               "items": {
                                 "enum": [
