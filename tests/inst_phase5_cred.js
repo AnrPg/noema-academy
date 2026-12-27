@@ -228,6 +228,8 @@ const { ok } = g;
     {
       const ctx = await sized(w);
       await routeInst(ctx, { fake });
+      // the app as it ships (tests/run_e2e.sh's config.js keeps the classic start and no first-time questions without it)
+      await ctx.addInitScript(() => localStorage.setItem('noema-test:newUI', '1'));
       const page = await ctx.newPage();
       await page.goto(`${url}#/check/${demo.revoked}`);
       ok(await g.seen(page, 'noema-cred-check .ck-verdict[data-status="revoked"]', 30000), 'a fresh visitor: the verdict');
