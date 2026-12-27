@@ -148,6 +148,9 @@ export function pgProgrammeWork(sql: SqlClient): ProgrammeWork {
       ]);
       return rows.map(r => r.tenant_id);
     },
+    async failed(tenantId, now) {
+      await sql.query('select inst.programme_failed($1, $2)', [tenantId, now]);
+    },
     async sources(tenantId, maxOutcomes) {
       const rows = await sql.query<{ s: ProgrammeSources }>('select inst.programme_sources($1, $2) as s', [tenantId, maxOutcomes]);
       const s = rows[0]?.s;

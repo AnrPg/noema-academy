@@ -118,12 +118,20 @@
   above); the ledger by the learner alone; comments by whoever runs evaluations there; triggers keep answers and comments
   no more than the ledger's lines and only while the evaluation is open, and an evaluation's questions and course from
   changing.
+- What those triggers count (phase-4 review S1-07): the learners who answered, kept on the evaluation (`answered`, one more
+  with each line of the ledger) and never taken back, not the ledger's lines, which an erasure deletes while the erased
+  learner's anonymous answer stays; counting the ledger, such an answer refused every later learner of the class.
+- The ledger's lines, the answers and the texts are written only by a learner of the class (the rule `learnsIn`,
+  inst.person_learns_in; phase-4 review S1-16), as the API asks: never by its teachers.
 - Every refusal has its rule (`REPORTS_RULES`; words `inst.reports.problem.<rule>` in i18n/inst-reports, with the tabs,
   columns, levels, question kinds, Likert points, states and export kinds, in the school's words `{classWord}` and
   `{unitWord}`).
 - Erasure and export: a person's lines in the ledger go; their name as who refreshed, wrote, opened, closed, reviewed or
   exported something is anonymised, and they leave the teachers of an evaluation; the answers and approved texts hold no
   name and stay. Their ledger lines and export receipts are part of their export. Record of processing P34.
+- **Retention** (phase-4 review S1-08). An evaluation's free-text comments hold no person and stay with their evaluation
+  as the school's record of it. A report export's row holds ids and counts only (who exported which report) and is kept
+  for accountability (GDPR art. 5(2)), as the audit log is.
 
 ## Consequences
 

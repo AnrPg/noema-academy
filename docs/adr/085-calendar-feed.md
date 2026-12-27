@@ -25,6 +25,9 @@
   keeps the address.
 - Without NOEMA_CALENDAR_KEY the API makes a key for the process and says so in its log (`calendar_key_unset`): the
   addresses then work until it restarts.
+- A production API without NOEMA_CALENDAR_KEY (phase-4 review S1-12) makes no key: it makes and shows no address
+  (`dependency.unavailable`, reason `calendar_key_unset`), its feeds answer 503, and its log says `calendar_key_unset_feeds_off`
+  as an error. An address made by one replica's own key would answer 404 on another and stop at every deploy.
 
 ### The feed: a transport of its own
 
@@ -37,6 +40,12 @@
   own rules decide what is in it. Nothing is cached on the server.
 - **One answer for every failure**: an unknown, reset, disconnected, re-keyed address, a person who left, a switch that is
   off: 404, the same body. 405 for another method, 429 past 120 fetches an hour of one address.
+- **Limits that cost a guess nothing** (phase-4 review S1-11): before any address is looked up, a client address
+  (src/interfaces/client-address.ts: the socket's peer, or the address the outermost of NOEMA_PROXY_HOPS trusted proxies
+  saw) is held to 3600 fetches an hour (`CALENDAR_LIMITS.fetchesPerClientHour`, generous since a calendar service fetches
+  many feeds from few addresses); the 120 an hour of one address are counted only once the address is a feed's. Each
+  limiter keeps at most 50 000 counters, the least recently used going first. While the API drains, the feeds are still
+  read; each fetch is a server span of the transport `calendar` (S1-10).
 - The answer is `text/calendar; charset=utf-8`, `Cache-Control: private, no-cache`, `Referrer-Policy: no-referrer`,
   `X-Robots-Tag: noindex, nofollow`, with an ETag that leaves DTSTAMP out, so If-None-Match gives 304 while nothing
   changed.

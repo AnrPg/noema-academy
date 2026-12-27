@@ -64,5 +64,7 @@
   "email.notify.wellbeing.escalated.subject": "一条交给你的身心健康提醒",
   "email.notify.wellbeing.escalated.body": "有一条身心健康提醒交给你审阅。打开应用查看。",
   "email.notify.wellbeing.contact.subject": "一个谈话邀请",
-  "email.notify.wellbeing.contact.body": "学校的辅导老师想和你谈谈。打开应用查看是谁。"
+  "email.notify.wellbeing.contact.body": "学校的辅导老师想和你谈谈。打开应用查看是谁。",
+  "email.notify.wellbeing.role.subject": "{event, select, given {有人获得了身心健康角色} ended {有人的身心健康角色已结束} other {身心健康角色有变动}}",
+  "email.notify.wellbeing.role.body": "{event, select, given {学校里有人获得了可以查看身心健康提醒的角色。打开应用查看是谁给的、给了谁。} ended {学校里一个可以查看身心健康提醒的角色已结束。打开应用查看是谁的。} other {学校里一个可以查看身心健康提醒的角色有变动。打开应用查看。}}"
 }

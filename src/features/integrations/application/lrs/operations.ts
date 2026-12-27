@@ -82,6 +82,15 @@ const statementView = (s: LrsStatement): Record<string, unknown> => ({
   ...(s.lastError !== null ? { lastError: s.lastError } : {}),
 });
 
+/** where credentials sent to an address go (null: not an address) */
+const originOf = (url: string): string | null => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+};
+
 export function handleLrsOperations(bus: OperationBus, d: LrsDeps): void {
   const event = (ctx: CallContext, name: string, tenant: string, data: unknown): CloudEvent => ({
     specversion: '1.0',
@@ -177,7 +186,9 @@ export function handleLrsOperations(bus: OperationBus, d: LrsDeps): void {
         const was = await tx.lrs.config(input.tenantId);
         if ((was?.revision ?? 0) !== input.revision) return err(stale(was?.revision ?? 0));
         const giving = input.key !== undefined || input.secret !== undefined;
-        if ((giving && (!input.key || !input.secret)) || (!was && !giving))
+        // the credentials go to the endpoint: one on another origin gets them only given again (phase-4 review S1-04)
+        const moved = was !== null && originOf(was.endpoint) !== originOf(endpoint);
+        if ((giving && (!input.key || !input.secret)) || ((!was || moved) && !giving))
           return refuse(tx, ctx, input.tenantId, op, 'credentials_needed', 'Give both the key and the secret of the LRS.');
         const kinds = input.kinds ? LRS_KINDS.filter(k => input.kinds?.includes(k)) : (was?.kinds ?? DEFAULT_LRS_KINDS);
         const credentials = giving ? await d.secrets.seal(`${input.key ?? ''}:${input.secret ?? ''}`) : null;

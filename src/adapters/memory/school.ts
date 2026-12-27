@@ -290,6 +290,8 @@ export function schoolFor(db: { t: SchoolTables }, f: RowFacts): SchoolStore {
       const m = db.t.members.get(`${r.tenantId}|${r.personId}`);
       if (!m || m.status !== 'active') throw rule('role_not_member');
       if (r.role.startsWith('rl_') && db.t.customRoles.get(r.role)?.tenantId !== r.tenantId) throw rule('role_unknown');
+      // nobody gives themselves a wellbeing role (inst.unit_role_not_self_wellbeing, phase-4 review S1-01)
+      if ((r.role === 'counsellor' || r.role === 'wellbeing_reviewer') && r.personId === r.grantedBy) throw rule('wellbeing_self');
       const live = db.t.unitRoles.find(
         x => x.tenantId === r.tenantId && x.unitId === r.unitId && x.personId === r.personId && x.role === r.role && x.revokedAt === null,
       );

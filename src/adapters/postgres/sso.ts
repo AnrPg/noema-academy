@@ -289,11 +289,12 @@ export function pgSsoStore(tx: SqlClient): SsoStore {
       return p ? { ...p, pausedUntil: num(p.pausedUntil) } : null;
     },
     async childSignIn(a, now) {
-      const rows = await tx.query<{ r: Record<string, unknown> }>('select inst.child_sign_in($1, $2, $3::smallint[], $4, $5) as r', [
+      const rows = await tx.query<{ r: Record<string, unknown> }>('select inst.child_sign_in($1, $2, $3::smallint[], $4, $5, $6) as r', [
         a.code,
         'card' in a ? a.card : null,
         'pictures' in a ? a.pictures : null,
         'qrSecret' in a ? a.qrSecret : null,
+        a.client,
         now,
       ]);
       const r = rows[0]?.r ?? { status: 'not_found' };
@@ -310,6 +311,15 @@ export function pgSsoStore(tx: SqlClient): SsoStore {
         default:
           return { status: 'not_found' } satisfies ChildSignInOutcome;
       }
+    },
+    async unlockChildCredential(tenantId, classId, personId, now) {
+      const rows = await tx.query<{ ok: boolean }>('select inst.child_sign_in_unlock($1, $2, $3, $4) as ok', [
+        tenantId,
+        classId,
+        personId,
+        now,
+      ]);
+      return rows[0]?.ok === true;
     },
   };
 }

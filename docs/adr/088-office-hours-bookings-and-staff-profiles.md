@@ -33,6 +33,8 @@
 - **Telling and reminding are TH1-NOT's.** New kinds `office.booked`, `office.cancelled` and `office.reminder` (by default
   e-mail too); the worker reminds a day before each confirmed booking, once, the attendee, whoever booked and the staff
   member. Notifications and events carry ids, never a note or a link.
+- A reminder goes only to those of them still active members of the tenant and with no erasure under way
+  (`inst.office_remind`; phase-4 review S1-23).
 
 ### Office hours and bookings
 
@@ -87,6 +89,8 @@
 - Erasure and export: a person's office hours, the bookings they are in as staff member or attendee and their profile go;
   who booked or cancelled is anonymised elsewhere. Their office hours, bookings and profile settings are parts of their
   export (the published parts are a copy of the settings). Record of processing P28.
+- **Retention** (phase-4 review S1-08). A booking goes, from its end, after the retention category `office_bookings`
+  (default 365 days, 30 to 1825).
 
 ## Consequences
 

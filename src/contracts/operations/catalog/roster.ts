@@ -10,6 +10,7 @@ import { arr, bool, int, obj, oneOf, str } from '../schemas.ts';
 import type { OperationDescriptor } from '../descriptor.ts';
 import {
   CHANGE_ACTIONS,
+  EXTERNAL_ID_PATTERN,
   MAP_KINDS,
   ROSTER_KINDS,
   ROSTER_LIMITS as L,
@@ -35,10 +36,11 @@ const counts = obj(
     update: int({ minimum: 0 }),
     remove: int({ minimum: 0 }),
     restore: int({ minimum: 0 }),
+    held: int({ minimum: 0 }),
     unchanged: int({ minimum: 0 }),
     problems: int({ minimum: 0 }),
   },
-  ['add', 'update', 'remove', 'restore', 'unchanged', 'problems'],
+  ['add', 'update', 'remove', 'restore', 'held', 'unchanged', 'problems'],
 );
 const problem = obj({ at: str(), code: str(), field: str() }, ['at', 'code']);
 const change = obj(
@@ -199,6 +201,31 @@ export const ROSTER_OPERATIONS: readonly OperationDescriptor[] = [
       },
     ],
     nextActions: ['integ.get_import_report'],
+    runs: 'server',
+    mcp: true,
+  }),
+  command({
+    name: 'integ.readmit_roster_person',
+    context: 'C20',
+    summary:
+      'Readmit a person the school took out (their data erased, or their membership ended by hand), whom a source still lists: their add shows as held in the import report, never carried out by itself. Give the source and the external id the report shows; the next import, sync or SCIM push of that source adds them like anyone new. readmitted false: the source holds no one by that id. An owner or admin.',
+    audiences: [...MANAGERS],
+    input: obj({ tenantId: TENANT_ID, sourceId: SOURCE_ID, externalId: str({ pattern: EXTERNAL_ID_PATTERN }) }, [
+      'tenantId',
+      'sourceId',
+      'externalId',
+    ]),
+    output: obj({ tenantId: TENANT_ID, sourceId: SOURCE_ID, readmitted: bool() }, ['tenantId', 'sourceId', 'readmitted']),
+    errors: [...errors],
+    emits: ['RosterPersonReadmitted'],
+    examples: [
+      {
+        title: 'She is back at the school',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', sourceId: 'rsrc_abc123', externalId: 's-1042' },
+      },
+    ],
+    nextActions: ['integ.preview_roster_import', 'integ.sync_roster'],
     runs: 'server',
     mcp: true,
   }),

@@ -278,29 +278,8 @@ begin
                  (select string_agg(quote_literal(x), ', ') from unnest(v) as x));
 end $$;
 
--- a notification gets its deliveries from the person's own choices (010_notify.sql), now with the kind of this file:
--- before a person chooses, e-mail for a report sent to them too (DEFAULT_CHANNELS in src/contracts/notify.ts)
-create or replace function inst.notification_plan() returns trigger
-language plpgsql security definer set search_path = pg_catalog, inst as $$
-declare
-  p inst.notify_prefs%rowtype;
-  chans jsonb;
-  c text;
-begin
-  select * into p from inst.notify_prefs where person_id = new.person_id;
-  chans := coalesce(p.channels -> new.kind,
-                    case when new.kind in ('share.proposed', 'enrol.joined', 'assign.published', 'assign.graded', 'assign.resubmit', 'assign.peer_review', 'tutor.report', 'tutor.reminder', 'comm.announcement', 'comm.message', 'office.booked', 'office.cancelled', 'office.reminder', 'grades.report') then '["email"]'::jsonb else '[]'::jsonb end);
-  for c in select jsonb_array_elements_text(chans) loop
-    if c in ('email', 'push') then
-      insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)
-      values (new.id, c, new.person_id,
-              inst.quiet_end(new.created_at, p.quiet_from, p.quiet_to, coalesce(p.time_zone, 'UTC')))
-      on conflict do nothing;
-    end if;
-  end loop;
-  return new;
-end $$;
-revoke all on function inst.notification_plan() from public;
+-- before a person chooses, the kinds of this file are e-mailed too: inst.notification_plan() is generated into
+-- 090_policies.sql from DEFAULT_CHANNELS (src/contracts/notify.ts; phase-4 review S1-22)
 
 alter table inst.grade_rules enable row level security;
 alter table inst.warning_reviews enable row level security;

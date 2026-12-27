@@ -24,6 +24,10 @@ again: a school exports its roster every night, and the same file must change no
   document) or `oidc` (issuer, client id, and a client secret **sealed** with AES-GCM under `NOEMA_SECRETS_KEY`, never
   shown again). Each names up to 20 **e-mail domains** the school owns — never a public mail service — and the role a
   person it brings gets (learner, teacher or staff; never owner or admin).
+- **A sealed secret goes only where it went** (phase-4 review S1-04). An OIDC connection given a new issuer drops its
+  client secret unless one is given with it. A roster source whose OneRoster base or token address moves to another origin,
+  or whose Microsoft directory changes, is refused (`secret_missing`) unless its secret is given again. The trigger
+  `inst.secret_stays_put` (`045_sso_roster.sql`) refuses the same in the database.
 - A domain is the school's once it is **proved**: the connection shows a DNS TXT record (`_noema-verify.<domain>`,
   `noema-verify=<token>`, as ADR 076's own domain), and `iam.test_sso` finds it. A proved domain belongs to one connection
   of all tenants (`inst.sso_domains`); another school that adds the same domain cannot prove it (rule `domain_taken`).
@@ -46,6 +50,17 @@ again: a school exports its roster every night, and the same file must change no
   `attribute eq "value"`; RFC 7643/7644) with the token. It is a **transport of its own**, not an operation of the
   registry: each change becomes a run of the source, planned and applied at once like any import (below) by the manager
   who issued the token; `active: false` or DELETE removes the person. A Group is a class.
+- **One change after the other** (phase-4 review S1-05, S1-09, S1-10). A request's change is worked out on the map in
+  force inside the unit of work that applies it, holding the source (`RosterStore.lockSource`: a transaction-level
+  advisory lock), so requests an identity provider sends together go one after the other and none undoes another. The
+  accounts it needs are made first, outside any unit of work. A change that met another one's (`plan_changed`, a stale
+  revision) is answered 503 with Retry-After, which identity providers retry, never a 400 they would take as final. The run
+  keeps the changes and not the roster (it is applied at once), only the entries a change touched are written, and a
+  request that changes nothing leaves no run. A body is read within the API's budget of bytes and at most 1 MiB
+  (`SCIM_MAX_BODY`, 413 past it). Each request is a server span of the transport `scim`; an answer of 500 or more is
+  logged, and while the API drains SCIM takes no change (503 with Retry-After).
+- An import's apply that a rule refuses half-way, or whose source moved on meanwhile (its revision), keeps nothing of the
+  change: the unit of work rolls back (S1-05).
 
 ### Children's cards
 
@@ -60,6 +75,15 @@ again: a school exports its roster every night, and the same file must change no
 - **Rate limits:** five wrong codes in a row lock a card for 15 minutes, doubling each time up to a day; thirty wrong
   tries on a class's page within ten minutes pause the page for ten minutes. The check, the lock and the pause are one
   statement of the database (`inst.child_sign_in`), so no race lets a guess through.
+- **Per client (phase-4 review S1-19):** each client's wrong tries are counted on their own as well, by a hash of the
+  address they come from (`inst.child_sign_in_clients`, behind the trusted proxies of `NOEMA_PROXY_HOPS`). Within ten
+  minutes one client may make four wrong codes on one card and 29 wrong tries on the page; then that client alone waits
+  ten minutes, so one client never locks a card or pauses the class, and a classroom's other devices are not held by
+  another address's guesses. Many addresses together still reach the card's lock and the page's pause: a teacher of the
+  class or a manager lifts them in one action, `iam.reset_child_credential` with `what: unlock` (the same codes, the
+  version unchanged, every client's count on the card cleared, the class's page resumed; `inst.child_sign_in_unlock`).
+  A rotation does the same. A client's counts are swept once their window and wait are over (`sign_in_clients`). We do
+  not require the QR card from outside a school's network: the server does not know a school's addresses.
 - A sign-in that passes is answered with a **Supabase Auth session** for the child, made with the admin API (a one-time
   link redeemed at once): the session GoTrue itself issues and refreshes. A child without an address has an account
   under `<hash>@no-mail.noema.invalid` (a reserved name that receives no mail).
@@ -90,6 +114,22 @@ again: a school exports its roster every night, and the same file must change no
   `integ.sync_oneroster` does the same with OneRoster CSV files uploaded. A source that does not answer keeps its last
   error; `integ.get_sync_status` shows each source, its last run, what waits and the next sync; `integ.get_import_report`
   a run's changes a page at a time.
+- **A source that keeps failing does not hold up the others** (phase-4 review S1-03). `inst.roster_due` takes only the
+  sources whose tenant has the switch `sso` on, whose connecting manager is still an active owner or admin and which no
+  erasure is running on, the longest waiting first. Every failed sync is recorded by `inst.roster_failed` (callable only by
+  the worker): its time and error, and one more failure in a row (`failures`); after `ROSTER_LIMITS.maxSyncFailures` (5)
+  in a row the source pauses until a person syncs or connects it again, and a sync that succeeds sets the count back to 0.
+- **A person the school took out stays out** (phase-4 review S1-06). When a person's data in the tenant is erased, or a
+  manager ends their membership by hand (`iam.remove_member`), every source of the tenant forgets them: their entries
+  go (the person, their enrolments, and their guardian links either way), and each person entry leaves a **suppressed**
+  entry in its place, which holds `|` and the SHA-256 of the external id and nothing else (no internal id, person,
+  values or label). A source that still lists them plans a **held** change (`action: held`, counted in `counts.held`)
+  for the person, their enrolments and their guardian links instead of an add; a held change is never carried out, by an
+  apply, a sync or a SCIM push, and SCIM answers 403. A manager readmits the person with
+  `integ.readmit_roster_person` (the source and the external id the report shows), which drops the suppressed entry and
+  emits `RosterPersonReadmitted`; the next import, sync or push of that source adds them like anyone new. A membership a
+  source ends (a person it no longer lists) leaves no suppressed entry: the source brings them back when it lists them
+  again. This replaces the rule that a source brings an erased person back as new at its next import.
 
 ### Everywhere
 
@@ -106,6 +146,10 @@ again: a school exports its roster every night, and the same file must change no
   tenant are discarded (they hold a whole roster); what they made stays, anonymised. Their cards (without the code or the
   secret) and what the sources said about them are part of their export. A source that still lists an erased person
   brings them back as new at its next import: the school removes them at the source.
+- **Retention** (phase-4 review S1-08). A preview past its week (`ROSTER_LIMITS.previewMs`) is discarded and keeps no
+  roster; a run that no longer waits goes with its changes, and a map entry the source removed goes, after the retention
+  category `roster_runs` (default 90 days, 30 to 365); a suppressed entry stays, since it holds nothing but a hash. A
+  child's sign-in card goes 30 days after its membership ended.
 
 ## Consequences
 

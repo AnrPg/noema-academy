@@ -85,6 +85,10 @@
   before stays good, so a photo of the board is good for a minute at most. A learner checks in themselves only: present, or
   late after the lesson's threshold (10 minutes unless set); a check-in never overrides a teacher's present or late, and
   is refused once the check-in has closed. The secret never leaves the server.
+- In the database (phase-4 review S1-16): a learner's own mark (insert or update) is written only by a learner of the class
+  (the rule `learnsIn`, inst.person_learns_in), and the trigger `inst.attendance_record_check` takes a check-in only
+  while the lesson's check-in is open (`check_in_until`), turning only an absence into present or late. The time of the
+  mark is the API's clock, as every time the API writes.
 - **A guardian's excuse** (`inst.absence_excuses`, `ax_…`; illness, appointment, family or other, at most 31 days) makes
   every absence of the learner in its span read as **excused** — worked out on reading, so an excuse given before or after
   the mark counts the same, and the mark itself never changes. The learner's teachers and the tenant's managers may give
@@ -108,6 +112,9 @@
 - Storage: migration `047_lessons.sql`, policies generated into 090 from `TABLE_POLICIES`; `LessonStore`
   (src/ports/lessons.ts) with memory and Postgres adapters and its contract; gate `tests/live_session.js` (30 devices keep
   one shared state).
+- **Retention** (phase-4 review S1-08). Attendance marks (from their lesson) and absence excuses (from their last day)
+  go after the retention category `attendance` (default 1825 days, 365 to 18250: schools often must keep the register
+  for years); a learner's answers in a live lesson go after the category `live_answers` (default 365 days, 30 to 1825).
 
 ## Consequences
 

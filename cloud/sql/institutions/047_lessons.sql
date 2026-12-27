@@ -355,6 +355,17 @@ begin
 end $$;
 revoke all on function inst.live_tally(text) from public;
 
+-- does the person learn in the class: an active member enrolled in it as a learner, the enrolment not ended? The rule
+-- `learnsIn` of the generated policies (phase-4 review S1-16: a check-in, an evaluation's answer are a learner's alone)
+create or replace function inst.person_learns_in(p_tenant text, p_class text) returns boolean
+  language sql stable security definer set search_path = inst, pg_temp as $$
+  select p_class is not null and inst.person_holds(p_tenant) and exists (
+    select 1 from inst.enrolments e
+     where e.tenant_id = p_tenant and e.class_id = p_class and e.person_id = inst.current_person()
+       and e.role = 'learner' and e.until_ms is null)
+$$;
+revoke all on function inst.person_learns_in(text, text) from public;
+
 -- ── attendance ───────────────────────────────────────────────────────────────────────────────────────────────────────
 create table if not exists inst.attendance_lessons (
   id                 text primary key check (id ~ '^al_[A-Za-z0-9_-]{6,64}$'),
@@ -508,6 +519,6 @@ do $$ begin
     -- the version is the database's to move: the API never writes it
     execute 'revoke update on inst.live_sessions from noema_app';
     execute 'grant update (status, ended_by, ended_at) on inst.live_sessions to noema_app';
-    execute 'grant execute on function inst.person_oversees_class(text, text), inst.school_switched_on(text), inst.live_tally(text) to noema_app';
+    execute 'grant execute on function inst.person_oversees_class(text, text), inst.person_learns_in(text, text), inst.school_switched_on(text), inst.live_tally(text) to noema_app';
   end if;
 end $$;

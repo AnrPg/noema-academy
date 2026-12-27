@@ -147,6 +147,20 @@ export function schoolReportsContract(name: string, make: TenancyFactory): void 
       await run('o', tx => tx.schoolReports.addEvaluation(evaluation('ev_eval0001', 'o')));
       assert.ok(await run('l', tx => tx.schoolReports.evaluation(TN, 'ev_eval0001')), 'its class reads it');
       assert.equal(await run('m', tx => tx.schoolReports.evaluation(TN, 'ev_eval0001')), null, 'another class not');
+      // the evaluations a person may read (phase-4 review S1-15): the class's learner and the manager list it, by class too;
+      // a learner of another class and another tenant's id list nothing
+      assert.deepEqual(
+        (await run('l', tx => tx.schoolReports.evaluations(TN, {}))).map(e => e.id),
+        ['ev_eval0001'],
+      );
+      assert.deepEqual(
+        (await run('o', tx => tx.schoolReports.evaluations(TN, { classIds: ['cl_tclass1'] }))).map(e => e.id),
+        ['ev_eval0001'],
+      );
+      assert.deepEqual(await run('o', tx => tx.schoolReports.evaluations(TN, { classIds: ['cl_nothere1'] })), []);
+      assert.equal((await run('o', tx => tx.schoolReports.evaluations(TN, { formId: 'evf_form0001' }))).length, 1);
+      assert.deepEqual(await run('m', tx => tx.schoolReports.evaluations(TN, {})), [], 'another class');
+      assert.deepEqual(await run('o', tx => tx.schoolReports.evaluations('tn_other01', {})), [], 'another tenant');
       assert.equal(await run('l', tx => tx.schoolReports.answered(TN, 'ev_eval0001')), false);
       assert.equal(
         await run('l', tx => tx.schoolReports.submit(TN, 'ev_eval0001', answer('eva_a000001', 4), [text('evc_c000001', 'More examples')])),

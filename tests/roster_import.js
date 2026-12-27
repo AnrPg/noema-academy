@@ -41,10 +41,12 @@ const ok = (cond, what) => {
   const { handleSsoOperations } = await src('features/identity/application/sso.ts');
   const { handleRosterOperations, syncDue, noMailAddress } = await src('features/integrations/application/roster.ts');
   const { handleEnrolmentLifeOperations } = await src('features/enrolment/application/life.ts');
-  const { scimEndpoint } = await src('features/integrations/application/roster-scim.ts');
+  const { scimEndpoint, SCIM_MAX_BODY } = await src('features/integrations/application/roster-scim.ts');
+  const { readBody, bodyBudget } = await src('interfaces/body.ts');
+  const { NoemaError } = await src('kernel/errors.ts');
   const { fixedDns } = await src('adapters/dns/fixed-dns.ts');
   const { memoryOutbox } = await src('adapters/memory/dispatch.ts');
-  const { memoryTenancy } = await src('adapters/memory/tenancy.ts');
+  const { memoryTenancy, memoryRosterDue } = await src('adapters/memory/tenancy.ts');
   const { memoryAuthAdmin } = await src('adapters/memory/auth-admin.ts');
   const { aesSecretBox } = await src('adapters/crypto/secret-box.ts');
   const { ephemeralCipher } = await src('adapters/crypto/aes-gcm-cipher.ts');
@@ -106,7 +108,9 @@ const ok = (cond, what) => {
   const cipher = ephemeralCipher();
   const rosters = handleRosterOperations(bus, { ...deps, connector, auth, secrets, cipher });
   handleEnrolmentLifeOperations(bus, { ...deps, random, cipher });
-  const scim = scimEndpoint({ ...deps, service: rosters });
+  const scimBudget = bodyBudget(64 * 1024 * 1024);
+  const scimLog = [];
+  const scim = scimEndpoint({ ...deps, service: rosters, readBody: r => readBody(r, SCIM_MAX_BODY, scimBudget, 'scim'), failed: e => scimLog.push(e.code) });
 
   const who = (id, kind = 'teacher') =>
     id === 'anonymous'
@@ -114,8 +118,8 @@ const ok = (cond, what) => {
       : { principal: { id, kind, scopes: PERSON_SCOPES }, correlationId: `corr-${id}-${++n}` };
   const commands = new Set(defaultRegistry().list().filter(d => d.kind === 'command').map(d => d.name));
   const emitted = new Map();
-  const run = async (op, input, asker) => {
-    const r = await bus.call(op, input, who(asker));
+  const run = async (op, input, asker, client) => {
+    const r = await bus.call(op, input, client === undefined ? who(asker) : { ...who(asker), client });
     if (r.ok && commands.has(op) && r.value.receipt.events.length) emitted.set(op, (emitted.get(op) ?? 0) + r.value.receipt.events.length);
     return r;
   };
@@ -217,6 +221,30 @@ const ok = (cond, what) => {
   const report = data(await run('integ.get_import_report', { tenantId, runId: p1.id }, 'o'));
   ok(report && report.status === 'applied' && Array.isArray(report.changes) && report.changes.length > 0, 'the report of a run names its changes');
 
+  {
+    // S1-06: a person the school took out by hand stays out: their add is held in the report until a manager readmits them
+    const maria = acct(noMailAddress(tenantId, csvSrc.id, 'L3'));
+    ok(code(await run('iam.remove_member', { tenantId, personId: maria }, 'o')) === 'ok', 'S1-06: the owner ends Maria’s membership by hand');
+    const mapNow = await store.transact('o', tx => tx.roster.map(tenantId, csvSrc.id));
+    ok(!mapNow.some(e => e.personId === maria || e.externalId.includes('L3')) && mapNow.some(e => e.state === 'suppressed' && e.externalId.length === 65 && e.label === '' && Object.keys(e.values).length === 0),
+      'S1-06: the source forgets her and keeps only the SHA-256 of her id');
+    const h1 = data(await run('integ.preview_roster_import', { tenantId, sourceId: csvSrc.id, csv: CSV1 }, 'o'));
+    ok(h1 && h1.counts.held === 2 && h1.counts.add === 0 && h1.changes.some(c => c.kind === 'person' && c.action === 'held' && c.externalId === 'L3'),
+      `S1-06: the CSV that still lists her plans a held change, not an add (${JSON.stringify(h1?.counts)})`);
+    ok(code(await run('integ.apply_roster_import', { tenantId, runId: h1.id, digest: h1.digest }, 'o')) === 'ok' && !(await active(tenantId)).some(m => m.personId === maria),
+      'S1-06: applying it does not bring her back');
+    ok(why(await run('integ.readmit_roster_person', { tenantId, sourceId: csvSrc.id, externalId: 'L3' }, 't')) === 'auth.forbidden', 'S1-06: a teacher readmits nobody');
+    const no = data(await run('integ.readmit_roster_person', { tenantId, sourceId: csvSrc.id, externalId: 'L1' }, 'o'));
+    ok(no && no.readmitted === false, 'S1-06: readmitting someone not held changes nothing');
+    const yes = data(await run('integ.readmit_roster_person', { tenantId, sourceId: csvSrc.id, externalId: 'L3' }, 'o'));
+    ok(yes && yes.readmitted === true && (await all()).some(e => e.type === 'noema.integ.RosterPersonReadmitted.v1' && !JSON.stringify(e.data).includes('L3')),
+      'S1-06: a manager readmits her (RosterPersonReadmitted, ids only)');
+    const h2 = data(await run('integ.preview_roster_import', { tenantId, sourceId: csvSrc.id, csv: CSV1 }, 'o'));
+    ok(h2 && h2.counts.held === 0 && h2.counts.add === 2, `S1-06: the next import adds her and her enrolment (${JSON.stringify(h2?.counts)})`);
+    await run('integ.apply_roster_import', { tenantId, runId: h2.id, digest: h2.digest }, 'o');
+    ok((await active(tenantId)).some(m => m.personId === maria) && auth.accounts.size === 5, 'S1-06: she is a member again, with the same account');
+  }
+
   /* 4 · OneRoster 1.2 CSV files */
   const orSrc = data(await run('integ.connect_roster_source', { tenantId, kind: 'oneroster_csv', name: 'SIS export' }, 'o'));
   const files = {
@@ -237,6 +265,16 @@ const ok = (cond, what) => {
     await run('integ.connect_roster_source', { tenantId, kind: 'oneroster_rest', name: 'SIS', baseUrl: 'https://sis.example.edu', tokenUrl: 'https://sis.example.edu/oauth/token', clientId: 'noema', secret: 'sis-secret', everyHours: 6, autoApply: true }, 'o'),
   );
   ok(restSrc && restSrc.secretKept && !JSON.stringify(restSrc).includes('sis-secret'), 'its secret is kept sealed and never shown');
+  {
+    // S1-04: a change that would send the secret to another host needs it again; the same host keeps it
+    const moved = (over) => run('integ.connect_roster_source', { tenantId, sourceId: restSrc.id, revision: restSrc.revision, kind: 'oneroster_rest', name: 'SIS', ...over }, 'o');
+    ok(why(await moved({ baseUrl: 'https://evil.example.net' })) === 'secret_missing', 'S1-04: a base address on another host needs the secret again');
+    ok(why(await moved({ tokenUrl: 'https://evil.example.net/oauth/token' })) === 'secret_missing', 'S1-04: so does a token address on another host');
+    const samePlace = data(await moved({ tokenUrl: 'https://SIS.example.edu:443/oauth2/token' }));
+    ok(samePlace && samePlace.secretKept, 'S1-04: another path on the same origin keeps it');
+    const back = data(await run('integ.connect_roster_source', { tenantId, sourceId: restSrc.id, revision: samePlace.revision, kind: 'oneroster_rest', name: 'SIS', tokenUrl: 'https://sis.example.edu/oauth/token' }, 'o'));
+    restSrc.revision = back.revision;
+  }
   for (let i = 1; i <= 20; i++) sis.users.push({ sourcedId: `r${i}`, status: 'active', roles: [{ roleType: 'primary', role: 'student' }], givenName: `Kid${i}`, familyName: 'Rest', email: `kid${i}@school.example.org`, grades: ['04'] });
   sis.classes.push({ sourcedId: 'rk1', status: 'active', title: '4C' });
   for (let i = 1; i <= 20; i++) sis.enrollments.push({ sourcedId: `re${i}`, status: 'active', role: 'student', class: { sourcedId: 'rk1' }, user: { sourcedId: `r${i}` } });
@@ -259,9 +297,35 @@ const ok = (cond, what) => {
   ok(data(await run('integ.get_sync_status', { tenantId }, 'o')).sources.find(s => s.id === restSrc.id).lastError, 'its last error is shown');
   sis.down = false;
   now += 7 * 3_600_000;
-  const due = { due: async (at, limit) => (await store.transact('o', tx => tx.roster.sources(tenantId))).filter(s => s.everyHours && (s.lastSyncAt ?? 0) + s.everyHours * 3_600_000 <= at).slice(0, limit).map(s => ({ tenantId: s.tenantId, sourceId: s.id, connectedBy: s.connectedBy })) };
+  const due = memoryRosterDue(store);
   const before = calls.length;
   ok((await syncDue(rosters, due, now)) === 1 && calls.length > before, 'the schedule syncs a source that is due');
+
+  /* 5b · the worker's queue never starves on a source that fails every time (phase-4 review S1-03) */
+  const sourceOf = async id => (await store.transact('o', tx => tx.roster.source(tenantId, id)));
+  const bad = data(
+    await run('integ.connect_roster_source', { tenantId, kind: 'oneroster_rest', name: 'Old SIS', baseUrl: 'https://old.example.edu', tokenUrl: 'https://old.example.edu/oauth/token', clientId: 'noema', secret: 'x-secret', everyHours: 1, autoApply: true }, 'o'),
+  );
+  now += 7 * 3_600_000;
+  const logged = [];
+  ok((await due.due(now, 1)).map(x => x.sourceId).join() === bad.id, 'the failing source is the oldest: first in the queue');
+  ok((await syncDue(rosters, due, now, 1, (x, e) => logged.push(`${x.sourceId}:${e}`))) === 0, 'it fails');
+  const bad1 = await sourceOf(bad.id);
+  ok(bad1.failures === 1 && bad1.lastError && bad1.lastSyncAt === now && logged.length === 1, `its failure is kept and logged (${logged.join()})`);
+  ok((await syncDue(rosters, due, now, 1)) === 1, 'the next pass, with room for one source only, syncs the healthy one: nothing starves');
+  for (let i = 0; i < 4; i++) {
+    now += 3_600_000;
+    await syncDue(rosters, due, now, 20);
+  }
+  const bad5 = await sourceOf(bad.id);
+  ok(bad5.failures === 5 && bad5.status === 'paused', `five failures in a row pause it (${bad5.failures}, ${bad5.status})`);
+  ok(!(await due.due(now + 24 * 3_600_000, 100)).some(x => x.sourceId === bad.id), 'a paused source is never due');
+  const resumed = data(await run('integ.connect_roster_source', { tenantId, sourceId: bad.id, revision: bad5.revision, kind: 'oneroster_rest', name: 'Old SIS', status: 'active' }, 'o'));
+  ok(resumed && (await sourceOf(bad.id)).failures === 0 && resumed.status === 'active', 'a manager resumes it: the count starts again');
+  await run('org.set_feature', { tenantId, feature: 'sso', enabled: false }, 'o');
+  ok((await due.due(now + 24 * 3_600_000, 100)).length === 0, 'the switch sso off: none of the tenant’s sources is due (they hold up no one)');
+  await run('org.set_feature', { tenantId, feature: 'sso', enabled: true }, 'o');
+  ok((await due.due(now + 24 * 3_600_000, 100)).length === 2, 'on again: both are due');
 
   /* 6 · single sign-on */
   ok(why(await run('iam.configure_sso', { tenantId, kind: 'google', name: 'Google', domains: ['gmail.com'] }, 'o')) === 'domain_public', 'a public mail service is nobody’s domain');
@@ -295,6 +359,11 @@ const ok = (cond, what) => {
   ok(saml && saml.kind === 'saml', 'a SAML connection by its metadata address');
   const oidc = data(await run('iam.configure_sso', { tenantId, kind: 'oidc', name: 'Keycloak', oidc: { issuer: 'https://id.example.org/realms/s', clientId: 'noema', clientSecret: 'oidc-secret' } }, 'o'));
   ok(oidc && oidc.oidc.secretKept && !JSON.stringify(oidc).includes('oidc-secret'), 'an OIDC client secret is kept sealed');
+  // S1-04: the secret goes only where it went
+  const oidcSame = data(await run('iam.configure_sso', { tenantId, connectionId: oidc.id, revision: oidc.revision, kind: 'oidc', name: 'Keycloak 2' }, 'o'));
+  ok(oidcSame && oidcSame.oidc.secretKept, 'S1-04: a change that keeps the issuer keeps the client secret');
+  const oidcMoved = data(await run('iam.configure_sso', { tenantId, connectionId: oidc.id, revision: oidcSame.revision, kind: 'oidc', name: 'Keycloak 2', oidc: { issuer: 'https://evil.example.net/realms/s', clientId: 'noema' } }, 'o'));
+  ok(oidcMoved && oidcMoved.oidc.secretKept === false, 'S1-04: a new issuer does not get the old client secret: it is dropped');
   const st = data(await run('iam.get_sso_status', { tenantId }, 'o'));
   ok(st && st.connections.length === 3 && st.providersOn.includes('google'), 'the status lists the connections and the providers switched on');
 
@@ -320,6 +389,51 @@ const ok = (cond, what) => {
   const off = await req('PATCH', '/Users/z-1', { schemas: ['urn:ietf:params:scim:api:messages:2.0:PatchOp'], Operations: [{ op: 'replace', path: 'active', value: false }] });
   ok(off.status === 200 && !(await active(tenantId)).some(m => m.personId === zoe), 'active false ends the membership');
   ok((await req('DELETE', '/Groups/nothere')).status === 404, 'an unknown group: 404');
+  {
+    // S1-05: requests that arrive together go one after the other, each on the map the last one left: none undoes another
+    const user = (id) => ({ schemas: ['urn:ietf:params:scim:schemas:core:2.0:User'], userName: `${id}@school.example.org`, externalId: id, name: { givenName: id, familyName: 'Par' }, emails: [{ value: `${id}@school.example.org`, primary: true }], active: true });
+    const together = await Promise.all(['p-1', 'p-2', 'p-3'].map(id => req('POST', '/Users', user(id))));
+    const scimSource = (await store.transact('o', tx => tx.roster.sources(tenantId))).find(x => x.kind === 'scim');
+    const mapNow = await store.transact('o', tx => tx.roster.map(tenantId, scimSource.id));
+    ok(together.every(r => r.status === 201) && ['p-1', 'p-2', 'p-3'].every(id => mapNow.some(e => e.kind === 'person' && e.externalId === id && e.state === 'active')),
+      `S1-05: three users pushed together are all kept (${together.map(r => r.status).join()})`);
+    // S1-09: a SCIM change is applied at once and keeps no copy of the roster; one that changes nothing leaves no run
+    const runs = await store.transact('o', tx => tx.roster.runs(tenantId, scimSource.id, 50));
+    ok(runs.length > 0 && runs.every(r => r.trigger === 'scim' && r.status === 'applied' && r.roster === null), 'S1-09: every SCIM run is applied at once and keeps no roster');
+    const before = runs.length;
+    ok((await req('PUT', '/Users/p-1', user('p-1'))).status === 200 && (await store.transact('o', tx => tx.roster.runs(tenantId, scimSource.id, 50))).length === before,
+      'S1-09: a request that changes nothing leaves no run');
+    const touched = runs.find(r => r.counts.add === 1);
+    ok(touched && (await store.transact('o', tx => tx.roster.changes(tenantId, touched.id, 0, 100))).length === 1, 'S1-09: a run plans the one record changed');
+    // S1-06: a user the school took out is held: 403 to the identity provider until a manager readmits them
+    ok(code(await run('iam.remove_member', { tenantId, personId: acct('p-2@school.example.org') }, 'o')) === 'ok', 'S1-06: p-2 removed by hand');
+    const again = await req('POST', '/Users', user('p-2'));
+    ok(again.status === 403 && !(await active(tenantId)).some(m => m.personId === acct('p-2@school.example.org')), `S1-06: pushed again: held, 403 (${again.status})`);
+    const listed = await (await req('GET', '/Users')).json();
+    ok(listed.Resources.every(r => !r.id.startsWith('|') && r.id !== 'p-2'), 'S1-06: the user list shows no suppressed entry');
+    await run('integ.readmit_roster_person', { tenantId, sourceId: scimSource.id, externalId: 'p-2' }, 'o');
+    ok((await req('POST', '/Users', user('p-2'))).status === 201 && (await active(tenantId)).some(m => m.personId === acct('p-2@school.example.org')),
+      'S1-06: readmitted, the next push adds them');
+    // S1-10: a body past SCIM_MAX_BODY is refused before it is parsed
+    const big = await req('POST', '/Users', { ...user('p-big'), padding: 'x'.repeat(SCIM_MAX_BODY) });
+    ok(big.status === 413 && scimBudget.inFlight() === 0, `S1-10: a body past 1 MiB: 413, nothing held (${big.status})`);
+    // S1-05: a change that met another one's is answered 503 with Retry-After (an identity provider retries it), not 400
+    const raced = scimEndpoint({
+      ...deps,
+      service: { ...rosters, applyNow: async () => ({ ok: false, error: new NoemaError('input.constraint', 'x', { params: { rule: 'plan_changed' } }) }) },
+      readBody: r => readBody(r, SCIM_MAX_BODY, scimBudget, 'scim'),
+    });
+    const r503 = await raced(new Request('https://api.example.test/scim/v2/Users', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(user('p-4')) }));
+    ok(r503.status === 503 && r503.headers.get('retry-after') === '2', `S1-05: plan_changed: 503 with Retry-After (${r503.status})`);
+    const broken = scimEndpoint({
+      ...deps,
+      service: { ...rosters, applyNow: async () => ({ ok: false, error: new NoemaError('internal.unexpected', 'boom') }) },
+      readBody: r => readBody(r, SCIM_MAX_BODY, scimBudget, 'scim'),
+      failed: e => scimLog.push(e.code),
+    });
+    const r500 = await broken(new Request('https://api.example.test/scim/v2/Users', { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(user('p-5')) }));
+    ok(r500.status === 500 && scimLog.includes('internal.unexpected'), 'S1-10: an internal error is answered 500 and logged');
+  }
 
   /* 8 · children's cards */
   const t = await run('iam.issue_child_credentials', { tenantId, classId: cgr.id }, 't');
@@ -338,30 +452,48 @@ const ok = (cond, what) => {
   ok(page && page.classTitle === '2B maths' && page.cards.length === 2 && !JSON.stringify(page).includes(lena), 'the class’s page shows names on cards, never ids');
   const ref = page.cards.find(c => c.cardName === 'Lena K.').card;
   const wrong = PICTURES.filter(p => !lc.pictures.includes(p)).slice(0, 4);
-  for (let i = 0; i < 4; i++) await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: wrong }, 'anonymous');
-  const fifth = await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: wrong }, 'anonymous');
-  ok(why(fifth) === 'wrong_code' && fifth.error.params.lockedUntil, 'the fifth wrong code locks the card');
-  ok(why(await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: lc.pictures }, 'anonymous')) === 'locked', 'locked: even the right code waits');
-  now += 16 * 60_000;
-  const inn = await run('iam.child_sign_in', { code: cards.code, card: ref, pictures: lc.pictures }, 'anonymous');
-  ok(code(inn) === 'ok' && data(inn).accessToken && auth.sessions.at(-1).personId === lena, 'after the lock, the right code signs Lena in (ChildSignedIn)');
+  // each client's tries are counted on their own too (S1-19): one address stops short of the card's lock
+  const kid = (input, client = '10.0.0.1') => run('iam.child_sign_in', { code: cards.code, ...input }, 'anonymous', client);
+  for (let i = 0; i < 3; i++) await kid({ card: ref, pictures: wrong }, '203.0.113.9');
+  const fourth = await kid({ card: ref, pictures: wrong }, '203.0.113.9');
+  ok(why(fourth) === 'wrong_code' && fourth.error.params.lockedUntil, 'S1-19: one address’s fourth wrong code makes that address wait');
+  ok(why(await kid({ card: ref, pictures: lc.pictures }, '203.0.113.9')) === 'locked', 'S1-19: … even with the right code');
+  ok(!data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).cards.find(c => c.card === ref).locked, 'S1-19: … while the card itself is not locked');
+  const fifth = await kid({ card: ref, pictures: wrong });
+  ok(why(fifth) === 'wrong_code' && fifth.error.params.lockedUntil, 'the fifth wrong code in a row, from another address, locks the card');
+  ok(why(await kid({ card: ref, pictures: lc.pictures })) === 'locked', 'locked: even the right code waits');
+  const unlocked = data(await run('iam.reset_child_credential', { tenantId, classId: c2b.id, personId: lena, what: 'unlock' }, eleni));
+  ok(unlocked && unlocked.version === 1 && !unlocked.locked, 'S1-19: the teacher unlocks the card in one action, its codes kept (ChildCredentialReset)');
+  ok(why(await run('iam.reset_child_credential', { tenantId, classId: c2b.id, personId: lena, what: 'unlock' }, 't')) !== 'ok', 'S1-19: a teacher of another class unlocks nothing');
+  const inn = await kid({ card: ref, pictures: lc.pictures }, '203.0.113.9');
+  ok(code(inn) === 'ok' && data(inn).accessToken && auth.sessions.at(-1).personId === lena, 'unlocked, the right code signs Lena in, from either address (ChildSignedIn)');
   const qr = new URL(lc.qrPath, 'https://x.test').hash.split('t=')[1];
-  ok(code(await run('iam.child_sign_in', { code: cards.code, qr }, 'anonymous')) === 'ok', 'her QR card signs her in');
+  ok(code(await kid({ qr })) === 'ok', 'her QR card signs her in');
   const reset = data(await run('iam.reset_child_credential', { tenantId, classId: c2b.id, personId: lena, what: 'qr' }, eleni));
   ok(reset && reset.version === 2, 'a lost card is rotated (ChildCredentialReset)');
-  ok(why(await run('iam.child_sign_in', { code: cards.code, qr }, 'anonymous')) !== 'ok', 'the old QR card no longer signs in');
+  ok(why(await kid({ qr })) !== 'ok', 'the old QR card no longer signs in');
   const ref2 = data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).cards.find(c => c.cardName === 'Lena K.').card;
-  ok(ref2 !== ref && code(await run('iam.child_sign_in', { code: cards.code, card: ref2, pictures: lc.pictures }, 'anonymous')) === 'ok', 'the pictures kept still sign in on the new card');
+  ok(ref2 !== ref && code(await kid({ card: ref2, pictures: lc.pictures })) === 'ok', 'the pictures kept still sign in on the new card');
   const nikos = acct('nikos@school.example.org');
-  let paused = null;
-  for (let i = 0; i < 40 && !paused; i++) {
-    const r = await run('iam.child_sign_in', { code: cards.code, ...(i % 2 ? { qr: 'A'.repeat(22) } : { card: 'f'.repeat(16), pictures: wrong }) }, 'anonymous');
-    if (why(r) === 'paused') paused = r;
-  }
-  ok(paused && data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).pausedUntil, 'many wrong tries pause the class’s page');
-  ok(why(await run('iam.child_sign_in', { code: cards.code, card: ref2, pictures: lc.pictures }, 'anonymous')) === 'paused', 'paused: even the right code waits');
+  const flood = async client => {
+    for (let i = 0; i < 40; i++) {
+      const r = await kid(i % 2 ? { qr: 'A'.repeat(22) } : { card: 'f'.repeat(16), pictures: wrong }, client);
+      if (why(r) === 'paused') return r;
+    }
+    return null;
+  };
+  now += 11 * 60_000; // a fresh window for the page
+  ok((await flood('198.51.100.7')) && !data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).pausedUntil, 'S1-19: one address’s many wrong tries make that address wait, not the class');
+  ok(code(await kid({ card: ref2, pictures: lc.pictures })) === 'ok', 'S1-19: … the others still sign in');
+  ok((await flood('198.51.100.8')) && data(await run('iam.child_sign_in_page', { code: cards.code }, 'anonymous')).pausedUntil, 'many addresses’ wrong tries pause the class’s page');
+  ok(why(await kid({ card: ref2, pictures: lc.pictures })) === 'paused', 'paused: even the right code waits');
   now += 11 * 60_000;
-  ok(code(await run('iam.child_sign_in', { code: cards.code, card: ref2, pictures: lc.pictures }, 'anonymous')) === 'ok', 'ten minutes later the page is open again');
+  ok(code(await kid({ card: ref2, pictures: lc.pictures })) === 'ok', 'ten minutes later the page is open again');
+  await flood('198.51.100.9');
+  await flood('198.51.100.10');
+  ok(why(await kid({ card: ref2, pictures: lc.pictures })) === 'paused', 'S1-19: paused again');
+  ok(code(await run('iam.reset_child_credential', { tenantId, classId: c2b.id, personId: lena, what: 'unlock' }, eleni)) === 'ok', 'S1-19: the teacher resumes the page');
+  ok(code(await kid({ card: ref2, pictures: lc.pictures })) === 'ok', 'S1-19: … and the children sign in at once');
   ok(nikos, 'Nikos has an account');
 
   /* 9 · the switch `sso` */

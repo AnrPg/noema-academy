@@ -260,6 +260,14 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
       assert.equal(await run('t', tx => tx.lessons.removeVideoLink('vl_stand001', T0 + 9)), true);
       assert.equal(await run('t', tx => tx.lessons.removeVideoLink('vl_stand001', T0 + 10)), false, 'removed once');
       assert.equal((await run('t', tx => tx.lessons.videoLinks(CL, true))).length, 2);
+      // one link by its id, which names no tenant (phase-4 review S1-15): the class's members read it; an outsider and the
+      // owner of another tenant find nothing (row-level security is the fence)
+      assert.equal((await run('l01', tx => tx.lessons.videoLink('vl_dated001')))?.startsAt, T0 + 3_600_000);
+      assert.equal(await run('x', tx => tx.lessons.videoLink('vl_dated001')), null, 'an outsider');
+      const other = sampleTenant('tn_other01', 'q');
+      await run('q', tx => tx.tenancy.createTenant(other.tenant, other.owner));
+      assert.equal(await run('q', tx => tx.lessons.videoLink('vl_dated001')), null, 'another tenant');
+      assert.equal(await run('t', tx => tx.lessons.videoLink('vl_nothere1')), null);
     });
 
     test('a live session: 30 devices share one state whose version every change moves on', async () => {
@@ -283,6 +291,15 @@ export function lessonsContract(name: string, make: TenancyFactory): void {
         false,
         'joined once',
       );
+      // who joined (S1-15): the class reads it, oldest first; an outsider and another tenant's owner read nothing
+      assert.deepEqual(
+        (await run('t', tx => tx.lessons.participants('lv_live0001'))).map(p => p.learnerId),
+        LEARNERS.slice(0, MAX_LIVE_DEVICES),
+      );
+      assert.deepEqual(await run('x', tx => tx.lessons.participants('lv_live0001')), [], 'an outsider');
+      const other = sampleTenant('tn_other01', 'q');
+      await run('q', tx => tx.tenancy.createTenant(other.tenant, other.owner));
+      assert.deepEqual(await run('q', tx => tx.lessons.participants('lv_live0001')), [], 'another tenant');
       const last = LEARNERS[MAX_LIVE_DEVICES] ?? '';
       await assert.rejects(
         run(last, tx => tx.lessons.join({ sessionId: 'lv_live0001', tenantId: TN, classId: CL, learnerId: last, joinedAt: T0 })),

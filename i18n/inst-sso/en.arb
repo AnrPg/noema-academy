@@ -276,6 +276,10 @@
   "@inst.sso.change.restore": {
     "description": "A change an import makes (CHANGE_ACTIONS)"
   },
+  "inst.sso.change.held": "Held",
+  "@inst.sso.change.held": {
+    "description": "A change an import makes (CHANGE_ACTIONS): the add of a person the school took out, which waits for a manager"
+  },
   "inst.sso.held.removes_too_much": "This sync would remove many people at once, so it waits for you to check.",
   "@inst.sso.held.removes_too_much": {
     "description": "Why a sync waits: it would remove too many"
@@ -667,6 +671,18 @@
   "inst.sso.imp.applied": "{n, plural, one {Imported: # change.} other {Imported: # changes.}}",
   "@inst.sso.imp.applied": {
     "description": "Toast."
+  },
+  "inst.sso.imp.heldWhy": "The school took this person out (their data was erased or their membership ended), so the import does not bring them back by itself.",
+  "@inst.sso.imp.heldWhy": {
+    "description": "Under a held change of the preview."
+  },
+  "inst.sso.imp.readmit": "Readmit",
+  "@inst.sso.imp.readmit": {
+    "description": "Button: readmit a held person (integ.readmit_roster_person); the preview is made again afterwards."
+  },
+  "inst.sso.imp.readmitted": "{name} is readmitted: preview the import again to add them.",
+  "@inst.sso.imp.readmitted": {
+    "description": "Toast after a readmission."
   },
   "inst.sso.imp.later": "Later",
   "@inst.sso.imp.later": {

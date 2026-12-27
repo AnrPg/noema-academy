@@ -193,6 +193,37 @@ const ok = (cond, what) => {
   now += 2 * H;
   const swept2 = await publishDueAnnouncements(worker);
   ok(code(revoked) === 'ok' && swept2.failed === 1 && data(await call('comm.get_announcement', { tenantId, announcementId: sch4.id }, 'd'))?.status === 'failed', 'its author lost the right to announce in maths before it was due: it went to nobody, marked failed');
+  // the switch comm off: what is scheduled waits, and is not even due, so it holds up no other school (phase-4 review S1-03)
+  const sch5 = data(await run('comm.schedule_announcement', { tenantId, scope: 'class', classId: c2b, audience: ['learners'], title: 'Trip', body: 'Friday.', sendAt: at(1) }, 't'));
+  await run('org.set_feature', { tenantId, feature: 'comm', enabled: false }, 'o');
+  now += 2 * H;
+  ok((await worker.due.due(now, 100)).length === 0, 'switched off: nothing of the tenant is due');
+  const swept3 = await publishDueAnnouncements(worker);
+  ok(swept3.published === 0 && swept3.failed === 0, '… nothing goes, nothing fails');
+  await run('org.set_feature', { tenantId, feature: 'comm', enabled: true }, 'o');
+  // a passing error (a dropped connection): tried again later, not failed (S1-13)
+  let breaks = 1;
+  const flaky = { ...worker, transact: (p, f) => (breaks-- > 0 ? Promise.reject(new Error('connection terminated')) : worker.transact(p, f)) };
+  const swept4 = await publishDueAnnouncements(flaky);
+
+  ok(swept4.retried === 1 && swept4.failed === 0 && swept4.published === 0, 'a passing error: it waits for another try');
+  ok(data(await call('comm.get_announcement', { tenantId, announcementId: sch5.id }, 't'))?.status === 'scheduled', '… still scheduled');
+  ok((await worker.due.due(now, 100)).length === 0, '… and not due before its next try');
+  now += 60_000;
+  const swept5 = await publishDueAnnouncements(flaky);
+  ok(swept5.published === 1 && data(await call('comm.get_announcement', { tenantId, announcementId: sch5.id }, 'l'))?.status === 'published', 'the next try sends it');
+  // an error every time: failed only after the last try
+  const sch6 = data(await run('comm.schedule_announcement', { tenantId, scope: 'class', classId: c2b, audience: ['learners'], title: 'Quiz', body: 'Monday.', sendAt: at(1) }, 't'));
+  const broken = { ...worker, transact: () => Promise.reject(new Error('could not serialize access')) };
+  now += 2 * H;
+  let tries = 0;
+  let last = null;
+  for (; tries < 10; tries++) {
+    last = await publishDueAnnouncements(broken);
+    if (last.failed) break;
+    now += 2 * H;
+  }
+  ok(tries + 1 === 5 && data(await call('comm.get_announcement', { tenantId, announcementId: sch6.id }, 't'))?.status === 'failed', `failed after five tries (${tries + 1})`);
 
   /* 3 · conversations: the rules of docs/SOCIAL.md and the institution's; the rule in force comes back */
   const send = (from, to, body = 'Hello') => run('comm.send_message', { tenantId, to, body }, from);

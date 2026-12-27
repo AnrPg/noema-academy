@@ -261,9 +261,9 @@ export const SSO_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'iam.reset_child_credential',
     context: 'C1',
     summary:
-      'A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. A teacher of the class or a manager.',
+      'A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. Or `unlock`: the same codes, the card’s lock and every device’s count of wrong codes on it lifted, the version unchanged. Either way the class’s sign-in page resumes if it was paused. A teacher of the class or a manager.',
     audiences: [...STAFF],
-    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, personId: PERSON, what: oneOf([...CHILD_CREDENTIAL_KINDS, 'both']) }, [
+    input: obj({ tenantId: TENANT_ID, classId: CLASS_ID, personId: PERSON, what: oneOf([...CHILD_CREDENTIAL_KINDS, 'both', 'unlock']) }, [
       'tenantId',
       'classId',
       'personId',

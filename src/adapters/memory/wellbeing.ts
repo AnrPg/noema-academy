@@ -235,6 +235,26 @@ export function wellbeingFor(db: { t: WellbeingWorld }, f: RowFacts): WellbeingS
       }
       return Promise.resolve([...out].filter(p => active(db, tenantId, p)).sort(byText));
     },
+    roleWatchers(tenantId, unitId, personId) {
+      if (!f.mayInUnit(tenantId, unitId, 'role.assign')) return Promise.resolve([]);
+      const counsellors = new Set(
+        db.t.unitRoles
+          .filter(
+            r =>
+              r.tenantId === tenantId &&
+              r.role === 'counsellor' &&
+              r.revokedAt === null &&
+              r.personId !== personId &&
+              active(db, tenantId, r.personId),
+          )
+          .map(r => r.personId),
+      );
+      if (counsellors.size) return Promise.resolve([...counsellors].sort(byText));
+      const owners = [...db.t.members.values()]
+        .filter(m => m.tenantId === tenantId && m.status === 'active' && m.roles.includes('owner') && m.personId !== personId)
+        .map(m => m.personId);
+      return Promise.resolve(owners.sort(byText));
+    },
   };
 }
 

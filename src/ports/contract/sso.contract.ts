@@ -10,7 +10,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Role } from '../../contracts/tenancy.ts';
 import { CHILD_LIMITS, cardRef, type ChildCredential, type ScimToken, type SsoConnection } from '../../contracts/sso.ts';
-import type { ExternalIdEntry, PlannedChange, RosterRun, RosterSource } from '../../contracts/roster.ts';
+import { suppressedKey, type ExternalIdEntry, type PlannedChange, type RosterRun, type RosterSource } from '../../contracts/roster.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
 
 const T0 = Date.UTC(2026, 11, 26, 9);
@@ -84,9 +84,10 @@ const source = (id: string, over: Partial<RosterSource> = {}): RosterSource => (
   lastRunId: null,
   lastError: null,
   revision: 1,
+  failures: 0,
   ...over,
 });
-const counts = { add: 1, update: 0, remove: 0, restore: 0, unchanged: 0, problems: 0 };
+const counts = { add: 1, update: 0, remove: 0, restore: 0, held: 0, unchanged: 0, problems: 0 };
 const run = (id: string, at: number, over: Partial<RosterRun> = {}): RosterRun => ({
   id,
   tenantId: TN,
@@ -245,6 +246,13 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       );
       assert.equal(await run_('t', tx => tx.sso.createClassSignIn(page)), true);
       assert.equal(await run_('t', tx => tx.sso.createClassSignIn({ ...page, code: 'ABCDEFGH' })), false, 'one page per class');
+      // the class's page (phase-4 review S1-15): its teacher and a manager read it; a teacher of another class, an outsider
+      // and another tenant's id find nothing
+      assert.equal((await run_('t', tx => tx.sso.classSignIn(TN, 'cl_sso0001')))?.code, 'K7M4Q2XH');
+      assert.equal((await run_('o', tx => tx.sso.classSignIn(TN, 'cl_sso0001')))?.code, 'K7M4Q2XH');
+      assert.equal(await run_('u', tx => tx.sso.classSignIn(TN, 'cl_sso0001')), null, 'a teacher of another class');
+      assert.equal(await run_('x', tx => tx.sso.classSignIn(TN, 'cl_sso0001')), null, 'an outsider');
+      assert.equal(await run_('o', tx => tx.sso.classSignIn('tn_other01', 'cl_sso0001')), null, 'another tenant');
       await run_('t', tx => tx.sso.saveChildCredential(card('l')));
       await run_('t', tx => tx.sso.saveChildCredential(card('k', { pictures: [5, 5, 6, 7] })));
       await assert.rejects(
@@ -264,47 +272,93 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       assert.equal(shown.cards[1]?.card, cardRef('l', 1), 'a card’s reference, not the person');
       assert.equal(await run_('anonymous', tx => tx.sso.signInPage('ZZZZZZZZ', T0)), null);
 
-      const ok = await run_('anonymous', tx =>
-        tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [1, 2, 3, 4] }, T0 + 1),
-      );
+      // each client's tries are counted on their own too (phase-4 review S1-19): the client is the hash of an address
+      const client = (x: string): string => x.repeat(32);
+      const [A, B, C, D, E, F, G] = [client('a'), client('b'), client('c'), client('d'), client('e'), client('f'), client('0')];
+      const K = 'K7M4Q2XH';
+      const pic = (pictures: number[], client: string, who = 'l', version = 1) => ({
+        code: K,
+        card: cardRef(who, version),
+        pictures,
+        client,
+      });
+      const qrOf = (qrSecret: string, client: string) => ({ code: K, qrSecret, client });
+      const ok = await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], A), T0 + 1));
       assert.deepEqual(ok, { status: 'ok', tenantId: TN, classId: 'cl_sso0001', personId: 'l' });
-      const qr = await run_('anonymous', tx => tx.sso.childSignIn({ code: 'K7M4Q2XH', qrSecret: card('k').qrSecret }, T0 + 2));
+      const qr = await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, A), T0 + 2));
       assert.equal(qr.status, 'ok');
-      // five wrong codes lock l's card for 15 minutes; the right one is refused while it is locked
-      let last = await run_('anonymous', tx =>
-        tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [0, 0, 0, 0] }, T0 + 3),
+      // one client's wrong codes on a card stop short of its lock: past its own budget that client alone waits
+      let last = await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], A), T0 + 3));
+      for (let i = 1; i < CHILD_LIMITS.clientCardFailures; i++)
+        last = await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], A), T0 + 3 + i));
+      assert.deepEqual(last, { status: 'wrong', lockedUntil: T0 + 6 + CHILD_LIMITS.classPauseMs });
+      assert.deepEqual(await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], A), T0 + 7)), {
+        status: 'locked',
+        lockedUntil: T0 + 6 + CHILD_LIMITS.classPauseMs,
+      });
+      assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, T0 + 7)))?.cards[1]?.locked, false, 'the card itself is not locked');
+      // another client's wrong code is the card's fifth in a row: the card locks for 15 minutes, for every client
+      assert.deepEqual(await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], B), T0 + 8)), {
+        status: 'wrong',
+        lockedUntil: T0 + 8 + CHILD_LIMITS.lockMs,
+      });
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], C), T0 + 9))).status, 'locked');
+      assert.equal((await run_('anonymous', tx => tx.sso.signInPage(K, T0 + 9)))?.cards[1]?.locked, true);
+      // the teacher lifts it in one action: the card and every client's wait on it
+      await assert.rejects(
+        run_('u', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'l', T0 + 10)),
+        'a teacher of another class',
       );
-      for (let i = 1; i < CHILD_LIMITS.failuresBeforeLock; i++)
-        last = await run_('anonymous', tx =>
-          tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [0, 0, 0, 0] }, T0 + 3 + i),
-        );
-      assert.deepEqual(last, { status: 'wrong', lockedUntil: T0 + 7 + CHILD_LIMITS.lockMs });
-      const locked = await run_('anonymous', tx =>
-        tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [1, 2, 3, 4] }, T0 + 8),
-      );
-      assert.equal(locked.status, 'locked');
-      assert.equal((await run_('anonymous', tx => tx.sso.signInPage('K7M4Q2XH', T0 + 8)))?.cards[1]?.locked, true);
-      const later = await run_('anonymous', tx =>
-        tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [1, 2, 3, 4] }, T0 + 8 + CHILD_LIMITS.lockMs),
-      );
-      assert.equal(later.status, 'ok', 'the lock ends');
+      assert.equal(await run_('t', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'zz', T0 + 10)), false, 'no such card');
+      assert.equal(await run_('t', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'l', T0 + 10)), true);
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], A), T0 + 11))).status, 'ok', 'unlocked');
+      // a lock ends by itself too
+      for (let i = 0; i < CHILD_LIMITS.clientCardFailures; i++)
+        await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], B), T0 + 12 + i));
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([0, 0, 0, 0], C), T0 + 16))).status, 'wrong');
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], D), T0 + 17))).status, 'locked');
+      const T1 = T0 + 16 + CHILD_LIMITS.lockMs;
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], D), T1))).status, 'ok', 'the lock ends');
       // a reset card: the old reference no longer signs in
       await run_('t', tx => tx.sso.saveChildCredential(card('l', { version: 2, pictures: [9, 9, 9, 9] })));
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(pic([1, 2, 3, 4], D), T1 + 1))).status, 'wrong');
+      // one client's wrong tries stop short of the page's pause: that client alone waits
+      const T2 = T1 + 3600_000;
+      for (let i = 0; i < CHILD_LIMITS.clientFailures; i++)
+        await run_('anonymous', tx => tx.sso.childSignIn(qrOf('x'.repeat(22), E), T2 + i));
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, E), T2 + 40))).status, 'paused');
       assert.equal(
-        (await run_('anonymous', tx => tx.sso.childSignIn({ code: 'K7M4Q2XH', card: cardRef('l', 1), pictures: [1, 2, 3, 4] }, T0 + 9)))
-          .status,
-        'wrong',
+        (await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, F), T2 + 41))).status,
+        'ok',
+        'the page did not pause',
       );
-      // many wrong tries pause the whole page
-      for (let i = 0; i < CHILD_LIMITS.classFailures; i++)
-        await run_('anonymous', tx => tx.sso.childSignIn({ code: 'K7M4Q2XH', qrSecret: 'x'.repeat(22) }, T0 + 10 + i));
-      const paused = await run_('anonymous', tx => tx.sso.childSignIn({ code: 'K7M4Q2XH', qrSecret: card('k').qrSecret }, T0 + 50));
-      assert.equal(paused.status, 'paused');
+      // many clients' wrong tries pause the whole page; the teacher resumes it
+      await run_('anonymous', tx => tx.sso.childSignIn(qrOf('x'.repeat(22), F), T2 + 42));
+      assert.equal((await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 43))).status, 'paused');
+      assert.equal(await run_('o', tx => tx.sso.unlockChildCredential(TN, 'cl_sso0001', 'k', T2 + 44)), true, 'a manager');
+      assert.equal(
+        (await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, G), T2 + 45))).status,
+        'ok',
+        'the page resumed',
+      );
+      assert.equal(
+        (await run_('anonymous', tx => tx.sso.childSignIn(qrOf(card('k').qrSecret, E), T2 + 46))).status,
+        'ok',
+        'for every client',
+      );
+      // the clients' counts are swept once their windows and waits are over (S1-19)
+      const swept = await run_('service:retention', tx => tx.retention.sweep(T2 + 3600_000));
+      assert.ok((swept['sign_in_clients'] ?? 0) >= 2, JSON.stringify(swept));
+      assert.equal((await run_('service:retention', tx => tx.retention.sweep(T2 + 3600_000)))['sign_in_clients'], 0);
       // the switch off: the page is not there
       await run_('o', tx => tx.features.setSwitch({ tenantId: TN, feature: 'sso', enabled: false, setBy: 'o', setAt: T0 }));
       assert.equal(await run_('anonymous', tx => tx.sso.signInPage('K7M4Q2XH', T0)), null);
       assert.equal(
-        (await run_('anonymous', tx => tx.sso.childSignIn({ code: 'K7M4Q2XH', qrSecret: card('k').qrSecret }, T0 + 20 * 60_000))).status,
+        (
+          await run_('anonymous', tx =>
+            tx.sso.childSignIn({ code: 'K7M4Q2XH', qrSecret: card('k').qrSecret, client: 'a'.repeat(32) }, T2 + 50),
+          )
+        ).status,
         'not_found',
       );
     });
@@ -357,6 +411,129 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       assert.equal(map.find(e => e.kind === 'person')?.values['grade'], '5');
       assert.deepEqual(await run_('t', tx => tx.roster.map(TN, 'rsrc_csv0001')), []);
       await assert.rejects(run_('t', tx => tx.roster.saveEntries([entry('person', 's2', 'k')])));
+    });
+
+    test('roster: a person ended by hand leaves a suppressed entry in each source; a manager readmits them (phase-4 review S1-06)', async () => {
+      const run_ = await school();
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
+      await run_('o', tx =>
+        tx.roster.saveEntries([
+          entry('person', 's9', 'k', { values: { role: 'learner', givenName: 'Kora', familyName: 'Lin' } }),
+          entry('enrolment', 'c1|s9', 'en_x', { personId: 'k' }),
+          // k as a guardian of l: the link's entry is about l, its internal id names k
+          entry('guardian', 's9|s7', 'k|l', { personId: 'l' }),
+          entry('person', 's7', 'l'),
+        ]),
+      );
+      assert.equal(await run_('o', tx => tx.roster.suppress(TN, 'k', T0 + 1)), 0, 'not while the membership is active');
+      await run_('o', tx => tx.tenancy.endMembership(TN, 'k', T0 + 1));
+      assert.equal(await run_('t', tx => tx.roster.suppress(TN, 'k', T0 + 1)), 0, 'a teacher suppresses nobody');
+      assert.equal(await run_('o', tx => tx.roster.suppress(TN, 'k', T0 + 2)), 3);
+      const map = await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'));
+      assert.deepEqual(map.map(e => e.externalId).sort(), [suppressedKey('s9'), 's7'].sort());
+      const tomb = map.find(e => e.state === 'suppressed');
+      assert.deepEqual(
+        { ...tomb },
+        {
+          tenantId: TN,
+          sourceId: 'rsrc_csv0001',
+          kind: 'person',
+          externalId: suppressedKey('s9'),
+          internalId: '',
+          personId: null,
+          values: {},
+          state: 'suppressed',
+          created: false,
+          label: '',
+          updatedAt: T0 + 2,
+        },
+        'the SHA-256 of the id and nothing else',
+      );
+      assert.equal(await run_('t', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), false, 'a teacher readmits nobody');
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's7')), false, 'no one held by that id');
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), true);
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), false);
+      assert.deepEqual(
+        (await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'))).map(e => e.externalId),
+        ['s7'],
+      );
+    });
+
+    test('roster: the sweep discards a preview past its week, and drops old runs and removed entries (phase-4 review S1-08)', async () => {
+      const run_ = await school();
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
+      const D = 86_400_000;
+      const one: PlannedChange[] = [{ kind: 'person', action: 'add', externalId: 's1', internalId: null, label: 'S' }];
+      await run_('o', tx => tx.roster.saveRun(run('rrun_swp0001', T0 - 10 * D), one));
+      await run_('o', tx =>
+        tx.roster.saveRun(
+          run('rrun_swp0002', T0 - 100 * D, { status: 'applied', roster: null, appliedBy: 'o', appliedAt: T0 - 100 * D }),
+          one,
+        ),
+      );
+      await run_('o', tx =>
+        tx.roster.saveRun(
+          run('rrun_swp0003', T0 - 10 * D, { status: 'applied', roster: null, appliedBy: 'o', appliedAt: T0 - 10 * D }),
+          one,
+        ),
+      );
+      await run_('o', tx =>
+        tx.roster.saveEntries([
+          entry('person', 'sr', 'k', { state: 'removed', updatedAt: T0 - 100 * D }),
+          entry('person', 'sn', 'l', { state: 'removed', updatedAt: T0 - 10 * D }),
+          entry('person', suppressedKey('sx'), '', {
+            state: 'suppressed',
+            personId: null,
+            values: {},
+            label: '',
+            created: false,
+            updatedAt: T0 - 100 * D,
+          }),
+          entry('person', 'sa', 't', { updatedAt: T0 - 100 * D }),
+        ]),
+      );
+      const swept = await run_('service:retention', tx => tx.retention.sweep(T0));
+      assert.equal(swept['roster_runs'], 3, JSON.stringify(swept));
+      const left = await run_('o', tx => tx.roster.runs(TN, 'rsrc_csv0001', 10));
+      assert.deepEqual(
+        left.map(r => [r.id, r.status, r.roster === null]).sort(),
+        [
+          ['rrun_swp0001', 'discarded', true],
+          ['rrun_swp0003', 'applied', true],
+        ],
+        'a preview past its week keeps no roster; an applied run past the period goes',
+      );
+      assert.deepEqual(await run_('o', tx => tx.roster.changes(TN, 'rrun_swp0002', 0, 10)), [], 'with its changes');
+      assert.deepEqual(
+        (await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'))).map(e => e.externalId).sort(),
+        ['sa', 'sn', suppressedKey('sx')].sort(),
+        'a removed entry past the period goes; a suppressed one and the active ones stay',
+      );
+    });
+
+    test('roster: a unit of work holding a source makes another that holds it wait until it ends (phase-4 review S1-05)', async () => {
+      const run_ = await school();
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
+      const order: string[] = [];
+      let release = (): void => undefined;
+      const gate = new Promise<void>(r => (release = r));
+      let held = (): void => undefined;
+      const holding = new Promise<void>(r => (held = r));
+      const a = run_('o', async tx => {
+        await tx.roster.lockSource(TN, 'rsrc_csv0001');
+        held();
+        await gate;
+        order.push('a');
+      });
+      await holding;
+      const b = run_('o', async tx => {
+        await tx.roster.lockSource(TN, 'rsrc_csv0001');
+        order.push('b');
+      });
+      await new Promise(r => setTimeout(r, 50));
+      release();
+      await Promise.all([a, b]);
+      assert.deepEqual(order, ['a', 'b']);
     });
 
     test('roster: a manager enrols with no invitation and ends it; brings back an ended membership', async () => {

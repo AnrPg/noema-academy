@@ -35,6 +35,11 @@ the view above the classes.
   refresh asked for at least an hour after the last run (`PROGRAMME_LIMITS.refreshEveryMs`, `minGapMs`). A run replaces
   the tenant's rows whole, with the event `ProgrammeLearningRefreshed` (counts only) in the same transaction; a refresh
   asked for while a run was worked out stays asked for. One tenant's failure does not stop the others.
+- **A tenant that keeps failing does not hold up the others** (phase-4 review S1-03). A failed run is recorded in
+  `inst.programme_failures` (one row per tenant, worker-only, cleared by the next run saved, `inst.programme_failed`); the
+  tenant waits `minGapMs` after it and goes after the tenants not tried since. One pass takes batches until none is due or
+  `PROGRAMME_LIMITS.passMs` (10 minutes) is up, each tenant at most once, so a backlog larger than a batch is worked off in
+  one pass.
 - **Tables** (`059_programme_learning.sql`): `inst.programme_runs` (one per tenant: the window, counts, `cut`,
   `computed_at`, `requested_at`), `inst.programme_coverage` (unit × outcome), `inst.programme_cells` (unit × outcome or `''`
   × week). No column names a learner or a person. The API's role only reads them.

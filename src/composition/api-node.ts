@@ -13,6 +13,7 @@ import { runnerStream, runnerTerminal } from '../adapters/runner-http/workspaces
 import { streamProxy } from './api-stream.ts';
 import { MIN_SECRET_CHARS } from '../adapters/runner-http/signature.ts';
 import { refuseUpgrade } from '../adapters/websocket/websocket.ts';
+import { CLIENT_PEER_HEADER } from '../interfaces/client-address.ts';
 
 /** what all the headers of one request may take (Node's default is 16 KB): a tool check carries the learner's key in
     Noema-Tool-Credential, up to TOOL_CREDENTIAL_LIM.header (14.5 KB with every field at its largest: a delegated Entra
@@ -28,6 +29,8 @@ export const MAX_HEADER_BYTES = 32 * 1024;
 export function toRequest(req: IncomingMessage, origin: string): { readonly request: Request; readonly discard: () => void } {
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+  // the socket's peer, never what a client says it is (src/interfaces/client-address.ts)
+  headers.set(CLIENT_PEER_HEADER, req.socket.remoteAddress ?? 'unknown');
   const method = req.method ?? 'GET';
   const url = new URL(req.url ?? '/', origin);
   let open = true;

@@ -70,7 +70,10 @@ import { copyLibraryTables, emptyLibraryTables, schoolLibraryFor } from './schoo
 import type { CourseCopy, LibraryItem, LibraryVersion } from '../../contracts/school-library.ts';
 import { copySsoTables, emptySsoTables, ssoFor, type SsoTables } from './sso.ts';
 import { calendarFor, copyCalendarTables, emptyCalendarTables, type CalendarTables } from './calendar.ts';
-import { copyRosterTables, emptyRosterTables, rosterFor, type RosterTables } from './roster.ts';
+import { copyRosterTables, emptyRosterTables, memoryRosterDueOver, rosterFor, suppressPerson, type RosterTables } from './roster.ts';
+import type { RosterDue } from '../../ports/roster.ts';
+import { ROSTER_LIMITS } from '../../contracts/roster.ts';
+import { CHILD_LIMITS } from '../../contracts/sso.ts';
 import { copyScheduleTables, emptyScheduleTables, scheduleFor } from './schedule.ts';
 import type { ContentRelease, Meeting, Syllabus, Timetable } from '../../contracts/schedule.ts';
 import { copyLessonTables, emptyLessonTables, lessonsFor, type LessonTables } from './lessons.ts';
@@ -505,6 +508,12 @@ function factsFor(db: { t: Tables }, person: string): RowFacts {
     marked: (tenant: string, who: string) => db.t.underAge.has(key(tenant, who)),
     related: (tenant: string, relation: Relation, object: string) => related(tenant, relation, object),
     inClass,
+    // inst.person_learns_in (047_lessons.sql): enrolled in it as a learner now
+    learnsIn: (tenant: string, classId: string) =>
+      !!active(tenant) &&
+      db.t.enrolments.some(
+        e => e.tenantId === tenant && e.classId === classId && e.personId === person && e.until === null && e.role === 'learner',
+      ),
     mayInUnit: mayInUnitFor(db, person),
     mayForLearner: mayForLearnerFor(db, person, inClass),
     // inst.person_oversees_class (047_lessons.sql): a manager, or a role in the class's unit or above that allows
@@ -1625,6 +1634,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
         // sign-in and rosters (045_sso_roster.sql): the person's cards, the map's entries and the planned changes about them
         // go, open previews are discarded; what they made stays, anonymised (every count reported, zeros too, as 006)
         [db.t.childCredentials, erased['child_credentials']] = count(db.t.childCredentials, x => x.tenantId === t && x.personId === who);
+        // the clients' counts on their cards go with the cards (the foreign key's cascade of inst.child_sign_in_clients)
+        for (const [k, c] of db.t.signInClients) if (c.tenantId === t && c.personId === who) db.t.signInClients.delete(k);
         const theirIds = new Set(
           [...db.t.externalIds.values()].filter(x => x.tenantId === t && x.kind === 'person' && x.personId === who).map(x => x.externalId),
         );
@@ -1644,13 +1655,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           db.t.rosterChanges.set(runId, kept);
         }
         erased['roster_changes'] = changesGone;
-        let mapGone = 0;
-        for (const [k, x] of db.t.externalIds)
-          if (x.tenantId === t && x.personId === who) {
-            db.t.externalIds.delete(k);
-            mapGone++;
-          }
-        erased['external_ids'] = mapGone;
+        // each source keeps only the SHA-256 of their external id, and holds them instead of bringing them back (S1-06)
+        erased['external_ids'] = suppressPerson(db.t.externalIds, t, who, at);
         let open = 0;
         for (const [k, r] of db.t.rosterRuns)
           if (r.tenantId === t && (r.status === 'previewed' || r.status === 'held')) {
@@ -2331,6 +2337,59 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
       out['oral_checks'] = sweepOralChecks(db.t, (tenantId, at) => old(tenantId, 'oral_checks', at));
       out['wellbeing_alerts'] = sweepWellbeing(db.t, (tenantId, at) => old(tenantId, 'wellbeing_alerts', at));
       out['lrs_statements'] = sweepLrs(db.t, (tenantId, at) => old(tenantId, 'lrs_statements', at));
+      // phase 4's personal data (phase-4 review S1-08), as inst.retention_sweep_batch (031)
+      const dropFrom = <V extends { readonly tenantId: string }>(m: Map<string, V>, gone: (v: V) => boolean): number => {
+        let k = 0;
+        for (const [id, v] of m)
+          if (gone(v)) {
+            m.delete(id);
+            k++;
+          }
+        return k;
+      };
+      out['applications'] = dropFrom(
+        db.t.applications,
+        a => (a.status === 'declined' || a.status === 'lapsed') && old(a.tenantId, 'applications', a.decidedAt ?? a.updatedAt),
+      );
+      let runs = 0;
+      for (const [id, r] of db.t.rosterRuns)
+        if ((r.status === 'previewed' || r.status === 'held') && r.createdAt < now - ROSTER_LIMITS.previewMs) {
+          db.t.rosterRuns.set(id, { ...r, status: 'discarded', roster: null });
+          runs++;
+        } else if (r.status !== 'previewed' && r.status !== 'held' && old(r.tenantId, 'roster_runs', r.createdAt)) {
+          db.t.rosterRuns.delete(id);
+          db.t.rosterChanges.delete(id);
+          runs++;
+        }
+      out['roster_runs'] = runs + dropFrom(db.t.externalIds, e => e.state === 'removed' && old(e.tenantId, 'roster_runs', e.updatedAt));
+      let msgs: number;
+      [db.t.conversationMessages, msgs] = count(db.t.conversationMessages, x => old(x.tenantId, 'messages', x.createdAt));
+      const gone = new Set(
+        [...db.t.announcements.values()].filter(a => a.status !== 'scheduled' && old(a.tenantId, 'messages', a.updatedAt)).map(a => a.id),
+      );
+      for (const id of gone) db.t.announcements.delete(id);
+      db.t.announcementRecipients = db.t.announcementRecipients.filter(x => !gone.has(x.announcementId));
+      out['messages'] = msgs + gone.size;
+      let marks: number;
+      let excuses: number;
+      [db.t.attendanceRecords, marks] = count(db.t.attendanceRecords, x => old(x.tenantId, 'attendance', x.lessonAt));
+      [db.t.absenceExcuses, excuses] = count(db.t.absenceExcuses, x => old(x.tenantId, 'attendance', x.to));
+      out['attendance'] = marks + excuses;
+      [db.t.liveAnswers, out['live_answers']] = count(db.t.liveAnswers, x => old(x.tenantId, 'live_answers', x.answeredAt));
+      out['office_bookings'] = dropFrom(db.t.officeBookings, b => old(b.tenantId, 'office_bookings', b.endsAt));
+      // a child's card whose membership ended 30 days ago or is gone
+      [db.t.childCredentials, out['ended_cards']] = count(db.t.childCredentials, x => {
+        const m = db.t.members.get(key(x.tenantId, x.personId));
+        return !m || (m.status === 'ended' && m.updatedAt < now - 30 * DAY_MS);
+      });
+      // one client's count of wrong tries on a child's sign-in once its window and its pause are over (S1-19); a card's
+      // counts go with the card (the foreign key's cascade)
+      const cards = new Set(db.t.childCredentials.map(x => `${x.tenantId}|${x.classId}|${x.personId}`));
+      dropFrom(db.t.signInClients, c => c.personId !== null && !cards.has(`${c.tenantId}|${c.classId}|${c.personId}`));
+      out['sign_in_clients'] = dropFrom(
+        db.t.signInClients,
+        c => Math.max(c.windowStart + CHILD_LIMITS.classWindowMs, c.pausedUntil ?? 0) < now,
+      );
       // an erased client kept for its money, once its newest entry is old enough, with its ledger, packages and bookings
       const lapsed = new Set(
         [...db.t.tutorClients.values()]
@@ -3417,7 +3476,9 @@ export const memoryProgrammeWork = (tenancy: MemoryTenancy, worker = 'service:wo
 export const memoryOfficeReminders = (tenancy: MemoryTenancy): OfficeReminders =>
   memoryOfficeRemindersOver(tenancy.db, (staffId, ns) => tenancy.transact(staffId, tx => tx.notify.tell(ns)));
 
-/** The worker's scheduled announcements over a memory tenancy (inst.comm_due_announcements, docs/adr/082). */
 /** the worker's LRS send queue over the memory tenancy's tables (inst.lrs_enqueue, lrs_claim, lrs_finish) */
 export const memoryLrsQueue = (tenancy: MemoryTenancy): LrsQueue => memoryLrsQueueOver(tenancy.db);
+/** The worker's roster sources due a sync over a memory tenancy (inst.roster_due, inst.roster_failed, docs/adr/079). */
+export const memoryRosterDue = (tenancy: MemoryTenancy): RosterDue => memoryRosterDueOver(tenancy.db);
+/** The worker's scheduled announcements over a memory tenancy (inst.comm_due_announcements, docs/adr/082). */
 export const memoryDueAnnouncements = (tenancy: MemoryTenancy): DueAnnouncements => memoryDueAnnouncementsOver(tenancy.db);

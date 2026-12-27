@@ -9,6 +9,7 @@
  * role in the row's tenant, do they stand in a relation to someone in it.
  */
 import type { Role } from './tenancy.ts';
+import { DEFAULT_CHANNELS, NOTIFY_KINDS } from './notify.ts';
 
 /** What authorize() decides about (src/features/identity/domain/authorize.ts); grants name them too. */
 export const ACTIONS = [
@@ -169,6 +170,11 @@ export type RowRule =
    * conversations are); a null column: never
    */
   | { readonly guardianSees: { readonly tenant: string; readonly ward: string } }
+  /**
+   * the person learns in the class in column `class` of that tenant: an active member enrolled in it as a learner, whose
+   * enrolment has not ended (inst.person_learns_in, 047_lessons.sql; phase-4 review S1-16: what only a learner writes)
+   */
+  | { readonly learnsIn: { readonly tenant: string; readonly class: string } }
   /**
    * the person holds a wellbeing role (counsellor or wellbeing_reviewer, nothing else: no manager) that allows `action`,
    * given in a unit at or above one of the running enrolments of the learner in column `person` of that tenant
@@ -832,6 +838,9 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             // counsellors, and a counsellor invites someone to talk; neither names a signal or a note
             { all: [{ is: { column: 'kind', value: 'wellbeing.escalated' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
             { all: [{ is: { column: 'kind', value: 'wellbeing.contact' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
+            // a wellbeing role given or ended (phase-4 review S1-01): whoever gave or ended it tells the counsellors (or
+            // the owners); it names the role, the person and the unit only
+            { all: [{ is: { column: 'kind', value: 'wellbeing.role' } }, { member: { tenant: 'tenant_id', roles: STAFF } }] },
           ],
         },
       ],
@@ -1690,7 +1699,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             { self: 'marked_by' },
             { self: 'learner_id' },
             { is: { column: 'source', value: 'qr' } },
-            { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+            { learnsIn: { tenant: 'tenant_id', class: 'class_id' } },
           ],
         },
       ],
@@ -1698,7 +1707,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     update: {
       any: [
         { any: [{ inClass: { tenant: 'tenant_id', class: 'class_id', teacher: true } }, manager('tenant_id')] },
-        { all: [{ self: 'learner_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+        { all: [{ self: 'learner_id' }, { learnsIn: { tenant: 'tenant_id', class: 'class_id' } }] },
       ],
     },
     updateCheck: {
@@ -1715,7 +1724,7 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
             { self: 'marked_by' },
             { self: 'learner_id' },
             { is: { column: 'source', value: 'qr' } },
-            { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+            { learnsIn: { tenant: 'tenant_id', class: 'class_id' } },
           ],
         },
       ],
@@ -2715,21 +2724,22 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
   {
     table: 'evaluation_ledger',
     select: { self: 'person_id' },
-    insert: { all: [{ self: 'person_id' }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+    insert: { all: [{ self: 'person_id' }, { learnsIn: { tenant: 'tenant_id', class: 'class_id' } }] },
   },
-  // the answers: written by a member of the class (the trigger: one per learner who answered, while open); read by no one
+  // the answers: written by a learner of the class (phase-4 review S1-16; the trigger: one per learner who answered, while
+  // open); read by no one
   // from the table — inst.evaluation_answer_rows gives them once shown (closed, five answers or more, a reader)
   {
     table: 'evaluation_answers',
     select: { any: [] },
-    insert: { inClass: { tenant: 'tenant_id', class: 'class_id' } },
+    insert: { learnsIn: { tenant: 'tenant_id', class: 'class_id' } },
   },
   // free text: written by a member of the class; read and reviewed by a manager or whoever may manage the class's unit; the
   // course's teachers read the approved ones through inst.evaluation_comment_rows once shown
   {
     table: 'evaluation_comments',
     select: evaluationRunner,
-    insert: { all: [{ is: { column: 'status', value: 'pending' } }, { inClass: { tenant: 'tenant_id', class: 'class_id' } }] },
+    insert: { all: [{ is: { column: 'status', value: 'pending' } }, { learnsIn: { tenant: 'tenant_id', class: 'class_id' } }] },
     update: { all: [{ is: { column: 'status', value: 'pending' } }, evaluationRunner] },
     updateCheck: { all: [{ self: 'reviewed_by' }, evaluationRunner] },
   },
@@ -2842,6 +2852,7 @@ export function ruleSql(r: RowRule, top = false): string {
   if ('sendsAnnouncement' in r)
     return `inst.person_sends_announcement(${ident(r.sendsAnnouncement.tenant)}, ${ident(r.sendsAnnouncement.announcement)})`;
   if ('guardianSees' in r) return `inst.person_guardian_sees(${ident(r.guardianSees.tenant)}, ${ident(r.guardianSees.ward)})`;
+  if ('learnsIn' in r) return `inst.person_learns_in(${ident(r.learnsIn.tenant)}, ${ident(r.learnsIn.class)})`;
   if ('wellbeingFor' in r)
     return `inst.person_wellbeing_for_learner(${ident(r.wellbeingFor.tenant)}, ${ident(r.wellbeingFor.person)}, ${literal(r.wellbeingFor.action)})`;
   if ('related' in r) return `inst.person_related(${ident(r.related.tenant)}, ${literal(r.related.relation)}, ${ident(r.related.object)})`;
@@ -2885,6 +2896,7 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   // a school's scheduled announcements (docs/adr/082)
   'comm_due_announcements',
   'comm_announcement_failed',
+  'comm_announcement_retry',
   // reminders of office hours (docs/adr/088)
   'office_remind',
   'lti_score_claim',
@@ -2893,6 +2905,9 @@ export const WORKER_FUNCTIONS: readonly string[] = Object.freeze([
   'lrs_enqueue',
   'lrs_claim',
   'lrs_finish',
+  // a school's roster sources due a sync, and a sync that failed (docs/adr/079, phase-4 review S1-03)
+  'roster_due',
+  'roster_failed',
 ]);
 
 /** The grants that must hold whatever file ran before (the end of 090_policies.sql). */
@@ -2942,6 +2957,41 @@ function renderUnitRoles(): string[] {
   ];
 }
 
+/**
+ * How a notification gets its deliveries (010_notify.sql's trigger): the person's own choices, else e-mail for the kinds
+ * whose DEFAULT_CHANNELS name it. Generated here, after every file that adds kinds, so that no file redefines it with a list
+ * of its own and running an older file again drops no kind (phase-4 review S1-22).
+ */
+function renderNotificationPlan(): string[] {
+  const mailed = NOTIFY_KINDS.filter(k => DEFAULT_CHANNELS[k].includes('email')).map(literal);
+  return [
+    "-- a notification gets its deliveries from the person's own choices, which the one who tells them cannot read (security",
+    '-- definer); before a person chooses, e-mail for the kinds of DEFAULT_CHANNELS (src/contracts/notify.ts) that name it',
+    'create or replace function inst.notification_plan() returns trigger',
+    'language plpgsql security definer set search_path = pg_catalog, inst as $$',
+    'declare',
+    '  p inst.notify_prefs%rowtype;',
+    '  chans jsonb;',
+    '  c text;',
+    'begin',
+    '  select * into p from inst.notify_prefs where person_id = new.person_id;',
+    '  chans := coalesce(p.channels -> new.kind,',
+    `                    case when new.kind in (${mailed.join(', ')}) then '["email"]'::jsonb else '[]'::jsonb end);`,
+    '  for c in select jsonb_array_elements_text(chans) loop',
+    "    if c in ('email', 'push') then",
+    '      insert into inst.notification_deliveries (notification_id, channel, person_id, due_at)',
+    '      values (new.id, c, new.person_id,',
+    "              inst.quiet_end(new.created_at, p.quiet_from, p.quiet_to, coalesce(p.time_zone, 'UTC')))",
+    '      on conflict do nothing;',
+    '    end if;',
+    '  end loop;',
+    '  return new;',
+    'end $$;',
+    'revoke all on function inst.notification_plan() from public;',
+    '',
+  ];
+}
+
 /** The row-level security of every table (dropped and created again: safe to run more than once). */
 export function renderRls(policies: readonly TablePolicy[] = TABLE_POLICIES): string {
   const out: string[] = [
@@ -2950,7 +3000,7 @@ export function renderRls(policies: readonly TablePolicy[] = TABLE_POLICIES): st
     '-- safe to run again. The API connects as noema_app, which owns no table, so these always apply to it.',
     '',
   ];
-  if (policies === TABLE_POLICIES) out.push(...renderUnitRoles());
+  if (policies === TABLE_POLICIES) out.push(...renderUnitRoles(), ...renderNotificationPlan());
   for (const p of policies) {
     const t = `inst.${ident(p.table)}`;
     out.push(`-- ${p.table}`, `alter table ${t} enable row level security;`);
@@ -2993,6 +3043,8 @@ export interface RowFacts {
   sendsAnnouncement?(tenant: string, announcement: string): boolean;
   /** the person is a guardian of the learner who reads their conversations (inst.person_guardian_sees); absent: never */
   guardianSees?(tenant: string, ward: string): boolean;
+  /** the person learns in the class (inst.person_learns_in); absent: never */
+  learnsIn?(tenant: string, classId: string): boolean;
   /** the person holds a wellbeing role allowing the action towards the learner (inst.person_wellbeing_for_learner); absent: never */
   wellbeingFor?(tenant: string, learner: string, action: string): boolean;
 }
@@ -3056,6 +3108,11 @@ export function rowAllowed(r: RowRule, row: { readonly [column: string]: unknown
     const t = text(r.sendsAnnouncement.tenant);
     const a = text(r.sendsAnnouncement.announcement);
     return t !== null && a !== null && (f.sendsAnnouncement?.(t, a) ?? false);
+  }
+  if ('learnsIn' in r) {
+    const t = text(r.learnsIn.tenant);
+    const c = text(r.learnsIn.class);
+    return t !== null && c !== null && (f.learnsIn?.(t, c) ?? false);
   }
   if ('guardianSees' in r) {
     const t = text(r.guardianSees.tenant);

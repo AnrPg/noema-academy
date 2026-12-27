@@ -202,6 +202,26 @@ export function wellbeingContract(name: string, make: TenancyFactory): void {
       assert.deepEqual(await run('o', tx => tx.wellbeing.contacts(TN, 'l', 'learner')), [], 'nor the owner');
     });
 
+    test('nobody gives themselves a wellbeing role; who is told of one given or ended (phase-4 review S1-01)', async () => {
+      const run = await wellbeingSchool(make);
+      for (const role of ['counsellor', 'wellbeing_reviewer'])
+        await assert.rejects(
+          run('o', tx => tx.school.assignRole({ ...given('ur_oself001', 'ou_wroot01', 'o', role), grantedBy: 'o' })),
+          (e: unknown) => (e as { params?: { rule?: string } }).params?.rule === 'wellbeing_self',
+          `the owner gives themselves no ${role} role`,
+        );
+      // the other counsellors of the school: c, but not the person the role is about
+      assert.deepEqual(await run('o', tx => tx.wellbeing.roleWatchers(TN, 'ou_wdept01', 'r')), ['c']);
+      // with no other counsellor, the owners
+      assert.deepEqual(await run('o', tx => tx.wellbeing.roleWatchers(TN, 'ou_wroot01', 'c')), ['o']);
+      // answered only to whom may give roles in the unit
+      for (const who of ['t', 'c', 'r', 'l'])
+        assert.deepEqual(await run(who, tx => tx.wellbeing.roleWatchers(TN, 'ou_wroot01', 'x')), [], `${who} is answered nothing`);
+      // an ended counsellor role is nobody's to be told any more
+      await run('o', tx => tx.school.revokeRole(TN, 'ur_wcoun001', 'o', T0 + 5000));
+      assert.deepEqual(await run('o', tx => tx.wellbeing.roleWatchers(TN, 'ou_wroot01', 'r')), ['o']);
+    });
+
     test('the thresholds: set by a manager or the school’s counsellor, read by every member', async () => {
       const run = await wellbeingSchool(make);
       const rules = (by: string, revision = 1) => ({

@@ -122,3 +122,9 @@ test('the learning loop’s registry holds the learner’s and the helpers’ op
     'each is in the full registry too',
   );
 });
+
+test('no wellbeing operation an agent may call queues an item for the managers, who may not see wellbeing data (phase-4 review S1-14)', () => {
+  const byAgents = OPERATIONS.filter(d => d.context === 'C16' && /wellbeing/.test(d.name) && d.audiences.includes('agent'));
+  assert.ok(byAgents.some(d => d.name === 'agents.scan_wellbeing'));
+  for (const d of byAgents) assert.notEqual(d.risk?.humanOversight, 'review', d.name);
+});

@@ -376,6 +376,30 @@ const ok = (cond, what) => {
   const tries = [];
   for (let i = 0; i < 3; i++) tries.push((await fetchFeed(t.url, { endpoint: limited })).status);
   ok(tries.join() === '200,200,429', `too many fetches of one address: 429 (${tries.join()})`);
+  {
+    // S1-11: a client trying addresses is counted before any is looked up; an address that is none takes no counter
+    let looked = 0;
+    const counting = { ...calDeps, transact: (p, w) => { looked++; return calDeps.transact(p, w); } };
+    const byClient = calendarFeedEndpoint({
+      ...counting,
+      limiter: memoryRateLimiter({ name: 'calendar_feeds', limit: 1000, windowSec: 3600 }, clock),
+      clientLimiter: memoryRateLimiter({ name: 'calendar_clients', limit: 3, windowSec: 3600 }, clock),
+      clientOf: r => r.headers.get('x-test-client') ?? 'unknown',
+    });
+    const guess = i => byClient(new Request(`${BASE}/${String.fromCharCode(65 + i).repeat(43)}.ics`, { headers: { 'x-test-client': '198.51.100.9' } }));
+    const st = [];
+    for (let i = 0; i < 5; i++) st.push((await guess(i)).status);
+    ok(st.join() === '404,404,404,429,429' && looked === 3, `S1-11: one client guessing addresses: 429 before the database (${st.join()}, ${looked} lookups)`);
+    const other = await byClient(new Request(t.url, { headers: { 'x-test-client': '203.0.113.1' } }));
+    ok(other.status === 200, 'S1-11: … another client is not held up');
+    // S1-12: no key in production: no address made, none answered
+    const keyless = { ...calDeps, sign: null };
+    ok((await fetchFeed(t.url, { endpoint: calendarFeedEndpoint(keyless) })).status === 503, 'S1-12: no calendar key: the feeds answer 503, never a 404 a calendar app would drop');
+    const bus3 = createOperationBus({ registry: defaultRegistry(), clock: { now: clock }, newId: () => `op${++n}` });
+    handleCalendarOperations(bus3, keyless);
+    const refusedNoKey = await bus3.call('integ.connect_calendar', { tenantId }, who('l'));
+    ok(!refusedNoKey.ok && refusedNoKey.error.code === 'dependency.unavailable', `S1-12: … and no address is made (${refusedNoKey.ok ? 'ok' : refusedNoKey.error.code})`);
+  }
 
   /* 9 · events, audit */
   const ops = ['integ.connect_calendar', 'integ.disconnect_calendar'];

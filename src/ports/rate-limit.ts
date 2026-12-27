@@ -9,6 +9,11 @@ export interface RatePolicy {
   /** calls (cost units) per window */
   readonly limit: number;
   readonly windowSec: number;
+  /**
+   * the most keys counted at once (default 10 000): past it the least recently used counter goes, so callers that each
+   * bring a new key cannot grow the process's memory (phase-4 review S1-11)
+   */
+  readonly maxKeys?: number;
 }
 
 export interface RateDecision {

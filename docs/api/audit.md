@@ -385,7 +385,13 @@ Output:
               "tutor_ledger",
               "oral_checks",
               "wellbeing_alerts",
-              "lrs_statements"
+              "lrs_statements",
+              "applications",
+              "roster_runs",
+              "messages",
+              "attendance",
+              "live_answers",
+              "office_bookings"
             ]
           },
           "days": {
@@ -944,7 +950,13 @@ Input:
         "tutor_ledger",
         "oral_checks",
         "wellbeing_alerts",
-        "lrs_statements"
+        "lrs_statements",
+        "applications",
+        "roster_runs",
+        "messages",
+        "attendance",
+        "live_answers",
+        "office_bookings"
       ]
     },
     "days": {
@@ -984,7 +996,13 @@ Output:
         "tutor_ledger",
         "oral_checks",
         "wellbeing_alerts",
-        "lrs_statements"
+        "lrs_statements",
+        "applications",
+        "roster_runs",
+        "messages",
+        "attendance",
+        "live_answers",
+        "office_bookings"
       ]
     },
     "days": {

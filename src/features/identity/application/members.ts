@@ -186,6 +186,8 @@ export function handleMemberOperations(bus: OperationBus, d: MemberDeps): void {
       }
       // the membership, its relations, its enrolments and their share contracts end together (R2-S1-03)
       if (!(await tx.tenancy.endMembership(input.tenantId, input.personId, now))) return err(notFound('member'));
+      // no roster source brings them back by itself: each keeps a suppressed entry instead (phase-4 review S1-06)
+      await tx.roster.suppress(input.tenantId, input.personId, now);
       await audited(tx, ctx, now, input.tenantId, 'iam.remove_member', input.personId);
       const e = membershipChanged(ctx, input.tenantId, input.personId, 'ended');
       await tx.outbox.append([e]);

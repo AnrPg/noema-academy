@@ -968,6 +968,30 @@
   "@inst.admin.retention.cat.lrs_statements": {
     "description": "A kind of record kept for a number of days (a field label): the log of the learning statements sent to the school's learning record store (LRS, xAPI), counted from when a statement was made."
   },
+  "inst.admin.retention.cat.applications": "Declined or lapsed applications (days)",
+  "@inst.admin.retention.cat.applications": {
+    "description": "A kind of record kept for a number of days (a field label): applications declined or lapsed, counted from the decision."
+  },
+  "inst.admin.retention.cat.roster_runs": "Roster imports and removed roster entries (days)",
+  "@inst.admin.retention.cat.roster_runs": {
+    "description": "A kind of record kept for a number of days (a field label): runs of a roster import with their changes, and what a source said about people it removed."
+  },
+  "inst.admin.retention.cat.messages": "Messages and announcements (days)",
+  "@inst.admin.retention.cat.messages": {
+    "description": "A kind of record kept for a number of days (a field label): messages of conversations and the school's announcements, counted from their sending."
+  },
+  "inst.admin.retention.cat.attendance": "Attendance marks and excuses (days)",
+  "@inst.admin.retention.cat.attendance": {
+    "description": "A kind of record kept for a number of days (a field label): attendance marks and absence excuses, counted from the lesson."
+  },
+  "inst.admin.retention.cat.live_answers": "Answers in live lessons (days)",
+  "@inst.admin.retention.cat.live_answers": {
+    "description": "A kind of record kept for a number of days (a field label): learners' answers to questions in a live lesson."
+  },
+  "inst.admin.retention.cat.office_bookings": "Office-hours bookings (days)",
+  "@inst.admin.retention.cat.office_bookings": {
+    "description": "A kind of record kept for a number of days (a field label): bookings of office hours, counted from their end."
+  },
   "inst.admin.members.people": "People",
   "@inst.admin.members.people": {
     "description": "Heading: the institution's members"

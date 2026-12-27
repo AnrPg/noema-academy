@@ -19,6 +19,8 @@ import { NoemaError } from '../../../kernel/errors.ts';
 import { err, ok, type Result } from '../../../kernel/result.ts';
 import type { CloudEvent } from '../../../contracts/events/cloudevents.ts';
 import {
+  ANNOUNCE_MAX_ATTEMPTS,
+  ANNOUNCE_RETRY_MS,
   COMM_LIMITS,
   DEFAULT_GUARDIAN_RULES,
   defaultMessagingRules,
@@ -140,7 +142,7 @@ const otherOf = (c: Conversation, me: string): string | null => (c.partyA === me
 /**
  * Publish an announcement now, in the caller's unit of work, as the caller (its author, or whoever sends it now): who it
  * reaches is worked out and kept, each is told, and AnnouncementPublished goes. A refusal of the audience (the caller may
- * no longer announce there) throws.
+ * no longer announce there) is answered as auth.forbidden, so the worker tells it from a passing error (S1-13).
  */
 async function publish(
   tx: TenancyTx,
@@ -150,7 +152,12 @@ async function publish(
   newId: () => string,
 ): Promise<Result<{ announcement: Announcement; recipients: readonly string[] }>> {
   const target: AnnounceTarget = { tenantId: a.tenantId, scope: a.scope, unitId: a.unitId, classId: a.classId, audience: a.audience };
-  const aud = await tx.messaging.audience(target, COMM_LIMITS.maxRecipients);
+  let aud: Awaited<ReturnType<TenancyTx['messaging']['audience']>>;
+  try {
+    aud = await tx.messaging.audience(target, COMM_LIMITS.maxRecipients);
+  } catch {
+    return err(forbidden('comm.announce'));
+  }
   const to = [...new Set([...aud.staff, ...aud.learners, ...aud.guardians])].filter(p => p !== by);
   if (to.length > COMM_LIMITS.maxRecipients) return err(commRule('too_many_recipients', { max: COMM_LIMITS.maxRecipients }));
   await tx.messaging.addRecipients(a.tenantId, a.id, to, by);
@@ -795,30 +802,35 @@ export function handleMessagingOperations(bus: OperationBus, d: MessagingDeps): 
 /**
  * The worker's sweep (every minute): each scheduled announcement whose time has come goes, as its author, in their unit of
  * work (row-level security and their right to announce there hold as they are now). While the tenant's switch `comm` is
- * off it waits. When its author can no longer send it (they left the tenant, or lost the right to announce there) it is
- * marked failed and goes to nobody. Returns how many went and how many failed.
+ * off it waits (and is not even due: it holds up nobody else's, phase-4 review S1-03). When its author can no longer send
+ * it (they left the tenant, or lost the right to announce there) it is marked failed and goes to nobody. A passing error
+ * (a dropped connection, a serialisation failure: anything thrown) leaves it scheduled and tries it again later
+ * (ANNOUNCE_RETRY_MS), and only after ANNOUNCE_MAX_ATTEMPTS tries is it marked failed (S1-13). Returns how many went (counted
+ * once committed), how many failed and how many wait for another try.
  */
 export async function publishDueAnnouncements(
   d: MessagingDeps & { readonly due: DueAnnouncements },
   limit = 100,
-): Promise<{ readonly published: number; readonly failed: number }> {
+): Promise<{ readonly published: number; readonly failed: number; readonly retried: number }> {
   let published = 0;
   let failed = 0;
+  let retried = 0;
   const now = d.now();
   for (const x of await d.due.due(now, limit)) {
-    let gone: boolean;
+    let outcome: 'sent' | 'refused' | 'waits';
     try {
-      gone = await d.transact(x.createdBy, async tx => {
+      outcome = await d.transact(x.createdBy, async (tx): Promise<'sent' | 'refused' | 'waits'> => {
         const member = await tx.tenancy.myMembership(x.tenantId);
-        if (member?.status !== 'active') return false;
-        if (!(await featureOn(tx, x.tenantId, 'comm'))) return true;
+        if (member?.status !== 'active') return 'refused';
+        // switched off meanwhile: it waits, scheduled, until the switch is on again
+        if (!(await featureOn(tx, x.tenantId, 'comm'))) return 'waits';
         const a = await tx.messaging.announcement(x.tenantId, x.id);
-        if (a?.status !== 'scheduled') return true;
+        if (a?.status !== 'scheduled') return 'waits';
         const at = d.now();
         const p = await publish(tx, a, x.createdBy, at, d.newId);
-        if (!p.ok) return false;
+        if (!p.ok) return 'refused';
         if (!(await tx.messaging.saveAnnouncement({ ...p.value.announcement, publishedAt: at, revision: a.revision + 1 }, a.revision)))
-          return false;
+          return 'refused';
         await tx.audit.append(
           {
             tenantId: x.tenantId,
@@ -843,16 +855,24 @@ export async function publishDueAnnouncements(
             data: { announcementId: a.id, tenantId: x.tenantId, scope: a.scope, recipients: p.value.recipients.length, scheduled: true },
           },
         ]);
-        published++;
-        return true;
+        return 'sent';
       });
     } catch {
-      gone = false;
+      // a passing error: tried again later, failed only after the last try
+      if (x.attempts + 1 >= ANNOUNCE_MAX_ATTEMPTS) {
+        await d.due.failed(x.tenantId, x.id, now);
+        failed++;
+      } else {
+        await d.due.retry(x.tenantId, x.id, now, now + (ANNOUNCE_RETRY_MS[x.attempts] ?? ANNOUNCE_RETRY_MS.at(-1) ?? 60_000));
+        retried++;
+      }
+      continue;
     }
-    if (!gone) {
+    if (outcome === 'sent') published++;
+    else if (outcome === 'refused') {
       await d.due.failed(x.tenantId, x.id, now);
       failed++;
     }
   }
-  return { published, failed };
+  return { published, failed, retried };
 }

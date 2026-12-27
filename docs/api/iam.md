@@ -3641,7 +3641,7 @@ Example (admin): Ask a parent
 
 ## `iam.reset_child_credential`
 
-A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. A teacher of the class or a manager.
+A lost card or a code someone saw: a new picture code, a new QR card, or both (the default). The old one no longer signs in, the card’s lock is lifted, and its version grows by one. Or `unlock`: the same codes, the card’s lock and every device’s count of wrong codes on it lifted, the version unchanged. Either way the class’s sign-in page resumes if it was paused. A teacher of the class or a manager.
 
 | | |
 |---|---|
@@ -3678,7 +3678,8 @@ Input:
       "enum": [
         "picture",
         "qr",
-        "both"
+        "both",
+        "unlock"
       ]
     }
   },

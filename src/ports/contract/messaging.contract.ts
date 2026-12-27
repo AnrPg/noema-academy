@@ -245,8 +245,13 @@ export function messagingContract(name: string, make: MessagingFactory): void {
       const { run, due } = await school();
       await run('t', tx => tx.messaging.addAnnouncement(ann('an_due00001', 't', { sendAt: T0 + 1000 })));
       await run('t', tx => tx.messaging.addAnnouncement(ann('an_later001', 't', { sendAt: T0 + 9_000_000 })));
-      assert.deepEqual(await due.due(T0 + 5000, 10), [{ tenantId: TN, id: 'an_due00001', createdBy: 't' }]);
-      await due.failed(TN, 'an_due00001', T0 + 6000);
+      assert.deepEqual(await due.due(T0 + 5000, 10), [{ tenantId: TN, id: 'an_due00001', createdBy: 't', attempts: 0 }]);
+      // a passing error: tried again from retryAt, one attempt more (phase-4 review S1-03)
+      await due.retry(TN, 'an_due00001', T0 + 5000, T0 + 65_000);
+      assert.deepEqual(await due.due(T0 + 6000, 10), [], 'not before its next try');
+      assert.deepEqual(await due.due(T0 + 65_000, 10), [{ tenantId: TN, id: 'an_due00001', createdBy: 't', attempts: 1 }]);
+      assert.equal((await run('t', tx => tx.messaging.announcement(TN, 'an_due00001')))?.status, 'scheduled');
+      await due.failed(TN, 'an_due00001', T0 + 66_000);
       assert.equal((await run('t', tx => tx.messaging.announcement(TN, 'an_due00001')))?.status, 'failed');
       assert.deepEqual(await due.due(T0 + 5000, 10), []);
     });

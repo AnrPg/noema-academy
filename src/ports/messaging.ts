@@ -111,11 +111,18 @@ export interface DueAnnouncement {
   readonly tenantId: string;
   readonly id: string;
   readonly createdBy: string;
+  /** the tries that met a passing error so far */
+  readonly attempts: number;
 }
 
 export interface DueAnnouncements {
-  /** Up to `limit` scheduled announcements whose time has come, oldest first, across tenants. */
+  /**
+   * Up to `limit` scheduled announcements whose time (or, after a passing error, whose next try) has come, oldest first,
+   * across tenants — only of tenants whose switch `comm` is on (one that is off keeps its announcements waiting).
+   */
   due(now: number, limit: number): Promise<readonly DueAnnouncement[]>;
-  /** Its author can no longer send it (they left the tenant, or lost the right): it is marked failed. */
+  /** Its author can no longer send it (they left the tenant, or lost the right), or it failed too often: marked failed. */
   failed(tenantId: string, id: string, at: number): Promise<void>;
+  /** A passing error (phase-4 review S1-13): it stays scheduled, one more try counted, and is due again at `retryAt`. */
+  retry(tenantId: string, id: string, at: number, retryAt: number): Promise<void>;
 }

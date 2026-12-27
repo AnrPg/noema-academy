@@ -27,6 +27,15 @@ create table if not exists inst.programme_runs (
   check (to_day >= from_day)
 );
 
+-- the worker's record of a tenant whose run failed (phase-4 review S1-03): when, and how many times in a row; such a tenant
+-- waits at least the gap between refreshes and goes after the others, so one that fails every time holds up no one. The
+-- worker's alone (no policy: no person reads or writes it); a run that goes through clears it
+create table if not exists inst.programme_failures (
+  tenant_id text primary key references inst.tenants (id) on delete cascade,
+  failed_at bigint not null,
+  failures  integer not null check (failures >= 1)
+);
+
 -- how many classes of a unit cover an outcome, each way (a class unit: its own class, 0 or 1)
 create table if not exists inst.programme_coverage (
   tenant_id  text not null references inst.tenants (id) on delete cascade,
@@ -67,7 +76,8 @@ create table if not exists inst.programme_cells (
 -- ── the worker's own functions: never a person's (they read every learner's shared answers and diagnoses) ───────────
 
 -- the tenants due a run: a school structure, the switches school and programme_learning not off (the tenant's, then the
--- platform's: both default on), and no run, a run older than p_every, or a refresh asked for and a run older than p_gap
+-- platform's: both default on), and no run, a run older than p_every, or a refresh asked for and a run older than p_gap;
+-- a tenant whose last run failed waits p_gap after the failure and goes after those that did not fail (S1-03)
 create or replace function inst.programme_due(p_now bigint, p_every bigint, p_gap bigint, p_limit integer)
 returns table (tenant_id text)
 language plpgsql security definer set search_path = pg_catalog, inst as $$
@@ -78,14 +88,16 @@ begin
   return query
     select u.tenant_id from inst.org_units u
       left join inst.programme_runs r on r.tenant_id = u.tenant_id
+      left join inst.programme_failures x on x.tenant_id = u.tenant_id
      where u.parent_id is null and u.status = 'active'
+       and (x.tenant_id is null or x.failed_at <= p_now - p_gap)
        and not exists (select 1 from inst.feature_switches s
                         where s.tenant_id = u.tenant_id and s.feature in ('school', 'programme_learning') and not s.enabled)
        and not exists (select 1 from inst.platform_settings p
                         where p.key in ('school.enabled', 'programme_learning.enabled') and p.value = 'false'::jsonb)
        and (r.tenant_id is null or r.computed_at <= p_now - p_every
             or (r.requested_at is not null and r.computed_at <= p_now - p_gap))
-     order by coalesce(r.computed_at, -1), u.tenant_id
+     order by greatest(coalesce(r.computed_at, -1), coalesce(x.failed_at, -1)), u.tenant_id
      limit greatest(1, p_limit);
 end $$;
 
@@ -214,6 +226,7 @@ begin
                                            developing integer, "notYet" integer, none integer, exams integer, practice integer, hidden text)
    where exists (select 1 from inst.org_units u where u.tenant_id = p_tenant and u.id = x."unitId");
   get diagnostics n = row_count;
+  delete from inst.programme_failures where tenant_id = p_tenant;
   insert into inst.programme_runs as r (tenant_id, from_day, to_day, weeks, time_zone, term, units, outcomes, shown, hidden, cut, computed_at, requested_at)
   values (p_tenant, (p_run ->> 'from')::date, (p_run ->> 'to')::date, (p_run ->> 'weeks')::integer, p_run ->> 'timeZone',
           (p_run ->> 'term')::boolean, (p_run ->> 'units')::integer, (p_run ->> 'outcomes')::integer, (p_run ->> 'shown')::integer,
@@ -224,6 +237,18 @@ begin
     hidden = excluded.hidden, cut = excluded.cut, computed_at = excluded.computed_at,
     requested_at = case when r.requested_at is not null and r.requested_at > (p_run ->> 'startedAt')::bigint then r.requested_at end;
   return n;
+end $$;
+
+-- a tenant's run failed: when, one more in a row (S1-03)
+create or replace function inst.programme_failed(p_tenant text, p_now bigint)
+returns void
+language plpgsql security definer set search_path = pg_catalog, inst as $$
+begin
+  if inst.current_person() is not null then
+    raise exception 'the worker''s function, not a person''s' using errcode = '42501';
+  end if;
+  insert into inst.programme_failures as x (tenant_id, failed_at, failures) values (p_tenant, p_now, 1)
+  on conflict (tenant_id) do update set failed_at = excluded.failed_at, failures = x.failures + 1;
 end $$;
 
 -- ── a person's: ask for a refresh (a manager, or whoever may overview the school's root unit) ────────────────────────
@@ -248,6 +273,7 @@ revoke all on function inst.programme_answers(text, bigint, bigint, integer) fro
 revoke all on function inst.programme_diagnoses(text, bigint, bigint, integer) from public;
 revoke all on function inst.programme_save(text, jsonb, jsonb, jsonb) from public;
 revoke all on function inst.programme_request_refresh(text, bigint) from public;
+revoke all on function inst.programme_failed(text, bigint) from public;
 
 -- ── the lists other files check, extended with what this one adds (048's inst.check_values) ────────────────────────────
 do $$
@@ -288,6 +314,8 @@ end $$;
 alter table inst.programme_runs enable row level security;
 alter table inst.programme_coverage enable row level security;
 alter table inst.programme_cells enable row level security;
+alter table inst.programme_failures enable row level security;
+revoke all on inst.programme_failures from public;
 
 do $$
 declare
@@ -298,14 +326,14 @@ begin
     execute 'grant select on inst.programme_runs, inst.programme_coverage, inst.programme_cells to noema_app';
     execute 'revoke insert, update, delete, truncate on inst.programme_runs, inst.programme_coverage, inst.programme_cells from noema_app';
     execute 'grant execute on function inst.programme_request_refresh(text, bigint) to noema_app';
-    execute 'grant execute on function inst.programme_due(bigint, bigint, bigint, integer), inst.programme_sources(text, integer), inst.programme_answers(text, bigint, bigint, integer), inst.programme_diagnoses(text, bigint, bigint, integer), inst.programme_save(text, jsonb, jsonb, jsonb) to noema_app';
+    execute 'grant execute on function inst.programme_due(bigint, bigint, bigint, integer), inst.programme_sources(text, integer), inst.programme_answers(text, bigint, bigint, integer), inst.programme_diagnoses(text, bigint, bigint, integer), inst.programme_save(text, jsonb, jsonb, jsonb), inst.programme_failed(text, bigint) to noema_app';
   end if;
   -- the worker's own role (028_iam.sql, phase-2 review S2-25): once it exists, these are its alone
   if exists (select 1 from pg_roles where rolname = 'noema_worker') and exists (select 1 from pg_roles where rolname = 'noema_app') then
     for f in
       select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'inst' and p.proname = any (array['programme_due', 'programme_sources', 'programme_answers',
-                                                            'programme_diagnoses', 'programme_save'])
+                                                            'programme_diagnoses', 'programme_save', 'programme_failed'])
     loop
       execute format('grant execute on function %s to noema_worker', f.sig);
       execute format('revoke execute on function %s from noema_app', f.sig);

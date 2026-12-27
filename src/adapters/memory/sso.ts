@@ -15,7 +15,9 @@ import type { ClassSpace } from '../../contracts/classroom.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
 import {
   afterClassFailure,
+  afterClientFailure,
   afterWrongCode,
+  CHILD_LIMITS,
   cardRef,
   type ChildCredential,
   type ClassSignIn,
@@ -34,7 +36,22 @@ export interface SsoTables {
   /** key: tenant \u0000 class */
   classSignIns: Map<string, ClassSignIn>;
   childCredentials: ChildCredential[];
+  /** one client's wrong tries on a class's page (personId null) or one card (inst.child_sign_in_clients); key: signInClientsKey */
+  signInClients: Map<string, SignInClient>;
 }
+
+/** a row of inst.child_sign_in_clients (phase-4 review S1-19) */
+export interface SignInClient {
+  readonly tenantId: string;
+  readonly classId: string;
+  readonly client: string;
+  readonly personId: string | null;
+  readonly failures: number;
+  readonly windowStart: number;
+  readonly pausedUntil: number | null;
+}
+export const signInClientsKey = (c: Pick<SignInClient, 'tenantId' | 'classId' | 'client' | 'personId'>): string =>
+  [c.tenantId, c.classId, c.client, c.personId ?? ''].join('\u0000');
 
 export const emptySsoTables = (): SsoTables => ({
   ssoConnections: new Map(),
@@ -42,6 +59,7 @@ export const emptySsoTables = (): SsoTables => ({
   scimTokens: [],
   classSignIns: new Map(),
   childCredentials: [],
+  signInClients: new Map(),
 });
 
 export const copySsoTables = (t: SsoTables): SsoTables => ({
@@ -50,6 +68,7 @@ export const copySsoTables = (t: SsoTables): SsoTables => ({
   scimTokens: [...t.scimTokens],
   classSignIns: new Map(t.classSignIns),
   childCredentials: [...t.childCredentials],
+  signInClients: new Map(t.signInClients),
 });
 
 const k2 = (a: string, b: string): string => `${a}\u0000${b}`;
@@ -76,6 +95,16 @@ export function ssoFor(
   const classFailure = (c: ClassSignIn, now: number): void => {
     const next = afterClassFailure(c, now);
     db.t.classSignIns.set(k2(c.tenantId, c.classId), { ...c, ...next });
+  };
+  /** one client's wrong try on the page (personId null) or a card: its count, and until when it waits */
+  const clientFailure = (k: Pick<SignInClient, 'tenantId' | 'classId' | 'client' | 'personId'>, budget: number, now: number) => {
+    const next = afterClientFailure(db.t.signInClients.get(signInClientsKey(k)), budget, now);
+    db.t.signInClients.set(signInClientsKey(k), { ...k, ...next });
+    return next.pausedUntil;
+  };
+  const waiting = (k: Pick<SignInClient, 'tenantId' | 'classId' | 'client' | 'personId'>, now: number): number | null => {
+    const until = db.t.signInClients.get(signInClientsKey(k))?.pausedUntil ?? null;
+    return until !== null && until > now ? until : null;
   };
   return {
     connections(tenantId) {
@@ -213,6 +242,9 @@ export function ssoFor(
       if (!page || !on(page.tenantId)) return Promise.resolve({ status: 'not_found' as const });
       if (page.pausedUntil !== null && page.pausedUntil > now)
         return Promise.resolve({ status: 'paused' as const, pausedUntil: page.pausedUntil });
+      const mine = { tenantId: page.tenantId, classId: page.classId, client: a.client };
+      const held = waiting({ ...mine, personId: null }, now);
+      if (held !== null) return Promise.resolve({ status: 'paused' as const, pausedUntil: held });
       const cards = db.t.childCredentials.filter(
         x => x.tenantId === page.tenantId && x.classId === page.classId && x.status === 'active' && active(x.tenantId, x.personId),
       );
@@ -224,22 +256,45 @@ export function ssoFor(
         );
       };
       if (!card) {
+        clientFailure({ ...mine, personId: null }, CHILD_LIMITS.clientFailures, now);
         classFailure(page, now);
         return Promise.resolve({ status: 'wrong' as const, lockedUntil: null });
       }
+      const onCard = { ...mine, personId: card.personId };
       if ('pictures' in a) {
         if (card.lockedUntil !== null && card.lockedUntil > now)
           return Promise.resolve({ status: 'locked' as const, lockedUntil: card.lockedUntil });
+        const mineHeld = waiting(onCard, now);
+        if (mineHeld !== null) return Promise.resolve({ status: 'locked' as const, lockedUntil: mineHeld });
         const same = a.pictures.length === card.pictures.length && a.pictures.every((p, i) => p === card.pictures[i]);
         if (!same) {
           const next = afterWrongCode(card.failures, now);
           save({ ...card, ...next });
+          const waits = clientFailure(onCard, CHILD_LIMITS.clientCardFailures, now);
+          clientFailure({ ...mine, personId: null }, CHILD_LIMITS.clientFailures, now);
           classFailure(page, now);
-          return Promise.resolve({ status: 'wrong' as const, lockedUntil: next.lockedUntil });
+          const lockedUntil = waits === null ? next.lockedUntil : Math.max(next.lockedUntil ?? 0, waits);
+          return Promise.resolve({ status: 'wrong' as const, lockedUntil });
         }
       }
+      db.t.signInClients.delete(signInClientsKey(onCard));
       save({ ...card, failures: 0, lockedUntil: null, lastSignInAt: now });
       return Promise.resolve({ status: 'ok' as const, tenantId: card.tenantId, classId: card.classId, personId: card.personId });
+    },
+    unlockChildCredential(tenantId, classId, personId, now) {
+      // a teacher of the class or a manager (inst.child_sign_in_unlock: the card's row rule says the same)
+      const card = db.t.childCredentials.find(
+        x => x.tenantId === tenantId && x.classId === classId && x.personId === personId && x.status === 'active',
+      );
+      if (!rowAllowed(updateOf(P.cred), { tenant_id: tenantId, class_id: classId, issued_by: '' }, f)) return refused('this unlock');
+      if (!card) return Promise.resolve(false);
+      db.t.childCredentials = db.t.childCredentials.map(x => (x === card ? { ...x, failures: 0, lockedUntil: null } : x));
+      for (const [k, c] of db.t.signInClients)
+        if (c.tenantId === tenantId && c.classId === classId && (c.personId === personId || c.personId === null))
+          db.t.signInClients.delete(k);
+      const page = db.t.classSignIns.get(k2(tenantId, classId));
+      if (page) db.t.classSignIns.set(k2(tenantId, classId), { ...page, failures: 0, windowStart: now, pausedUntil: null });
+      return Promise.resolve(true);
     },
   };
 }
