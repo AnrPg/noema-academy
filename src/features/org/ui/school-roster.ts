@@ -94,6 +94,17 @@ export class SchoolRoster extends SchoolScreen {
     }
   }
 
+  /** a person the school took out is readmitted (S1-06): the preview is planned again from the source */
+  async #readmit(c: InstContext, run: Run, ch: Change): Promise<void> {
+    const input = { tenantId: c.tenant.id, sourceId: run.sourceId, externalId: ch.externalId };
+    const r = await this.act('readmit', input, key => c.ops.integReadmitRosterPerson(input, { idempotencyKey: key }));
+    if (r) {
+      this.run = null;
+      this.toast('inst.sso.imp.readmitted', { name: ch.label });
+      await this.#data.reload();
+    }
+  }
+
   async #connect(e: Event, c: InstContext): Promise<void> {
     const v = formValues(e);
     const kind = (ROSTER_KINDS.filter(k => k !== 'scim') as readonly string[]).includes(v['kind'] ?? '')
@@ -198,7 +209,7 @@ export class SchoolRoster extends SchoolScreen {
   #preview(c: InstContext, run: Run): TemplateResult {
     const list = changesOf(run, this.filter);
     const n = changeCount(run);
-    const tone: Record<string, '' | 'ok' | 'warn' | 'bad'> = { add: 'ok', update: '', remove: 'warn', restore: 'ok' };
+    const tone: Record<string, '' | 'ok' | 'warn' | 'bad'> = { add: 'ok', update: '', remove: 'warn', restore: 'ok', held: 'warn' };
     const label = (f: Filter): string => {
       const k = f === 'all' ? n : f === 'problem' ? run.counts.problems : f === 'add' ? run.counts.add + run.counts.restore : run.counts[f];
       return this.t('inst.sso.imp.filter.' + f, { n: k });
@@ -218,6 +229,14 @@ export class SchoolRoster extends SchoolScreen {
           <dt>${this.t('inst.sso.change.remove')}</dt>
           <dd>${this.i18n.format.number(run.counts.remove)}</dd>
         </div>
+        ${
+          run.counts.held
+            ? html`<div>
+                <dt>${this.t('inst.sso.change.held')}</dt>
+                <dd>${this.i18n.format.number(run.counts.held)}</dd>
+              </div>`
+            : nothing
+        }
         <div>
           <dt>${this.t('inst.sso.imp.unchanged')}</dt>
           <dd>${this.i18n.format.number(run.counts.unchanged)}</dd>
@@ -255,6 +274,19 @@ export class SchoolRoster extends SchoolScreen {
                   html`<li class="ia-item" data-kind=${ch.action}>
                     <span class="as-split"><b>${ch.label}</b>${pill(this.t('inst.sso.change.' + ch.action), tone[ch.action] ?? '')}</span>
                     <span class="ia-muted">${this.t('inst.sso.imp.kind.' + ch.kind, this.words4)}</span>
+                    ${
+                      ch.action === 'held' && ch.kind === 'person'
+                        ? html`<span class="ia-muted">${this.t('inst.sso.imp.heldWhy')}</span>
+                            <button
+                              type="button"
+                              class="ia-btn sy-readmit"
+                              ?disabled=${!!this.busy}
+                              @click=${() => void this.#readmit(c, run, ch)}
+                            >
+                              ${icon('check')}<span>${this.t('inst.sso.imp.readmit')}</span>
+                            </button>`
+                        : nothing
+                    }
                   </li>`,
               )}
             </ul>`
@@ -262,7 +294,7 @@ export class SchoolRoster extends SchoolScreen {
             ? nothing
             : html`<p class="ia-muted">${this.t('inst.sso.imp.nothing')}</p>`
       }
-      ${this.failed('apply', 'open')}
+      ${this.failed('apply', 'open')} ${this.failed('readmit', 'open')}
       <div class="ia-actions">
         <button type="button" class="ia-btn ia-main sy-apply" ?disabled=${!!this.busy || !n} @click=${() => void this.#apply(c, run)}>
           ${icon('check')}<span>${this.t('inst.sso.imp.apply', { n })}</span>

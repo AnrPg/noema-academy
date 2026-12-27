@@ -70,7 +70,7 @@ import { copyLibraryTables, emptyLibraryTables, schoolLibraryFor } from './schoo
 import type { CourseCopy, LibraryItem, LibraryVersion } from '../../contracts/school-library.ts';
 import { copySsoTables, emptySsoTables, ssoFor, type SsoTables } from './sso.ts';
 import { calendarFor, copyCalendarTables, emptyCalendarTables, type CalendarTables } from './calendar.ts';
-import { copyRosterTables, emptyRosterTables, memoryRosterDueOver, rosterFor, type RosterTables } from './roster.ts';
+import { copyRosterTables, emptyRosterTables, memoryRosterDueOver, rosterFor, suppressPerson, type RosterTables } from './roster.ts';
 import type { RosterDue } from '../../ports/roster.ts';
 import { copyScheduleTables, emptyScheduleTables, scheduleFor } from './schedule.ts';
 import type { ContentRelease, Meeting, Syllabus, Timetable } from '../../contracts/schedule.ts';
@@ -1651,13 +1651,8 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           db.t.rosterChanges.set(runId, kept);
         }
         erased['roster_changes'] = changesGone;
-        let mapGone = 0;
-        for (const [k, x] of db.t.externalIds)
-          if (x.tenantId === t && x.personId === who) {
-            db.t.externalIds.delete(k);
-            mapGone++;
-          }
-        erased['external_ids'] = mapGone;
+        // each source keeps only the SHA-256 of their external id, and holds them instead of bringing them back (S1-06)
+        erased['external_ids'] = suppressPerson(db.t.externalIds, t, who, at);
         let open = 0;
         for (const [k, r] of db.t.rosterRuns)
           if (r.tenantId === t && (r.status === 'previewed' || r.status === 'held')) {

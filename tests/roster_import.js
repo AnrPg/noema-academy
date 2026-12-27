@@ -221,6 +221,30 @@ const ok = (cond, what) => {
   const report = data(await run('integ.get_import_report', { tenantId, runId: p1.id }, 'o'));
   ok(report && report.status === 'applied' && Array.isArray(report.changes) && report.changes.length > 0, 'the report of a run names its changes');
 
+  {
+    // S1-06: a person the school took out by hand stays out: their add is held in the report until a manager readmits them
+    const maria = acct(noMailAddress(tenantId, csvSrc.id, 'L3'));
+    ok(code(await run('iam.remove_member', { tenantId, personId: maria }, 'o')) === 'ok', 'S1-06: the owner ends Maria’s membership by hand');
+    const mapNow = await store.transact('o', tx => tx.roster.map(tenantId, csvSrc.id));
+    ok(!mapNow.some(e => e.personId === maria || e.externalId.includes('L3')) && mapNow.some(e => e.state === 'suppressed' && e.externalId.length === 65 && e.label === '' && Object.keys(e.values).length === 0),
+      'S1-06: the source forgets her and keeps only the SHA-256 of her id');
+    const h1 = data(await run('integ.preview_roster_import', { tenantId, sourceId: csvSrc.id, csv: CSV1 }, 'o'));
+    ok(h1 && h1.counts.held === 2 && h1.counts.add === 0 && h1.changes.some(c => c.kind === 'person' && c.action === 'held' && c.externalId === 'L3'),
+      `S1-06: the CSV that still lists her plans a held change, not an add (${JSON.stringify(h1?.counts)})`);
+    ok(code(await run('integ.apply_roster_import', { tenantId, runId: h1.id, digest: h1.digest }, 'o')) === 'ok' && !(await active(tenantId)).some(m => m.personId === maria),
+      'S1-06: applying it does not bring her back');
+    ok(why(await run('integ.readmit_roster_person', { tenantId, sourceId: csvSrc.id, externalId: 'L3' }, 't')) === 'auth.forbidden', 'S1-06: a teacher readmits nobody');
+    const no = data(await run('integ.readmit_roster_person', { tenantId, sourceId: csvSrc.id, externalId: 'L1' }, 'o'));
+    ok(no && no.readmitted === false, 'S1-06: readmitting someone not held changes nothing');
+    const yes = data(await run('integ.readmit_roster_person', { tenantId, sourceId: csvSrc.id, externalId: 'L3' }, 'o'));
+    ok(yes && yes.readmitted === true && (await all()).some(e => e.type === 'noema.integ.RosterPersonReadmitted.v1' && !JSON.stringify(e.data).includes('L3')),
+      'S1-06: a manager readmits her (RosterPersonReadmitted, ids only)');
+    const h2 = data(await run('integ.preview_roster_import', { tenantId, sourceId: csvSrc.id, csv: CSV1 }, 'o'));
+    ok(h2 && h2.counts.held === 0 && h2.counts.add === 2, `S1-06: the next import adds her and her enrolment (${JSON.stringify(h2?.counts)})`);
+    await run('integ.apply_roster_import', { tenantId, runId: h2.id, digest: h2.digest }, 'o');
+    ok((await active(tenantId)).some(m => m.personId === maria) && auth.accounts.size === 5, 'S1-06: she is a member again, with the same account');
+  }
+
   /* 4 · OneRoster 1.2 CSV files */
   const orSrc = data(await run('integ.connect_roster_source', { tenantId, kind: 'oneroster_csv', name: 'SIS export' }, 'o'));
   const files = {
@@ -381,6 +405,15 @@ const ok = (cond, what) => {
       'S1-09: a request that changes nothing leaves no run');
     const touched = runs.find(r => r.counts.add === 1);
     ok(touched && (await store.transact('o', tx => tx.roster.changes(tenantId, touched.id, 0, 100))).length === 1, 'S1-09: a run plans the one record changed');
+    // S1-06: a user the school took out is held: 403 to the identity provider until a manager readmits them
+    ok(code(await run('iam.remove_member', { tenantId, personId: acct('p-2@school.example.org') }, 'o')) === 'ok', 'S1-06: p-2 removed by hand');
+    const again = await req('POST', '/Users', user('p-2'));
+    ok(again.status === 403 && !(await active(tenantId)).some(m => m.personId === acct('p-2@school.example.org')), `S1-06: pushed again: held, 403 (${again.status})`);
+    const listed = await (await req('GET', '/Users')).json();
+    ok(listed.Resources.every(r => !r.id.startsWith('|') && r.id !== 'p-2'), 'S1-06: the user list shows no suppressed entry');
+    await run('integ.readmit_roster_person', { tenantId, sourceId: scimSource.id, externalId: 'p-2' }, 'o');
+    ok((await req('POST', '/Users', user('p-2'))).status === 201 && (await active(tenantId)).some(m => m.personId === acct('p-2@school.example.org')),
+      'S1-06: readmitted, the next push adds them');
     // S1-10: a body past SCIM_MAX_BODY is refused before it is parsed
     const big = await req('POST', '/Users', { ...user('p-big'), padding: 'x'.repeat(SCIM_MAX_BODY) });
     ok(big.status === 413 && scimBudget.inFlight() === 0, `S1-10: a body past 1 MiB: 413, nothing held (${big.status})`);

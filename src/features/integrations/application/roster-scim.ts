@@ -13,7 +13,7 @@
  */
 import { sha256Hex } from '../../../kernel/bytes.ts';
 import { NoemaError } from '../../../kernel/errors.ts';
-import type { ExternalIdEntry, RosterRole, RosterSource } from '../../../contracts/roster.ts';
+import { suppressedKey, type ExternalIdEntry, type RosterRole, type RosterSource } from '../../../contracts/roster.ts';
 import type { ScimToken } from '../../../contracts/sso.ts';
 import type { TenancyUnitOfWork } from '../../../ports/tenancy.ts';
 import { rosterOfMap } from '../domain/roster-plan.ts';
@@ -42,8 +42,7 @@ import type { RosterService } from './roster.ts';
 
 /** a request's body as the API's reader gives it (src/interfaces/body.ts BodyRead): read whole within its limits, or refused */
 export type ScimBody =
-  | { readonly ok: true; readonly text: () => string; readonly release: () => void }
-  | { readonly ok: false; readonly status: 413 | 503 };
+  { readonly ok: true; readonly text: () => string; readonly release: () => void } | { readonly ok: false; readonly status: 413 | 503 };
 
 export interface ScimDeps {
   readonly transact: TenancyUnitOfWork;
@@ -240,6 +239,9 @@ export function scimEndpoint(d: ScimDeps): (req: Request) => Promise<Response> {
       if (after instanceof Response) return after;
       if (req.method === 'DELETE') return new Response(null, { status: 204 });
       const out = resource(after.map, after.id);
+      // a person the school took out is held, not added, until a manager readmits them (phase-4 review S1-06)
+      if (!out && users && after.map.some(e => e.state === 'suppressed' && e.externalId === suppressedKey(after.id)))
+        return failed(403, 'held: the school took this person out; a manager readmits them first');
       if (!out) return failed(400, 'the record was not taken: see the source’s report', 'invalidValue');
       return json(
         req.method === 'POST' ? 201 : 200,

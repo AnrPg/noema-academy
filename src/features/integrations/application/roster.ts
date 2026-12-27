@@ -534,6 +534,8 @@ export function rosterService(d: RosterDeps): RosterService {
       return e && e.state === 'active' ? e.internalId : null;
     };
     for (const ch of changes) {
+      // a held change waits for a manager to readmit the person (S1-06): nothing of it is carried out
+      if (ch.action === 'held') continue;
       const was = entries.get(mapKey(ch.kind, ch.externalId));
       const rec = records.get(mapKey(ch.kind, ch.externalId));
       const keep = (state: 'active' | 'removed', internalId: string, personId: string | null, created: boolean): void => {
@@ -1016,6 +1018,35 @@ export function handleRosterOperations(bus: OperationBus, d: RosterDeps): Roster
 
   bus.handle('integ.apply_roster_import', async (input: { tenantId: string; runId: string; digest: string }, ctx) =>
     as(await service.applyRun(caller(ctx), input.tenantId, input.runId, input.digest, 'noema.integ.RosterImported.v1')),
+  );
+
+  // a person the school took out, whom a source still lists, comes back once a manager says so (phase-4 review S1-06)
+  bus.handle('integ.readmit_roster_person', async (input: { tenantId: string; sourceId: string; externalId: string }, ctx) =>
+    d.transact(ctx.principal.id, async tx => {
+      const op = 'integ.readmit_roster_person';
+      const g = await gateRead(tx, ctx, op, input.tenantId);
+      if (!g.ok) return g;
+      if (!(await tx.classroom.writable(input.tenantId))) return err(rosterRule('erasing'));
+      if (!(await tx.roster.source(input.tenantId, input.sourceId))) return err(notFound('roster_source', input.sourceId));
+      const now = d.now();
+      const data = { tenantId: input.tenantId, sourceId: input.sourceId, readmitted: false };
+      if (!(await tx.roster.readmit(input.tenantId, input.sourceId, input.externalId))) return ok({ data, noop: true });
+      await audited(tx, ctx, now, input.tenantId, op, input.sourceId);
+      const e: CloudEvent = {
+        specversion: '1.0',
+        id: d.newId(),
+        source: '/noema/integ',
+        type: 'noema.integ.RosterPersonReadmitted.v1',
+        subject: input.sourceId,
+        time: iso(now),
+        datacontenttype: 'application/json',
+        tenantid: input.tenantId,
+        ...(ctx.correlationId ? { correlationid: ctx.correlationId } : {}),
+        data: { tenantId: input.tenantId, sourceId: input.sourceId },
+      };
+      await tx.outbox.append([e]);
+      return ok({ data: { ...data, readmitted: true }, events: [e.id] });
+    }),
   );
 
   bus.handle('integ.get_import_report', async (input: { tenantId: string; runId: string; offset?: number; limit?: number }, ctx) =>

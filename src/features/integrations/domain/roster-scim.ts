@@ -110,7 +110,8 @@ const withPerson = (r: Roster, p: RosterPerson): Roster => ({ ...r, people: [...
 
 /** the fields last applied of a person the map holds (active or removed) */
 function storedUser(map: readonly ExternalIdEntry[], id: string): (UserFields & { userName: string }) | null {
-  const e = map.find(x => x.kind === 'person' && x.externalId === id);
+  // a suppressed entry (a person the school took out: S1-06) is no user
+  const e = map.find(x => x.kind === 'person' && x.externalId === id && x.state !== 'suppressed');
   if (!e) return null;
   const email = e.values['email'] ?? null;
   return {

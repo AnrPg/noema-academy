@@ -423,7 +423,7 @@ begin
     -- sign-in and rosters (045_sso_roster.sql): the person's sign-in cards, what the sources said about them (the map's
     -- entries, and the planned changes about them or their enrolments and guardians) go, and every open preview of the
     -- tenant is discarded (it holds a whole roster); the connections, tokens, pages, sources and runs they made stay for
-    -- the tenant, anonymised. A source that still lists the person brings them back as new at its next import.
+    -- the tenant, anonymised. A source that still lists the person holds them until a manager readmits them.
     if to_regclass('inst.external_ids') is not null then
       execute 'delete from inst.child_credentials where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('child_credentials', n);
@@ -432,8 +432,10 @@ begin
                     and x.external_id in (split_part(c.external_id, ''|'', 1), split_part(c.external_id, ''|'', 2))))'
         using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('roster_changes', n);
-      execute 'delete from inst.external_ids where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
-      get diagnostics n = row_count; e := e || jsonb_build_object('external_ids', n);
+      -- each source keeps only the SHA-256 of the person's external id, so that it holds them instead of bringing them
+      -- back (045's inst.roster_suppress_rows; phase-4 review S1-06)
+      execute 'select inst.roster_suppress_rows($1, $2, $3)' into n using r.tenant_id, r.subject_id, p_at;
+      e := e || jsonb_build_object('external_ids', n);
       execute 'update inst.roster_runs set status = ''discarded'', roster = null where tenant_id = $1 and status in (''previewed'', ''held'')' using r.tenant_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('roster_runs_open', n);
       execute 'update inst.child_credentials set issued_by = $3 where tenant_id = $1 and issued_by = $2' using r.tenant_id, r.subject_id, v_anon;

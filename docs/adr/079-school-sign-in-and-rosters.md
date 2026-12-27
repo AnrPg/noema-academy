@@ -110,6 +110,17 @@ again: a school exports its roster every night, and the same file must change no
   erasure is running on, the longest waiting first. Every failed sync is recorded by `inst.roster_failed` (callable only by
   the worker): its time and error, and one more failure in a row (`failures`); after `ROSTER_LIMITS.maxSyncFailures` (5)
   in a row the source pauses until a person syncs or connects it again, and a sync that succeeds sets the count back to 0.
+- **A person the school took out stays out** (phase-4 review S1-06). When a person's data in the tenant is erased, or a
+  manager ends their membership by hand (`iam.remove_member`), every source of the tenant forgets them: their entries
+  go (the person, their enrolments, and their guardian links either way), and each person entry leaves a **suppressed**
+  entry in its place, which holds `|` and the SHA-256 of the external id and nothing else (no internal id, person,
+  values or label). A source that still lists them plans a **held** change (`action: held`, counted in `counts.held`)
+  for the person, their enrolments and their guardian links instead of an add; a held change is never carried out, by an
+  apply, a sync or a SCIM push, and SCIM answers 403. A manager readmits the person with
+  `integ.readmit_roster_person` (the source and the external id the report shows), which drops the suppressed entry and
+  emits `RosterPersonReadmitted`; the next import, sync or push of that source adds them like anyone new. A membership a
+  source ends (a person it no longer lists) leaves no suppressed entry: the source brings them back when it lists them
+  again. This replaces the rule that a source brings an erased person back as new at its next import.
 
 ### Everywhere
 

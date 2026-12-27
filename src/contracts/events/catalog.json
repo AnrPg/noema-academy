@@ -3875,6 +3875,27 @@
       }
     },
     {
+      "name": "RosterPersonReadmitted",
+      "type": "noema.integ.RosterPersonReadmitted.v1",
+      "context": "C20",
+      "from": ["integ.readmit_roster_person"],
+      "process": false,
+      "codes": ["Β2", "Λ2"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          }
+        },
+        "required": ["tenantId", "sourceId"]
+      }
+    },
+    {
       "name": "RosterPreviewed",
       "type": "noema.integ.RosterPreviewed.v1",
       "context": "C20",

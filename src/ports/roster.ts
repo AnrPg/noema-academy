@@ -40,6 +40,14 @@ export interface RosterStore {
    * arrive together are planned and applied one after the other, each on the map the last one left: phase-4 review S1-05).
    */
   lockSource(tenantId: string, sourceId: string): Promise<void>;
+  /**
+   * The person's membership ended by hand (iam.remove_member): every source of the tenant forgets them and keeps a
+   * suppressed entry instead of each person entry, so that no import brings them back by itself (phase-4 review S1-06).
+   * A manager of the tenant, once the membership ended; the count of entries that went (0: nothing done).
+   */
+  suppress(tenantId: string, personId: string, now: number): Promise<number>;
+  /** A manager readmits a person the source holds: its suppressed entry for this external id goes. false: none. */
+  readmit(tenantId: string, sourceId: string, externalId: string): Promise<boolean>;
   /** Add or replace entries of the map (by tenant, source, kind and external id). */
   saveEntries(entries: readonly ExternalIdEntry[]): Promise<void>;
   /**

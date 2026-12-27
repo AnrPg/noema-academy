@@ -7,7 +7,9 @@
  *    records the roster has, names trimmed, e-mails in lower case.
  *  · plan(): per kind, a record the map lacks is added, a removed one comes back (restore), a changed one is updated
  *    with its fields from → to, an active entry the roster lacks is removed. Changes go classes, people, enrolments,
- *    guardians, each by external id.
+ *    guardians, each by external id. A person whose suppressed entry the map keeps (the school took them out: phase-4
+ *    review S1-06) is held instead of added, with their enrolments and guardian links: a held change is never carried
+ *    out, it waits for a manager to readmit the person.
  */
 import { sha256Hex } from '../../../kernel/bytes.ts';
 import {
@@ -22,6 +24,7 @@ import {
   type RosterPerson,
   type RosterProblem,
   type RosterPlan,
+  suppressedKey,
 } from '../../../contracts/roster.ts';
 
 const ID = new RegExp(EXTERNAL_ID_PATTERN);
@@ -148,12 +151,25 @@ export function plan(r: Roster, map: readonly ExternalIdEntry[]): RosterPlan {
   const changes: PlannedChange[] = [];
   let unchanged = 0;
   const seen = new Set<string>();
+  // the people the school took out, by their external id (a suppressed entry the map keeps and no live one)
+  const held = new Set(
+    r.people
+      .map(p => p.externalId)
+      .filter(id => !entries.has(mapKey('person', id)) && entries.get(mapKey('person', suppressedKey(id)))?.state === 'suppressed'),
+  );
+  const heldRecord = (rec: Record_): boolean => {
+    if (rec.kind === 'person') return held.has(rec.externalId);
+    if (rec.kind === 'class') return false;
+    const [a = '', b = ''] = rec.externalId.split('|');
+    return rec.kind === 'enrolment' ? held.has(b) : held.has(a) || held.has(b);
+  };
   for (const rec of recordsOf(r)) {
     const k = mapKey(rec.kind, rec.externalId);
     seen.add(k);
     const e = entries.get(k);
     if (!e) {
-      changes.push({ kind: rec.kind, action: 'add', externalId: rec.externalId, internalId: null, label: rec.label });
+      const action = heldRecord(rec) ? 'held' : 'add';
+      changes.push({ kind: rec.kind, action, externalId: rec.externalId, internalId: null, label: rec.label });
       continue;
     }
     const fields: Record<string, { from: string | null; to: string | null }> = {};
@@ -186,6 +202,7 @@ export function plan(r: Roster, map: readonly ExternalIdEntry[]): RosterPlan {
     update: count('update'),
     remove: count('remove'),
     restore: count('restore'),
+    held: count('held'),
     unchanged,
     problems: r.problems.length,
   };

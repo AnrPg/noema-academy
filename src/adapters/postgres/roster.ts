@@ -113,7 +113,7 @@ interface EntryRow {
   internal_id: string;
   person_id: string | null;
   values: Record<string, string | null>;
-  state: 'active' | 'removed';
+  state: 'active' | 'removed' | 'suppressed';
   created: boolean;
   label: string;
   updated_at: Num;
@@ -202,6 +202,14 @@ export function pgRosterStore(tx: SqlClient): RosterStore {
     },
     async lockSource(tenantId, sourceId) {
       await tx.query('select pg_advisory_xact_lock(hashtextextended($1, 0))', [`roster_source:${tenantId}:${sourceId}`]);
+    },
+    async suppress(tenantId, personId, now) {
+      const rows = await tx.query<{ n: number }>('select inst.roster_suppress($1, $2, $3) as n', [tenantId, personId, now]);
+      return rows[0]?.n ?? 0;
+    },
+    async readmit(tenantId, sourceId, externalId) {
+      const rows = await tx.query<{ ok: boolean }>('select inst.roster_readmit($1, $2, $3) as ok', [tenantId, sourceId, externalId]);
+      return rows[0]?.ok === true;
     },
     async saveEntries(entries) {
       if (!entries.length) return;

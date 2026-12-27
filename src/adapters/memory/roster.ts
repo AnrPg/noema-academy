@@ -13,7 +13,14 @@ import type { Enrolment, EnrolmentChange } from '../../contracts/enrolment.ts';
 import type { Membership } from '../../contracts/tenancy.ts';
 import type { OrgUnit } from '../../contracts/school.ts';
 import { withUnit } from './enrolment.ts';
-import { ROSTER_LIMITS, type ExternalIdEntry, type PlannedChange, type RosterRun, type RosterSource } from '../../contracts/roster.ts';
+import {
+  ROSTER_LIMITS,
+  suppressedKey,
+  type ExternalIdEntry,
+  type PlannedChange,
+  type RosterRun,
+  type RosterSource,
+} from '../../contracts/roster.ts';
 import type { FeatureSwitch } from '../../contracts/features.ts';
 import type { ErasureRequest } from '../../contracts/retention.ts';
 import { featureKey } from './features.ts';
@@ -44,6 +51,38 @@ export const copyRosterTables = (t: RosterTables): RosterTables => ({
 const mapKey = (e: Pick<ExternalIdEntry, 'tenantId' | 'sourceId' | 'kind' | 'externalId'>): string =>
   [e.tenantId, e.sourceId, e.kind, e.externalId].join('\u0000');
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
+
+/**
+ * Every source of the tenant forgets the person and keeps a suppressed entry for each person entry (045's
+ * inst.roster_suppress_rows, phase-4 review S1-06): the count of entries that went.
+ */
+export function suppressPerson(externalIds: Map<string, ExternalIdEntry>, tenantId: string, personId: string, now: number): number {
+  const theirs = [...externalIds.entries()].filter(
+    ([, x]) =>
+      x.tenantId === tenantId &&
+      x.state !== 'suppressed' &&
+      (x.personId === personId || (x.kind === 'guardian' && x.internalId.split('|')[0] === personId)),
+  );
+  for (const [, x] of theirs)
+    if (x.kind === 'person') {
+      const tomb: ExternalIdEntry = {
+        tenantId,
+        sourceId: x.sourceId,
+        kind: 'person',
+        externalId: suppressedKey(x.externalId),
+        internalId: '',
+        personId: null,
+        values: {},
+        state: 'suppressed',
+        created: false,
+        label: '',
+        updatedAt: now,
+      };
+      externalIds.set(mapKey(tomb), tomb);
+    }
+  for (const [k] of theirs) externalIds.delete(k);
+  return theirs.length;
+}
 
 export function rosterFor(
   db: {
@@ -91,6 +130,18 @@ export function rosterFor(
     map(tenantId, sourceId) {
       if (!may(P.map.select, tenantId)) return Promise.resolve([]);
       return Promise.resolve([...db.t.externalIds.values()].filter(e => e.tenantId === tenantId && e.sourceId === sourceId));
+    },
+    suppress(tenantId, personId, now) {
+      const m = db.t.members.get(`${tenantId}|${personId}`);
+      if (!f.holds(tenantId, ['owner', 'admin']) || m?.status !== 'ended') return Promise.resolve(0);
+      return Promise.resolve(suppressPerson(db.t.externalIds, tenantId, personId, now));
+    },
+    readmit(tenantId, sourceId, externalId) {
+      if (!f.holds(tenantId, ['owner', 'admin'])) return Promise.resolve(false);
+      const k = mapKey({ tenantId, sourceId, kind: 'person', externalId: suppressedKey(externalId) });
+      if (db.t.externalIds.get(k)?.state !== 'suppressed') return Promise.resolve(false);
+      db.t.externalIds.delete(k);
+      return Promise.resolve(true);
     },
     // one unit of work at a time already: nothing to wait for
     lockSource: () => Promise.resolve(),

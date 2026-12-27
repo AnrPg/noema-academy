@@ -250,7 +250,13 @@ try:
     psql("truncate inst.pedagogy_corrections, inst.pedagogy_releases")
     ok(first and '"memberships": 1' in first[0] and psql("select inst.erase_step('er_l', 'identity', 9)", 'l') == first, 'identity: the membership goes, once')
     ok(psql("select count(*) from inst.memberships where person_id = 'l'", 'b') == ['0'] and psql("select count(*) from inst.relations where object_id = 'l' or subject_id = 'l'", 'b') == ['0'], '… with its relations')
+    psql("insert into inst.roster_sources (id, tenant_id, kind, name, settings, connected_by, created_at, updated_at) values ('rsrc_b00e01', 'tn_b', 'csv', 'CSV', '{\"kind\": \"csv\"}', 'b', 1, 1)")
+    psql("insert into inst.external_ids (tenant_id, source_id, kind, external_id, internal_id, person_id, \"values\", state, label, updated_at) values ('tn_b', 'rsrc_b00e01', 'person', 'L-7', 'l', 'l', '{\"givenName\": \"Lena\"}', 'active', 'Lena', 1), ('tn_b', 'rsrc_b00e01', 'enrolment', 'c1|L-7', 'en_y', 'l', '{}', 'active', 'Lena', 1)")
     steps = {c: psql(f"select inst.erase_step('er_l', '{c}', 6)", 'l') for c in ('consent', 'oversight', 'platform', 'audit', 'enrolment')}
+    ok(psql("select string_agg(state || ':' || external_id || ':' || coalesce(person_id, '-') || ':' || \"values\"::text || ':' || label || ':' || updated_at, ',') from inst.external_ids where source_id = 'rsrc_b00e01'")
+       == [f"suppressed:|{__import__('hashlib').sha256(b'L-7').hexdigest()}:-:{{}}::6"] and '"external_ids": 2' in steps['enrolment'][0],
+       'S1-06: erasure leaves each source only the SHA-256 of the person’s id, so that it holds them instead of bringing them back')
+    psql("delete from inst.external_ids where source_id = 'rsrc_b00e01'; delete from inst.roster_sources where id = 'rsrc_b00e01'")
     enrol = json.loads(steps['enrolment'][0])
     ok(all(enrol['erased'].get(k) == 0 for k in ('tdev_simulations', 'tdev_rehearsals', 'tdev_reflections', 'tdev_advisor_suggestions', 'class_predictions', 'tdev_studies', 'tdev_progress', 'tdev_progress_heads', 'tdev_badges', 'tdev_group_members', 'tdev_observations')) and enrol['anonymised'].get('feature_switches_set_by') == 0 and enrol['anonymised'].get('tdev_observations_observer_id') == 0 and enrol['anonymised'].get('tdev_practice_groups_created_by') == 0 and enrol['anonymised'].get('lesson_plans_made_by') == 0, f'S1-23: teacher development reports its counts like the plans and predictions, zeros too {enrol}')
     ok(psql("select count(*) from inst.consents where subject_id = 'l'") == ['0'] and psql("select count(*) from inst.consents where subject_id = 'erased:er_l'") == ['2'], 'consent: kept as proof under an id linked to nobody')
@@ -1181,6 +1187,20 @@ try:
        and psql("update inst.lrs_configs set endpoint = 'https://lrs.b.gr/v2/xapi' where tenant_id = 'tn_b' returning 1") == ['1'],
        'S1-04: the LRS’s credentials do not follow an endpoint to another host')
     psql("delete from inst.lrs_configs where tenant_id = 'tn_b'")
+    # phase-4 review S1-06: a person the school took out leaves only the SHA-256 of their id in each source, until readmitted
+    # (g, B's guardian, ended by hand; s1 stays, an entry about another person)
+    psql("insert into inst.external_ids (tenant_id, source_id, kind, external_id, internal_id, person_id, \"values\", state, label, updated_at) values ('tn_b', 'rsrc_b00001', 'person', 'sg', 'g', 'g', '{}', 'active', 'G', 1), ('tn_b', 'rsrc_b00001', 'enrolment', 'c1|sg', 'en_x', 'g', '{}', 'active', 'G', 1), ('tn_b', 'rsrc_b00001', 'guardian', 'sg|s1', 'g|l', 'l', '{}', 'active', 'G', 1)", 'b')
+    ok(psql("select inst.roster_suppress('tn_b', 'g', 5)", 'b') == ['0'], 'S1-06: nothing is suppressed while the membership is active')
+    psql("update inst.memberships set status = 'ended' where tenant_id = 'tn_b' and person_id = 'g'")
+    ok(psql("select inst.roster_suppress('tn_b', 'g', 5)", 't') == ['0'] and psql("select inst.roster_suppress_rows('tn_b', 'g', 5)", 'b', expect_error=True),
+       'S1-06: a teacher suppresses nobody; the rows themselves are the definer functions\u2019 alone')
+    ok(psql("select inst.roster_suppress('tn_b', 'g', 5)", 'b') == ['3']
+       and psql("select string_agg(kind || ':' || state || ':' || external_id || ':' || internal_id || ':' || coalesce(person_id, '-') || ':' || \"values\"::text || ':' || label, ',' order by external_id) from inst.external_ids where tenant_id = 'tn_b'")
+       == [f"person:active:s1:l:l:{{}}:L,person:suppressed:|{__import__('hashlib').sha256(b'sg').hexdigest()}::-:{{}}:"],
+       'S1-06: the manager who ended it leaves the SHA-256 of the id and nothing else; the person\u2019s enrolments and guardian links go')
+    ok(psql("select inst.roster_readmit('tn_b', 'rsrc_b00001', 'sg')", 't') == ['f'] and psql("select inst.roster_readmit('tn_b', 'rsrc_b00001', 'sg')", 'b') == ['t']
+       and psql("select count(*) from inst.external_ids where tenant_id = 'tn_b'") == ['1'], 'S1-06: a manager readmits them, a teacher does not')
+    psql("update inst.memberships set status = 'active' where tenant_id = 'tn_b' and person_id = 'g'")
     psql("delete from inst.external_ids; delete from inst.roster_sources; delete from inst.sso_domains; delete from inst.sso_connections")
 
     # each person's calendar feed (049_calendar_feeds.sql, docs/adr/085): a person keeps their own feed only; a calendar app

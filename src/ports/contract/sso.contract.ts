@@ -10,7 +10,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Role } from '../../contracts/tenancy.ts';
 import { CHILD_LIMITS, cardRef, type ChildCredential, type ScimToken, type SsoConnection } from '../../contracts/sso.ts';
-import type { ExternalIdEntry, PlannedChange, RosterRun, RosterSource } from '../../contracts/roster.ts';
+import { suppressedKey, type ExternalIdEntry, type PlannedChange, type RosterRun, type RosterSource } from '../../contracts/roster.ts';
 import { sampleTenant, type TenancyFactory } from './tenancy.contract.ts';
 
 const T0 = Date.UTC(2026, 11, 26, 9);
@@ -87,7 +87,7 @@ const source = (id: string, over: Partial<RosterSource> = {}): RosterSource => (
   failures: 0,
   ...over,
 });
-const counts = { add: 1, update: 0, remove: 0, restore: 0, unchanged: 0, problems: 0 };
+const counts = { add: 1, update: 0, remove: 0, restore: 0, held: 0, unchanged: 0, problems: 0 };
 const run = (id: string, at: number, over: Partial<RosterRun> = {}): RosterRun => ({
   id,
   tenantId: TN,
@@ -365,6 +365,52 @@ export function ssoContract(name: string, make: TenancyFactory): void {
       assert.equal(map.find(e => e.kind === 'person')?.values['grade'], '5');
       assert.deepEqual(await run_('t', tx => tx.roster.map(TN, 'rsrc_csv0001')), []);
       await assert.rejects(run_('t', tx => tx.roster.saveEntries([entry('person', 's2', 'k')])));
+    });
+
+    test('roster: a person ended by hand leaves a suppressed entry in each source; a manager readmits them (phase-4 review S1-06)', async () => {
+      const run_ = await school();
+      await run_('o', tx => tx.roster.saveSource(source('rsrc_csv0001'), 0));
+      await run_('o', tx =>
+        tx.roster.saveEntries([
+          entry('person', 's9', 'k', { values: { role: 'learner', givenName: 'Kora', familyName: 'Lin' } }),
+          entry('enrolment', 'c1|s9', 'en_x', { personId: 'k' }),
+          // k as a guardian of l: the link's entry is about l, its internal id names k
+          entry('guardian', 's9|s7', 'k|l', { personId: 'l' }),
+          entry('person', 's7', 'l'),
+        ]),
+      );
+      assert.equal(await run_('o', tx => tx.roster.suppress(TN, 'k', T0 + 1)), 0, 'not while the membership is active');
+      await run_('o', tx => tx.tenancy.endMembership(TN, 'k', T0 + 1));
+      assert.equal(await run_('t', tx => tx.roster.suppress(TN, 'k', T0 + 1)), 0, 'a teacher suppresses nobody');
+      assert.equal(await run_('o', tx => tx.roster.suppress(TN, 'k', T0 + 2)), 3);
+      const map = await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'));
+      assert.deepEqual(map.map(e => e.externalId).sort(), [suppressedKey('s9'), 's7'].sort());
+      const tomb = map.find(e => e.state === 'suppressed');
+      assert.deepEqual(
+        { ...tomb },
+        {
+          tenantId: TN,
+          sourceId: 'rsrc_csv0001',
+          kind: 'person',
+          externalId: suppressedKey('s9'),
+          internalId: '',
+          personId: null,
+          values: {},
+          state: 'suppressed',
+          created: false,
+          label: '',
+          updatedAt: T0 + 2,
+        },
+        'the SHA-256 of the id and nothing else',
+      );
+      assert.equal(await run_('t', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), false, 'a teacher readmits nobody');
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's7')), false, 'no one held by that id');
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), true);
+      assert.equal(await run_('o', tx => tx.roster.readmit(TN, 'rsrc_csv0001', 's9')), false);
+      assert.deepEqual(
+        (await run_('o', tx => tx.roster.map(TN, 'rsrc_csv0001'))).map(e => e.externalId),
+        ['s7'],
+      );
     });
 
     test('roster: a unit of work holding a source makes another that holds it wait until it ends (phase-4 review S1-05)', async () => {

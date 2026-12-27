@@ -136,7 +136,7 @@ create table if not exists inst.roster_changes (
   run_id      text not null,
   seq         integer not null,
   kind        text not null check (kind in ('person', 'class', 'enrolment', 'guardian')),
-  action      text not null check (action in ('add', 'update', 'remove', 'restore')),
+  action      text not null check (action in ('add', 'update', 'remove', 'restore', 'held')),
   external_id text not null,
   internal_id text,
   -- the person a change is about (a person's own id when the map has it), for erasure
@@ -156,7 +156,7 @@ create table if not exists inst.external_ids (
   internal_id text not null,
   person_id   text,
   "values"    jsonb not null,
-  state       text not null check (state in ('active', 'removed')),
+  state       text not null check (state in ('active', 'removed', 'suppressed')),
   created     boolean not null default false,
   label       text not null,
   updated_at  bigint not null,
@@ -240,6 +240,56 @@ create trigger roster_sources_secret_stays_put before update on inst.roster_sour
 drop trigger if exists sso_connections_secret_stays_put on inst.sso_connections;
 create trigger sso_connections_secret_stays_put before update on inst.sso_connections
   for each row execute function inst.secret_stays_put();
+
+-- ── a person the school took out stays out (phase-4 review S1-06) ───────────────────────────────────────────────────
+-- When the school erases a person's data (006's erase_step) or a manager ends their membership by hand
+-- (iam.remove_member), every source of the tenant forgets them: their entries go (the person, their enrolments, their
+-- guardian links either way), and each person entry leaves a suppressed one in its place, keyed by '|' and the SHA-256
+-- of the external id, with nothing else. A source that still lists them plans a held change, never an add, until a
+-- manager readmits them (integ.readmit_roster_person drops the suppressed entry). The count of entries that went.
+create or replace function inst.roster_suppress_rows(p_tenant text, p_person text, p_now bigint) returns integer
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+declare n integer;
+begin
+  insert into inst.external_ids (tenant_id, source_id, kind, external_id, internal_id, person_id, "values", state, created, label, updated_at)
+  select x.tenant_id, x.source_id, 'person', '|' || encode(sha256(convert_to(x.external_id, 'UTF8')), 'hex'), '', null, '{}'::jsonb,
+         'suppressed', false, '', p_now
+    from inst.external_ids x
+   where x.tenant_id = p_tenant and x.kind = 'person' and x.person_id = p_person
+  on conflict (tenant_id, source_id, kind, external_id) do update set updated_at = excluded.updated_at;
+  delete from inst.external_ids x
+   where x.tenant_id = p_tenant and x.state <> 'suppressed'
+     and (x.person_id = p_person or (x.kind = 'guardian' and split_part(x.internal_id, '|', 1) = p_person));
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function inst.roster_suppress_rows(text, text, bigint) from public;
+
+-- the same as a manager of the tenant, once the membership ended (iam.remove_member, in its unit of work)
+create or replace function inst.roster_suppress(p_tenant text, p_person text, p_now bigint) returns integer
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+begin
+  if inst.current_person() is null or not inst.person_holds(p_tenant, array['owner', 'admin']) then return 0; end if;
+  if not exists (select 1 from inst.memberships m where m.tenant_id = p_tenant and m.person_id = p_person and m.status = 'ended') then
+    return 0;
+  end if;
+  return inst.roster_suppress_rows(p_tenant, p_person, p_now);
+end $$;
+revoke all on function inst.roster_suppress(text, text, bigint) from public;
+
+-- a manager readmits a person a source holds: the suppressed entry goes, so the next import adds them like anyone new
+create or replace function inst.roster_readmit(p_tenant text, p_source text, p_external_id text) returns boolean
+  language plpgsql volatile security definer set search_path = inst, pg_temp as $$
+declare n integer;
+begin
+  if inst.current_person() is null or not inst.person_holds(p_tenant, array['owner', 'admin']) then return false; end if;
+  delete from inst.external_ids x
+   where x.tenant_id = p_tenant and x.source_id = p_source and x.kind = 'person' and x.state = 'suppressed'
+     and x.external_id = '|' || encode(sha256(convert_to(p_external_id, 'UTF8')), 'hex');
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+revoke all on function inst.roster_readmit(text, text, text) from public;
 
 -- ── the questions of callers who are nobody yet ─────────────────────────────────────────────────────────────────────
 -- which active connection a verified domain routes to (no tenant's name: its id, the kind and GoTrue's provider)
@@ -414,7 +464,7 @@ do $$ begin
     execute 'grant select, insert on inst.class_sign_ins to noema_app';
     execute 'grant insert, update on inst.enrolments to noema_app';
     execute 'revoke delete, truncate on inst.sso_connections, inst.scim_tokens, inst.child_credentials, inst.class_sign_ins, inst.roster_sources, inst.roster_runs, inst.external_ids from noema_app';
-    execute 'grant execute on function inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer), inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint) to noema_app';
+    execute 'grant execute on function inst.roster_card_names(text, text), inst.sso_domain_taken(text[], text), inst.sso_route(text), inst.scim_token_use(text, bigint), inst.card_ref(text, integer), inst.child_sign_in_page(text, bigint), inst.child_sign_in(text, text, smallint[], text, bigint), inst.roster_suppress(text, text, bigint), inst.roster_readmit(text, text, text) to noema_app';
   end if;
 end $$;
 
