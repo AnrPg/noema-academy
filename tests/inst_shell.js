@@ -393,6 +393,9 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     // R4-13, S3R3-13: at 320 px in five languages, every section's name in the foot bar, while it is the open one, is whole
     // and inside the screen; the Teaching sub-tabs' short names never break a word
     for (const lang of ['en', 'el', 'ru', 'de', 'fr']) {
+      // a new minute of the fake's clock for each language: the teacher's calls stay under the server's 600 a minute
+      // (the frame makes more calls since the phase-4 areas joined it)
+      fake.setNow(fake.now() + 60_000);
       const lc = await browser.newContext({ viewport: { width: 320, height: 720 }, deviceScaleFactor: 1 });
       const lp = await openInst(lc, url, { fake, person: P.teacher, hash: '#/', lang });
       await lp.evaluate(([k, t]) => localStorage.setItem(k, t), ['noema-inst:tenant:' + P.teacher, demo.school.id]);
