@@ -148,7 +148,7 @@ import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
 import type { RateLimiter } from '../ports/rate-limit.ts';
 import type { Tracer } from '../ports/telemetry.ts';
 import { bodyBudgetOf, bodyLimitsOf, readBody } from '../interfaces/body.ts';
-import { clientAddress, proxyHopsOf } from '../interfaces/client-address.ts';
+import { behindUndeclaredProxy, clientAddress, clientKey, proxyHopsOf } from '../interfaces/client-address.ts';
 import { createHttpApi, type HttpApi } from '../interfaces/http/api.ts';
 import { createMcpServer, type McpServer } from '../interfaces/mcp/server.ts';
 import { errorAttributes, isInternal, type ServerDeps } from '../interfaces/invoke.ts';
@@ -545,7 +545,17 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   // where the transports beside HTTP and MCP (SCIM, the calendar feeds) log an error they answer 500 (set once the
   // tracer is made, below: phase-4 review S1-10)
   const sideFailures: { log: (transport: string, e: NoemaError) => void } = { log: () => undefined };
-  const clientOf = (req: Request): string => clientAddress(req.headers, proxyHopsOf(env.NOEMA_PROXY_HOPS));
+  // the client a limiter counts (S1-R2-02): by NOEMA_PROXY_HOPS, or one hop when a request was forwarded and it is unset,
+  // which the API logs as an error the first time (set below, once the tracer is made)
+  const proxyHops = proxyHopsOf(env.NOEMA_PROXY_HOPS);
+  const undeclaredProxy = { said: false, say: (): void => undefined };
+  const clientOf = (req: Request): string => {
+    if (!undeclaredProxy.said && behindUndeclaredProxy(req.headers, proxyHops)) {
+      undeclaredProxy.said = true;
+      undeclaredProxy.say();
+    }
+    return clientKey(clientAddress(req.headers, proxyHops));
+  };
   const probe =
     parts.ready ??
     (db
@@ -717,6 +727,11 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
         { name: 'calendar_clients', limit: CALENDAR_LIMITS.fetchesPerClientHour, windowSec: 3600, maxKeys: CALENDAR_LIMITS.limiterKeys },
         now,
       ),
+      missLimiter: memoryRateLimiter(
+        { name: 'calendar_misses', limit: CALENDAR_LIMITS.missesPerClientHour, windowSec: 3600, maxKeys: CALENDAR_LIMITS.limiterKeys },
+        now,
+      ),
+      allMisses: memoryRateLimiter({ name: 'calendar_all_misses', limit: CALENDAR_LIMITS.missesPerHour, windowSec: 3600, maxKeys: 1 }, now),
       clientOf,
     };
     handleCalendarOperations(own, calendarDeps);
@@ -1012,6 +1027,11 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
     tracer.log(productionEnv(env) ? 'error' : 'warn', 'noema.api.calendar', {
       'error.type': productionEnv(env) ? 'calendar_key_unset_feeds_off' : 'calendar_key_unset',
     });
+  // NOEMA_PROXY_HOPS (S1-R2-02): unset in production is an error at start; a forwarded request while it is unset, an error
+  // once (the client is then taken one hop in, which is right only behind exactly one proxy)
+  if (proxyHops === null && productionEnv(env))
+    tracer.log('error', 'noema.api.proxy_hops', { 'error.type': env.NOEMA_PROXY_HOPS?.trim() ? 'proxy_hops_invalid' : 'proxy_hops_unset' });
+  undeclaredProxy.say = () => tracer.log('error', 'noema.api.proxy_hops', { 'error.type': 'proxy_hops_unset_behind_proxy' });
   sideFailures.log = (transport, e) => {
     tracer.log(isInternal(e) ? 'error' : 'warn', `noema.${transport}.failed`, { 'noema.transport': transport, ...errorAttributes(e) });
   };

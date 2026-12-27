@@ -77,6 +77,23 @@ with a key of its own process. This replaces "refuses to start" above.
 `no-source`, not retryable (docs/TOOL_TASKS.md §18). Only a learner's own local pack is graded with the device's list, marked
 `assertionsFrom: "device"`. The server logs a warning at start (`noema.api.tool_tasks`) when it checks tool tasks without it.
 
+**`NOEMA_PROXY_HOPS` behind the ingress (phase-4 review S1-R2-02).** The documented deployment sits behind ingress-nginx,
+so the socket's peer is the ingress, never the client: with 0 every client would be one, and the per-client limits (the
+calendar feeds, a child's sign-in) would count the whole platform as one client. Set `NOEMA_PROXY_HOPS=1` behind
+ingress-nginx alone. ingress-nginx then writes the address it saw as the last entry of `X-Forwarded-For`; keep its default
+`use-forwarded-headers: "false"` so it never passes on what a client wrote, and give its Service
+`externalTrafficPolicy: Local` (or `use-proxy-protocol: "true"` with a load balancer that sends the PROXY protocol) so the
+address it sees is the client's and not a node's. With a trusted load balancer in front of the ingress that appends to
+`X-Forwarded-For`, set `use-forwarded-headers: "true"`, `compute-full-forwarded-for: "true"` and `proxy-real-ip-cidr` to
+that load balancer's range, and `NOEMA_PROXY_HOPS=2`. When the variable is unset (or not a number from 0 to 10) a
+production API logs `noema.api.proxy_hops` at level error at start (`proxy_hops_unset`, `proxy_hops_invalid`), and any API
+logs it once (`proxy_hops_unset_behind_proxy`) at the first request that came through a proxy; it then takes the entry the
+nearest proxy appended as the client (one hop), never the proxy itself. This replaces "default 0" above. The limits count an
+IPv6 client by its /64, since a device picks any address inside its network. The calendar feeds also count addresses that
+are no feed: a client past `missesPerClientHour` (60) is refused before any look-up, and once everyone's misses in the hour
+(`missesPerHour`, 2000) are spent, only the clients that missed are refused, so a calendar app with good addresses keeps
+its feeds.
+
 **Request headers.** The Node server takes 32 KB of request headers in all (`maxHeaderSize`, Node's default is 16 KB): a tool
 check carries the learner's key in `Noema-Tool-Credential`, up to 14 503 characters with every field at its largest, beside the
 JWT in `Authorization` (docs/adr/057). A proxy or ingress in front of it must allow as much.

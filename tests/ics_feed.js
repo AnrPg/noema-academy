@@ -405,6 +405,24 @@ const ok = (cond, what) => {
     ok(st.join() === '404,404,404,429,429' && looked === 3, `S1-11: one client guessing addresses: 429 before the database (${st.join()}, ${looked} lookups)`);
     const other = await byClient(new Request(t.url, { headers: { 'x-test-client': '203.0.113.1' } }));
     ok(other.status === 200, 'S1-11: … another client is not held up');
+    // S1-R2-02: misses (addresses that are none) per client, and from everyone: once everyone's are spent, only a client that
+    // missed is refused; a calendar app with good addresses still gets its feeds, so the fallback cannot lock everyone out
+    {
+      const byMiss = calendarFeedEndpoint({
+        ...calDeps,
+        missLimiter: memoryRateLimiter({ name: 'calendar_misses', limit: 2, windowSec: 3600 }, clock),
+        allMisses: memoryRateLimiter({ name: 'calendar_all_misses', limit: 3, windowSec: 3600, maxKeys: 1 }, clock),
+        clientOf: r => r.headers.get('x-test-client') ?? 'unknown',
+      });
+      const miss = (who, i) => byMiss(new Request(`${BASE}/${String.fromCharCode(70 + i).repeat(43)}.ics`, { headers: { 'x-test-client': who } }));
+      const a = [];
+      for (let i = 0; i < 3; i++) a.push((await miss('192.0.2.1', i)).status);
+      ok(a.join() === '404,404,429', `S1-R2-02: a client past its own misses is refused before any look-up (${a.join()})`);
+      const b = [(await miss('192.0.2.2', 0)).status, (await miss('192.0.2.2', 1)).status];
+      ok(b.join() === '404,429', `S1-R2-02: everyone's misses spent: a client that missed is refused (${b.join()})`);
+      const good = await byMiss(new Request(t.url, { headers: { 'x-test-client': '192.0.2.3' } }));
+      ok(good.status === 200, 'S1-R2-02: … a client that never missed still gets its feed');
+    }
     // S1-12: no key in production: no address made, none answered
     const keyless = { ...calDeps, sign: null };
     ok((await fetchFeed(t.url, { endpoint: calendarFeedEndpoint(keyless) })).status === 503, 'S1-12: no calendar key: the feeds answer 503, never a 404 a calendar app would drop');
