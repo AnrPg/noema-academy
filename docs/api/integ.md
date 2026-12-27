@@ -3549,6 +3549,37 @@ Output:
               "lastSentAt": {
                 "type": "string",
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "gradeClasses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "classId": {
+                      "type": "string",
+                      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "failed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pending": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "classId",
+                    "title",
+                    "failed",
+                    "pending"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -3561,7 +3592,8 @@ Output:
               "lineItems",
               "pending",
               "failed",
-              "sent"
+              "sent",
+              "gradeClasses"
             ],
             "additionalProperties": false
           }
@@ -3600,7 +3632,7 @@ Example (admin): Is Moodle working?
 
 ## `integ.lti_apply_members`
 
-Bring a class’s list in line with its learning platform course (LTI NRPS): members active there who launched once join with the role the platform gives them; people linked to the platform whom it lists as inactive or deleted, or no more, leave (their enrolment ends with its history; people added here are never touched); members who have not launched yet wait for their first launch. dryRun: the plan only, nothing changes; its planDigest fingerprints the joins and leaves. expectedPlan: apply only that plan — when the platform’s list has moved since the preview nothing changes and the refusal plan_changed carries the new digest (preview again). Each sync is kept in the course’s log. A teacher of the class or a manager; it acts as the manager the platform’s launches act for.
+Bring a class’s list in line with its learning platform course (LTI NRPS): members active there who launched once join with the role the platform gives them; people linked to the platform whom it lists as inactive or deleted, or no more, leave (their enrolment ends with its history; people added here are never touched); members who have not launched yet wait for their first launch. dryRun: the plan only, nothing changes; its planDigest fingerprints the joins and leaves. kept: those in both, who stay. expectedPlan: apply only that plan — when the platform’s list has moved since the preview nothing changes and the refusal plan_changed carries the new digest (preview again). Each sync is kept in the course’s log. A teacher of the class or a manager; it acts as the manager the platform’s launches act for.
 
 | | |
 |---|---|
@@ -3712,6 +3744,30 @@ Output:
         "additionalProperties": false
       }
     },
+    "kept": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "enum": [
+              "teacher",
+              "learner"
+            ]
+          }
+        },
+        "required": [
+          "personId",
+          "role"
+        ],
+        "additionalProperties": false
+      }
+    },
     "same": {
       "type": "integer",
       "minimum": 0
@@ -3734,6 +3790,7 @@ Output:
     "status",
     "joined",
     "left",
+    "kept",
     "same",
     "waiting",
     "complete",
@@ -4241,6 +4298,14 @@ Output:
       "maxLength": 2000,
       "pattern": "^https?://\\S+$"
     },
+    "issuer": {
+      "type": "string",
+      "maxLength": 2000,
+      "pattern": "^https?://\\S+$"
+    },
+    "gradesBack": {
+      "type": "boolean"
+    },
     "shared": {
       "type": "object",
       "properties": {
@@ -4267,7 +4332,9 @@ Output:
     "role",
     "target",
     "firstTime",
-    "presentation"
+    "presentation",
+    "issuer",
+    "gradesBack"
   ],
   "additionalProperties": false
 }

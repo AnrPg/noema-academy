@@ -3075,7 +3075,7 @@ Example (learner): Where does this code lead?
 
 ## `enrol.get_programme_progress`
 
-A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too.
+A learner’s programmes, every course they registered for (running, completed, dropped or ended otherwise), the courses completed and the ECTS earned, and per programme the compulsory courses still to complete. For oneself; their guardians, the office and a role in a unit of theirs too. With the institution’s registration window in force (registrationWindow), so a learner’s pages open on the term it registers for.
 
 | | |
 |---|---|
@@ -3241,6 +3241,28 @@ Output:
     },
     "ectsEarned": {
       "type": "number"
+    },
+    "registrationWindow": {
+      "type": "object",
+      "properties": {
+        "opens": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "closes": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dropUntil": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [
+        "opens",
+        "closes"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -4526,7 +4548,7 @@ Example (admin): Maria’s mother
 
 ## `enrol.list_applications`
 
-Applications, filtered by intake and status (submitted, waitlisted, offered, enrolled, declined, lapsed), oldest first, each waitlisted one with its place in the line. The office and roles in the unit see those they may decide; a family sees its own (mine), with the offer’s code once a place is offered.
+Applications, filtered by intake and status (submitted, waitlisted, offered, enrolled, declined, lapsed), oldest first, each waitlisted one with its place in the line. The office and roles in the unit see those they may decide; a family sees its own (mine), with the offer’s code once a place is offered. Also by kind (admission or registration) and by term (termId: the requests for that term’s sections only).
 
 | | |
 |---|---|
@@ -4566,6 +4588,17 @@ Input:
     },
     "mine": {
       "type": "boolean"
+    },
+    "kind": {
+      "enum": [
+        "admission",
+        "registration"
+      ]
+    },
+    "termId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
     }
   },
   "required": [
@@ -5220,7 +5253,7 @@ Example (admin): Our programmes
 
 ## `enrol.list_registrations`
 
-Who registered for the sections (of a term, or all) and who waits: per learner, the sections they are registered in and their ECTS for the term with their limit, and the sections they wait for (with their place in line). The office.
+Who registered for the sections (of a term, or all) and who waits: per learner, the sections they are registered in and their ECTS for the term with their limit, and the sections they wait for (with their place in line). The office. A page of 100 learners at a time, by person id after the cursor (after; next while more), with each learner's problems (over the ECTS limit, waiting, two sections at the same time; with a term, also a programme's learner with no course in it), how many learners there are and how many have a problem; only those with a problem (problems), or only one section's people (classId), when asked.
 
 | | |
 |---|---|
@@ -5248,6 +5281,18 @@ Input:
       "type": "string",
       "minLength": 1,
       "maxLength": 80
+    },
+    "classId": {
+      "type": "string",
+      "pattern": "^cl_[A-Za-z0-9_-]{6,64}$"
+    },
+    "problems": {
+      "type": "boolean"
+    },
+    "after": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
     }
   },
   "required": [
@@ -5347,6 +5392,17 @@ Output:
               ],
               "additionalProperties": false
             }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "over",
+                "waiting",
+                "none",
+                "clash"
+              ]
+            }
           }
         },
         "required": [
@@ -5355,14 +5411,30 @@ Output:
           "ects",
           "limit",
           "sections",
-          "waiting"
+          "waiting",
+          "problems"
         ],
         "additionalProperties": false
       }
+    },
+    "total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "withProblems": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "next": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
     }
   },
   "required": [
-    "learners"
+    "learners",
+    "total",
+    "withProblems"
   ],
   "additionalProperties": false
 }
