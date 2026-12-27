@@ -271,7 +271,7 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
     name: 'integ.lti_members',
     context: 'C20',
     summary:
-      'Who the learning platform says is in the course linked to a class (LTI NRPS): each member’s platform id, roles mapped to teacher or learner, their status there, and whether they are linked to someone here (personId) and enrolled in the class. Names and addresses stay on the platform. A teacher of the class or a manager.',
+      'Who the learning platform says is in the course linked to a class (LTI NRPS): each member’s platform id, roles mapped to teacher or learner (none: a mentor such as a parent, a content developer or an administrator of the course, who has no place in the class), their status there, and whether they are linked to someone here (personId) and enrolled in the class. Names and addresses stay on the platform. A teacher of the class or a manager.',
     audiences: [...STAFF],
     input: obj({ tenantId: TENANT_ID, classId: CLASS_ID }, ['tenantId', 'classId']),
     output: obj(
@@ -284,7 +284,7 @@ export const LTI_OPERATIONS: readonly OperationDescriptor[] = [
           obj(
             {
               userId: str(),
-              role: oneOf(['teacher', 'learner']),
+              role: oneOf(['teacher', 'learner', 'none']),
               status: oneOf(['Active', 'Inactive', 'Deleted']),
               personId: PERSON,
               enrolled: bool(),

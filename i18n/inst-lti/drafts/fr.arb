@@ -31,6 +31,7 @@
   "inst.lti.launch.deep_linking_settings": "La demande de choix de contenu ne dit pas où envoyer le choix.",
   "inst.lti.launch.registrar_gone": "La personne qui a connecté cette plateforme d’apprentissage ne gère plus ici. Quelqu’un qui gère ici doit la reconnecter.",
   "inst.lti.launch.too_many_members": "Il n’y a plus de place pour d’autres membres ici.",
+  "inst.lti.launch.role_not_in_class": "Ton rôle dans ce cours (parent, observateur, concepteur de contenu ou administrateur) n’a pas de place dans la classe ici. Un parent ou un tuteur suit son enfant dans l’espace famille.",
   "inst.lti.launch.unavailable": "Noema Academy ne peut pas accepter de lancements pour le moment. Réessaie dans un instant.",
   "inst.lti.problem.erasing": "Cet espace est en cours d’effacement : plus rien ne peut changer.",
   "inst.lti.problem.not_a_person": "Seule une personne peut faire cela, pas un agent ni un service.",

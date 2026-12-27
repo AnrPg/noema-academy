@@ -31,6 +31,7 @@
   "inst.lti.launch.deep_linking_settings": "Die Anfrage zur Inhaltsauswahl sagt nicht, wohin die Auswahl gehen soll.",
   "inst.lti.launch.registrar_gone": "Die Person, die diese Lernplattform verbunden hat, kann hier nicht mehr verwalten. Jemand, der hier verwaltet, muss sie neu verbinden.",
   "inst.lti.launch.too_many_members": "Hier ist kein Platz für weitere Mitglieder.",
+  "inst.lti.launch.role_not_in_class": "Deine Rolle in diesem Kurs (Elternteil, Beobachter, Inhaltsentwickler oder Administrator) hat hier keinen Platz in der Klasse. Eltern oder Erziehungsberechtigte begleiten ihr Kind im Familienbereich.",
   "inst.lti.launch.unavailable": "Noema Academy kann gerade keine Starts annehmen. Versuch es gleich noch einmal.",
   "inst.lti.problem.erasing": "Dieser Ort wird gerade gelöscht: Jetzt kann sich nichts mehr ändern.",
   "inst.lti.problem.not_a_person": "Das kann nur eine Person, kein Agent und kein Dienst.",

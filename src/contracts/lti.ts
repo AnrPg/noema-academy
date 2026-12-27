@@ -121,6 +121,7 @@ export const LAUNCH_RULES = [
   'deep_linking_settings',
   'registrar_gone',
   'too_many_members',
+  'role_not_in_class',
   'unavailable',
 ] as const;
 export type LaunchRule = (typeof LAUNCH_RULES)[number];
@@ -419,20 +420,28 @@ export interface ScoreWork {
 }
 
 /**
- * The role a launch's roles give in the class (LTI Core 1.3 §5.3.7, A.2): Instructor, TeachingAssistant (a sub-role of
- * Instructor), ContentDeveloper, Mentor and Administrator of the context teach; everything else — Learner, an unknown or
- * a missing role — learns. Short names ("Instructor") count as their context role. Nobody becomes a manager.
+ * The role a launch's roles give in the class (LTI Core 1.3 §5.3.7, A.2; phase-5 review S1-02), the least privileged
+ * reading when they conflict:
+ *  · Learner of the context (or any of its sub-roles) learns, whatever else the roles say;
+ *  · Instructor of the context and its sub-roles (TeachingAssistant among them, also as the short name) teach;
+ *  · Mentor (a parent, a guardian, an advisor: Canvas's Observer), ContentDeveloper and Administrator of the context have
+ *    no role in a class: null, and the launch is refused (`role_not_in_class`) — a guardian follows a child through the
+ *    tenant's own guardian relation, never as the class's staff;
+ *  · an unknown, an institution or a system role, or none at all, learns (the certification's valid launches).
+ * Short names ("Instructor") count as their context role. Nobody becomes a manager.
  */
-export function roleOfLti(roles: readonly string[]): 'teacher' | 'learner' {
-  const teach = new Set(['Instructor', 'TeachingAssistant', 'ContentDeveloper', 'Mentor', 'Administrator']);
+export function roleOfLti(roles: readonly string[]): 'teacher' | 'learner' | null {
+  const principals = new Set<string>();
   for (const raw of roles) {
     const r = raw.trim();
     const membership = /^http:\/\/purl\.imsglobal\.org\/vocab\/lis\/v2\/membership(?:\/(\w+))?#(\w+)$/.exec(r);
-    if (membership) {
-      if (teach.has(membership[1] ?? '') || teach.has(membership[2] ?? '')) return 'teacher';
-      continue;
-    }
-    if (teach.has(r)) return 'teacher';
+    // a sub-role counts as its principal role (membership/Instructor#TeachingAssistant is an Instructor)
+    if (membership) principals.add(membership[1] ?? membership[2] ?? '');
+    else if (/^\w+$/.test(r)) principals.add(r);
   }
+  if (principals.has('TeachingAssistant')) principals.add('Instructor');
+  if (principals.has('Learner')) return 'learner';
+  if (principals.has('Instructor')) return 'teacher';
+  if (principals.has('Mentor') || principals.has('ContentDeveloper') || principals.has('Administrator')) return null;
   return 'learner';
 }

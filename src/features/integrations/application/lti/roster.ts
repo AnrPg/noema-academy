@@ -99,6 +99,7 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
     let same = 0;
     let waiting = 0;
     const keep = new Set<string>();
+    const noRole = new Set<string>();
     for (const m of members) {
       if (m.status !== 'Active') continue;
       const personId = personOf.get(m.userId);
@@ -107,6 +108,11 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
         continue;
       }
       const role = m.roles.length ? roleOfLti(m.roles) : 'learner';
+      // a mentor (a parent) is no one in the class: never joined, and leaves if a role was given before (review S1-02)
+      if (role === null) {
+        noRole.add(personId);
+        continue;
+      }
       keep.add(`${personId}|${role}`);
       if (running.some(e => e.personId === personId && e.role === role)) same++;
       else joined.push({ personId, role });
@@ -124,7 +130,7 @@ export async function syncLtiRoster(d: RosterSyncDeps, run: RosterSyncRun): Prom
         linkedPeople.has(e.personId) &&
         (e.role === 'teacher' || e.role === 'learner') &&
         !keep.has(`${e.personId}|${e.role}`) &&
-        goneSubs.has(e.personId),
+        (goneSubs.has(e.personId) || noRole.has(e.personId)),
     );
     const left = leaving.map(e => ({ personId: e.personId, role: e.role as 'teacher' | 'learner' }));
     const plan: RosterPlan = { joined, left, same, waiting, complete };

@@ -604,7 +604,7 @@ export function handleLtiOperations(bus: OperationBus, d: LtiDeps): void {
           const personId = linked.get(m.userId);
           return {
             userId: m.userId,
-            role: m.roles.length ? roleOf(m.roles) : 'learner',
+            role: m.roles.length ? (roleOf(m.roles) ?? 'none') : 'learner',
             status: m.status,
             ...(personId ? { personId } : {}),
             enrolled: personId !== undefined && enrolled.has(personId),

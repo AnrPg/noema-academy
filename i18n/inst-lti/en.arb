@@ -128,6 +128,10 @@
   "@inst.lti.launch.too_many_members": {
     "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
   },
+  "inst.lti.launch.role_not_in_class": "Your role in this course (a parent, an observer, a content developer or an administrator) has no place in the class here. A parent or guardian follows their child in the family area.",
+  "@inst.lti.launch.role_not_in_class": {
+    "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."
+  },
   "inst.lti.launch.unavailable": "Noema Academy can’t take launches right now. Try again in a moment.",
   "@inst.lti.launch.unavailable": {
     "description": "A reason an LTI launch from a learning platform (an LMS such as Moodle or Canvas) was refused, shown on the launch page (src/contracts/lti.ts LAUNCH_RULES)."

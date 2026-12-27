@@ -130,6 +130,19 @@ describe('the id_token’s claims', () => {
     assert.equal(roleOfLti(['http://example.test/x#Wizard']), 'learner');
     assert.equal(roleOfLti([]), 'learner');
   });
+  test('S1-02: a mentor (Canvas’s observer, a parent), a content developer or an administrator of the context is no one in the class', () => {
+    const M = 'http://purl.imsglobal.org/vocab/lis/v2/membership';
+    assert.equal(roleOfLti([`${M}#Mentor`]), null);
+    assert.equal(roleOfLti([`${M}/Mentor#Auditor`]), null);
+    assert.equal(roleOfLti(['Mentor']), null);
+    assert.equal(roleOfLti([`${M}#ContentDeveloper`]), null);
+    assert.equal(roleOfLti([`${M}#Administrator`]), null);
+    // the least privileged reading when the roles conflict
+    assert.equal(roleOfLti([`${M}#Learner`, `${M}#Mentor`]), 'learner');
+    assert.equal(roleOfLti([`${M}#Instructor`, `${M}#Learner`]), 'learner');
+    assert.equal(roleOfLti([`${M}#Instructor`, `${M}#Mentor`]), 'teacher');
+    assert.equal(roleOfLti(['TeachingAssistant']), 'teacher');
+  });
 });
 
 describe('the login’s state', () => {

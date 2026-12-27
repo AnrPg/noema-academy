@@ -671,6 +671,28 @@ const ok = (cond, what) => {
       .role === 'learner',
     'an institution’s administrator is no manager here',
   );
+  // review 1 S1-02: a mentor (Canvas's observer: a parent) is no one in the class, nor a content developer or administrator
+  for (const [roles, sub, what] of [
+    [['http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor'], 'mentor-1', 'a mentor (a Canvas observer)'],
+    [['http://purl.imsglobal.org/vocab/lis/v2/membership/Mentor#Auditor'], 'mentor-2', 'a mentor’s sub-role (Auditor)'],
+    [['http://purl.imsglobal.org/vocab/lis/v2/membership#ContentDeveloper'], 'dev-1', 'a content developer'],
+    [['http://purl.imsglobal.org/vocab/lis/v2/membership#Administrator'], 'cadmin-1', 'an administrator of the course'],
+  ]) {
+    const { res } = await launch(c => ({ ...c, [C.roles]: roles }), { sub });
+    ok(res.status === 400 && rule(res) === 'role_not_in_class', `S1-02: ${what} is refused (role_not_in_class), never a teacher`);
+  }
+  ok(
+    (
+      await roleOf(
+        c => ({
+          ...c,
+          [C.roles]: ['http://purl.imsglobal.org/vocab/lis/v2/membership#Learner', 'http://purl.imsglobal.org/vocab/lis/v2/membership#Mentor'],
+        }),
+        'lm-1',
+      )
+    ).v.role === 'learner',
+    'S1-02: a learner who is also a mentor learns (the least privileged reading)',
+  );
   ok(
     (await roleOf(c => (delete c.name, delete c.given_name, delete c.family_name, c), 'emailonly-1')).r.ok,
     'Valid Launch with Email Only',
@@ -1031,7 +1053,7 @@ const ok = (cond, what) => {
       mv.members.find(m => m.userId === 'nobody-1')?.enrolled === false &&
       mv.members.find(m => m.userId === 'nobody-2')?.status === 'Inactive' &&
       mv.members.find(m => m.userId === 'nobody-4')?.status === 'Active' &&
-      mv.members.find(m => m.userId === 'nobody-5')?.role === 'teacher',
+      mv.members.find(m => m.userId === 'nobody-5')?.role === 'none',
     'each member: linked and enrolled or not, the role mapped, the status',
   );
 

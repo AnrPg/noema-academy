@@ -119,6 +119,9 @@ export function launchFacts(c: ClaimCheck): Checked<LaunchFacts> {
   if (!idOk(deploymentId) || !c.deploymentIds.includes(deploymentId)) return no('deployment');
   const roles = k[C.roles];
   if (!Array.isArray(roles) || !roles.every(r => typeof r === 'string')) return no('roles');
+  // a guardian, a content developer or an administrator of the course is no one in the class (review S1-02)
+  const role = roleOfLti(roles);
+  if (role === null) return no('role_not_in_class');
   const sub = k['sub'];
   if (!idOk(sub)) return no('user');
   const link = k[C.resourceLink];
@@ -160,7 +163,7 @@ export function launchFacts(c: ClaimCheck): Checked<LaunchFacts> {
       messageType,
       deploymentId,
       sub,
-      role: roleOfLti(roles),
+      role,
       roles: roles.slice(0, 50),
       name,
       email,

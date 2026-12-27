@@ -67,9 +67,15 @@ noema-api (src/features/integrations/application/lti/endpoints.ts).
   of its own, `lti-<sha256(platform|sub)>@no-mail.noema.invalid` — a platform can never take over an account elsewhere by
   naming its address. The person becomes a member with the role the launch's roles map to (within the tenant's member
   limit, `too_many_members`).
-- **Roles.** Instructor, TeachingAssistant, ContentDeveloper, Mentor and Administrator of the context (and their short
-  names) teach; everything else — Learner, an unknown role, no role, an institution role — learns. **Nobody becomes a
-  manager through LTI.**
+- **Roles** (changed by phase-5 review S1-02, 2026-12-27). Instructor of the context and its sub-roles
+  (TeachingAssistant among them; also their short names) teach; Learner of the context learns, and so do an unknown role,
+  no role and an institution role. **Mentor** (LIS v2's role for someone who follows a learner: a parent or guardian, an
+  advisor, an auditor; Canvas sends its *Observer* enrolment as `membership#Mentor`), **ContentDeveloper** and
+  **Administrator** of the context have **no place in the class**: the launch is refused (`role_not_in_class`, a page
+  that sends a parent to the family area) and the class-list sync never joins them (a listed mentor who was given a
+  role before leaves; `integ.lti_members` shows their role as `none`). A guardian follows a child only through the
+  tenant's own guardian relation (`guardian_of`), never as the class's staff. When the roles conflict the least
+  privileged reading wins: Learner over Instructor (Learner + Mentor learns). **Nobody becomes a manager through LTI.**
 - **Signed in.** The browser goes on (303) to `<NOEMA_SITE_URL>/#/lti?tenant=…&launch=…&access_token=…&refresh_token=…&
   expires_at=…&token_type=bearer`, a Supabase session of that person made by the admin API (as children's cards are,
   ADR 079). The tokens travel in the fragment, never sent to a server; the app (UI-5) stores them and calls
