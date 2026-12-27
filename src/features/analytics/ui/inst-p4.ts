@@ -66,6 +66,15 @@ export const P4_CSS = css`
 .ia-p4 .p4-views{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 .ia-p4 .p4-view{min-height:36px;padding:4px 12px;font-size:.9rem}
 .ia-p4 .p4-view[aria-pressed='true']{border-color:var(--ia-acc);background:var(--ia-soft);color:var(--ia-acc)}
+/* Learning (round 2 S3-R2-15): the screen's tabs as an underlined row; "Show as" a smaller segmented control with its label */
+.ia-p4 .p4-views.rp-tabs{gap:0 4px;border-bottom:1px solid var(--ia-line)}
+.ia-p4 .rp-tabs .ia-view{border:0;border-radius:0;background:none;border-bottom:3px solid transparent;margin-bottom:-1px;min-height:44px;padding:6px 12px;color:var(--ia-ink2);font-weight:600}
+.ia-p4 .rp-tabs .ia-view[aria-pressed='true']{background:none;color:var(--ia-acc);border-bottom-color:var(--ia-acc)}
+.ia-p4 .rp-showrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.ia-p4 .rp-showrow>.rp-showlb{color:var(--ia-ink2);font-size:.88rem}
+.ia-p4 .p4-views.rp-show{display:inline-flex;gap:0;border:1px solid var(--ia-line);border-radius:8px;overflow:hidden;max-width:100%}
+.ia-p4 .rp-show .ia-view{border:0;border-radius:0;min-height:32px;padding:2px 10px;font-size:.85rem}
+.ia-p4 .rp-show .ia-view+.ia-view{border-inline-start:1px solid var(--ia-line)}
 .ia-p4 .p4-ok{background:var(--ok-soft,#e7f4ec);color:var(--ok-text,#1d6b3c)}
 .ia-p4 .p4-warn{background:var(--warn-soft,#fbf0dc);color:var(--warn-text,#7a4b00)}
 .ia-p4 .p4-plain{background:var(--bg,#f6f4ef);color:var(--ia-ink2)}

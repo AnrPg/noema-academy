@@ -269,5 +269,8 @@
   "inst.course.att.mine": "Οι παρουσίες μου: {title}",
   "inst.course.att.counts": "Από {lessons}: παρών {present}, αργοπορία {late}, απών {absent}, δικαιολογημένα {excused}",
   "inst.course.lib.lookingFor": "Υλικό για «{q}»",
-  "inst.course.lib.showAll": "Δείξε όλη τη βιβλιοθήκη"
+  "inst.course.lib.showAll": "Δείξε όλη τη βιβλιοθήκη",
+  "inst.course.lib.forMisconception": "Σχέδια μαθήματος για «{what}»",
+  "inst.course.lib.forMisconceptionTip": "Τα δημοσιευμένα σχέδια μαθήματος της βιβλιοθήκης που διδάσκουν τους μαθησιακούς στόχους των ερωτήσεων εξετάσεων των οποίων οι λάθος απαντήσεις δείχνουν αυτή την παρανόηση (οι χάρτες διάγνωσης των εξετάσεων).",
+  "inst.course.lib.noneForMisconception": "Κανένα δημοσιευμένο σχέδιο μαθήματος δεν διδάσκει ακόμα τους στόχους όπου εμφανίζεται αυτή η παρανόηση."
 }

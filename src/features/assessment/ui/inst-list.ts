@@ -40,7 +40,9 @@ export class ExamList extends ExamScreen {
   static override properties = { ...ExamScreen.properties, kind: { state: true }, adding: { state: true } };
   declare kind: string;
   declare adding: boolean;
-  #data = new InstLoad(this, load);
+  // the same read for both views, and once when the area hands a new context with the same address (the school's words
+  // arriving: phase-4 review round 2 S3-R2-13, org.get_calendar read twice)
+  #data = new InstLoad(this, load, { sameOnView: true });
 
   constructor() {
     super();

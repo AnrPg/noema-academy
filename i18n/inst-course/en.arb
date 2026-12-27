@@ -1079,5 +1079,17 @@
   "inst.course.lib.showAll": "Show the whole library",
   "@inst.course.lib.showAll": {
     "description": "A link back to the whole library from a search."
+  },
+  "inst.course.lib.forMisconception": "Lesson plans for “{what}”",
+  "@inst.course.lib.forMisconception": {
+    "description": "Above the library opened from a misconception's \"See suggested activities\" (School-wide learning). {what}: the misconception's code in words."
+  },
+  "inst.course.lib.forMisconceptionTip": "The library’s published lesson plans that teach the outcomes of the exam questions whose wrong answers point to this misconception (the exams’ diagnosis maps).",
+  "@inst.course.lib.forMisconceptionTip": {
+    "description": "ⓘ beside the heading of the library opened from a misconception: how its lesson plans were found."
+  },
+  "inst.course.lib.noneForMisconception": "No published lesson plan teaches the outcomes where this misconception shows yet.",
+  "@inst.course.lib.noneForMisconception": {
+    "description": "Empty state of the library opened from a misconception: no lesson plan found."
   }
 }

@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { NoemaError } from '../../../../kernel/errors.ts';
+import { fromProblem, toProblem } from '../../../../kernel/failure.ts';
 import { backoff, Poller, POLL_BACKOFF, retryAfterOf } from './poller.ts';
 
 /** timers by hand: `fire()` runs every pending one */
@@ -80,4 +82,15 @@ test('S3-07: failures back off, retry-after wins', () => {
   assert.equal(backoff(1, 12), 12000);
   assert.equal(retryAfterOf({ code: 'rate.limited', params: { retryAfter: 7 } }), 7);
   assert.equal(retryAfterOf(new Error('x')), undefined);
+});
+
+test('S3-R2-05: the rate limit’s retryAfterMs, as noema-api sends it, sets the wait', () => {
+  // as src/interfaces/invoke.ts refuses, then through the problem the HTTP transport reads back
+  const refused = new NoemaError('rate.limited', 'too many calls: try again in 40 s', { params: { retryAfterMs: 40000 }, retryable: true });
+  const read = fromProblem(toProblem(refused));
+  assert.equal(retryAfterOf(refused), 40);
+  assert.equal(retryAfterOf(read), 40);
+  assert.equal(backoff(1, retryAfterOf(read)), 40000);
+  assert.equal(backoff(1, retryAfterOf(new NoemaError('rate.limited', 'x', { params: { retryAfterMs: 600000 } }))), POLL_BACKOFF.max);
+  assert.equal(retryAfterOf(new NoemaError('rate.limited', 'x', { params: { retryAfterMs: 0 } })), undefined);
 });

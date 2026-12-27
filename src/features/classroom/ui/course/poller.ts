@@ -22,9 +22,14 @@ export function backoff(failures: number, asked?: number): number {
   return Math.min(POLL_BACKOFF.first * 2 ** Math.max(0, failures - 1), POLL_BACKOFF.max);
 }
 
-/** the retry-after (s) a refused call carries, when it does (params.retryAfter, params.retryAfterSeconds) */
+/**
+ * the retry-after (s) a refused call carries, when it does: noema-api's rate limit says it in params.retryAfterMs
+ * (src/interfaces/invoke.ts, phase-4 review round 2 S3-R2-05); params.retryAfter and params.retryAfterSeconds are seconds
+ */
 export function retryAfterOf(e: unknown): number | undefined {
   const p = (e as { params?: Record<string, unknown> } | null)?.params;
+  const ms = p?.['retryAfterMs'];
+  if (typeof ms === 'number' && Number.isFinite(ms) && ms > 0) return ms / 1000;
   const v = p?.['retryAfter'] ?? p?.['retryAfterSeconds'];
   return typeof v === 'number' ? v : undefined;
 }
