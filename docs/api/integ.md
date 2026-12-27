@@ -4240,6 +4240,24 @@ Output:
       "type": "string",
       "maxLength": 2000,
       "pattern": "^https?://\\S+$"
+    },
+    "shared": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320,
+          "pattern": "\\S"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
