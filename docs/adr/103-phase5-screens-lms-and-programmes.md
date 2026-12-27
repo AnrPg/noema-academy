@@ -64,15 +64,20 @@
 
 - **Where they sit** (the owner's "Where it sits"): the staff's new pages are inside Organisation, whose sub-tabs come in
   groups — phase 4's picker of Setup and People (src/ui/screens/inst/spaces.ts, `SectionDef.groups`, `groupOf`), to
-  which phase 5 adds the learning platforms (in Setup, by their area) and a third group, Academic (the programmes and
-  registration pages, by their area): a group names its screens by id and may name whole areas, a screen joins the
-  first group naming its id, else its area, else the first group. Existing sub-tabs keep their order inside their
-  group. A learner finds their degree, registering and the catalogue under
-  Grades (Grades · To do · Course catalogue · Register for courses · My programme). A class linked to a platform has
-  "Class list from the LMS" in its menu (teachers and managers).
+  which phase 5 adds the learning platforms (in Setup, by their area) and two groups for the academic pages (review 1
+  S2-16: one Academic group held 12 sub-tabs): Programmes & registration (the area `prog`) and Graduation & credentials
+  (`grad`, `cred`, `qa`). A group names its screens by id and may name whole areas, a screen joins the first group
+  naming its id, else its area, else the first group. Existing sub-tabs keep their order inside their group. A section
+  may lend a screen to people without some roles (`SectionDef.lent`, `sectionOf` with the person's roles): a teacher
+  who is not owner, admin or staff finds the course catalogue under Teaching, so no Organisation holds it alone. A
+  learner finds their degree, registering and the catalogue under Grades, in three groups of sub-tabs (review 1 S2-16:
+  eight sub-tabs wrapped to four rows on a phone): Grades (Grades · To do), Registration (Course catalogue · Register
+  for courses) and My degree (My programme, the degree audit, what if, the transcript). A class linked to a platform
+  has "Class list from the LMS" in its menu (teachers and managers).
 - **Views**: a page with several of the owner's options shows them as toggles (`instViews`); the chosen letter is the
   default, the last view picked is kept on the device per page (`keptView` / `keepView`, localStorage
-  `noema-inst:view:<screen>`).
+  `noema-inst:view:<screen>`). The screens of `prog`, `lms`, `grad`, `cred` and `qa` extend one base for it,
+  `InstViewsScreen` in src/ui/screens/inst/kit.ts (review 1 S2-19), its switch named by `inst.views`.
 - **Two areas, two lazy pieces**: `lms` (build/inst-lms.js, src/features/integrations/ui) and `prog`
   (build/inst-prog.js, src/features/enrolment/ui: its entries in prog-inst.ts, its elements in prog-elements.ts,
   beside phase 4's `enrol` in inst.ts and inst-elements.ts), each 64 KB of budget in tools/esbuild.mjs; their entries (paths,
@@ -107,16 +112,17 @@
 ### The second part (2026-12-27): graduation and transcripts, certificates and credentials, quality assurance
 
 UI-5's second part follows the first's patterns (views as toggles with the chosen letter as default, kept per page;
-Organisation's Academic group for the office; a learner's pages under Grades), with the owner's choices in the sections
+Organisation's academic groups for the office; a learner's pages under Grades), with the owner's choices in the sections
 "Graduation & transcripts", "Certificates & credentials" and "Quality assurance" of the same CHOICES.md, every note.
 
 - **Three areas, three lazy pieces**: `grad` (build/inst-grad.js), `cred` (build/inst-cred.js), both in
   src/features/credentials/ui, and `qa` (build/inst-qa.js, src/features/analytics/ui); their entries in grad-inst.ts,
   cred-inst.ts and qa-inst.ts, their elements in grad-elements.ts, cred-elements.ts and qa-elements.ts. Organisation ›
-  Academic names the areas `prog`, `grad`, `cred` and `qa`. `grad` and `qa` are 64 KB of budget each; `cred` is 80 KB
+  Graduation & credentials names the areas `grad`, `cred` and `qa` (Programmes & registration names `prog`). `grad` and `qa` are 64 KB of budget each; `cred` is 80 KB
   (it carries the QR encoder the PDF prints with, the certificate's likeness and the public check), measured at 70.3 KB.
-  What the three share is src/features/credentials/ui/p5-kit.ts (`P5Screen`: the area's words by prefix, words per
-  tenant kind, a refusal's own words, numbers and dates, the views; one sheet under `.ia-p5`).
+  What the three share is src/ui/screens/inst/p5-kit.ts (`P5Screen`, on `InstViewsScreen`: the area's words by
+  prefix, words per tenant kind, a refusal's own words, numbers and dates; one sheet under `.ia-p5`), beside the inst
+  kit so that no feature's screens import another feature's (review 1 S2-19).
 - **Graduation and transcripts** (a university): the rules as nested blocks (default) and as a table with their
   versions; the degree audit as progress per requirement (default) and as a map; what if as change and compare
   (default) and as scenarios; the office's transcripts as preview and sign (default) and as a batch whose rows open the

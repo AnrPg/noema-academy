@@ -5,7 +5,7 @@
  */
 import { css, html, type TemplateResult } from 'lit';
 import { icon } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, errorText, InstScreen, instTip } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, errorText, InstViewsScreen, instTip } from '../../../ui/screens/inst/kit.ts';
 import { kindOfIssuer, type LmsKind } from './lms-kind.ts';
 
 export { kindOfIssuer, LMS_KINDS, type LmsKind } from './lms-kind.ts';
@@ -213,7 +213,7 @@ export const LMS_CSS = css`
 `;
 
 /** the base of the screens of "lms": their words, their sheet, an LTI refusal in its own words */
-export class LmsScreen extends InstScreen {
+export class LmsScreen extends InstViewsScreen {
   override connectedCallback(): void {
     super.connectedCallback();
     adoptInstCss(this.ownerDocument, 'inst-lms', LMS_CSS);

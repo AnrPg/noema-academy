@@ -17,12 +17,11 @@ import type {
   IntegLtiMembersOutput,
 } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
-import { InstCommand, InstLoad, instEmpty, instTip, instViews, keepView, keptView, personName } from '../../../ui/screens/inst/kit.ts';
+import { InstCommand, InstLoad, instEmpty, instTip, keptView, personName } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 import { LmsScreen } from './inst-lms-kit.ts';
 
 const VIEWS = ['compare', 'auto', 'people'] as const;
-type View = (typeof VIEWS)[number];
 const PAGE = 'lms.classlist';
 type Status = IntegLtiClassStatusOutput;
 type Preview = IntegLtiApplyMembersOutput;
@@ -36,8 +35,6 @@ interface People {
 type Source = 'both' | 'here' | 'left';
 
 export class LmsClassList extends LmsScreen {
-  static override properties = { ...LmsScreen.properties, view: { state: true } };
-  declare view: View;
   #cmd = new InstCommand(this);
   #applied: Preview | null = null;
   #status = new InstLoad(this, ctx => ctx.ops.integLtiClassStatus({ tenantId: ctx.tenant.id, classId: ctx.params['classId'] ?? '' }));
@@ -76,16 +73,15 @@ export class LmsClassList extends LmsScreen {
 
   constructor() {
     super();
-    this.view = keptView(PAGE, VIEWS, 'compare') as View;
+    this.view = keptView(PAGE, VIEWS, 'compare'); // the loads below ask which view is shown
   }
 
   async #statusOf(ctx: InstContext): Promise<Status> {
     return this.#status.value ?? ctx.ops.integLtiClassStatus({ tenantId: ctx.tenant.id, classId: ctx.params['classId'] ?? '' });
   }
 
+  /** another view pressed: its own reads */
   #pick(v: string): void {
-    this.view = v as View;
-    keepView(PAGE, v);
     this.#applied = null;
     this.#cmd.clear();
     if (v === 'compare') void this.#preview.reload();
@@ -219,7 +215,7 @@ export class LmsClassList extends LmsScreen {
         .map(m => ({
           id: m.personId,
           role: m.role,
-          source: (lmsIds.has(m.personId) ? 'both' : d.leaving.has(m.personId) ? 'left' : 'here'),
+          source: lmsIds.has(m.personId) ? 'both' : d.leaving.has(m.personId) ? 'left' : 'here',
         }));
       const waiting = (d.lms?.members ?? []).filter(m => m.status === 'Active' && !m.personId).length;
       const lms = this.platformKind(st.issuer ?? '');
@@ -284,14 +280,13 @@ export class LmsClassList extends LmsScreen {
         if (!st.linked) return instEmpty(this.w('roster.notLinked'));
         if (st.roster === false) return instEmpty(this.w('roster.noService', { lms: this.platformKind(st.issuer ?? '') }));
         return html`<p class="ia-muted">${this.w('roster.lead', { lms: this.platformName(st.issuer ?? '') })}</p>
-          ${instViews(
-            this.w('views.label'),
+          ${this.views(
+            PAGE,
             [
               { key: 'compare', label: this.w('roster.view.compare'), icon: 'fit' },
               { key: 'auto', label: this.w('roster.view.auto'), icon: 'regenerate' },
               { key: 'people', label: this.w('roster.view.people'), icon: 'people' },
             ],
-            this.view,
             v => {
               this.#pick(v);
             },

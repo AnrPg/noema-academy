@@ -263,6 +263,5 @@
   "inst.creds.check.go": "Prüfen",
   "inst.creds.check.checking": "Wird geprüft …",
   "inst.creds.check.needSomething": "Gib den Code ein oder wähle eine Datei.",
-  "inst.creds.check.tooBig": "Die Datei ist zu groß (höchstens 2 MB).",
-  "inst.p5.views": "Ansichten"
+  "inst.creds.check.tooBig": "Die Datei ist zu groß (höchstens 2 MB)."
 }

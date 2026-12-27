@@ -711,5 +711,9 @@
   "inst.space.group.degree": "My degree",
   "@inst.space.group.degree": {
     "description": "A group of a learner's Grades sub-tabs: their programme, degree audit, what-if, transcript and credentials."
+  },
+  "inst.views": "Views",
+  "@inst.views": {
+    "description": "The accessible name of the row of buttons that switch a page between its views (list, week, board…)."
   }
 }

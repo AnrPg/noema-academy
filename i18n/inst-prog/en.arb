@@ -60,10 +60,6 @@
   "@inst.prog.mine.title": {
     "description": "Page title of the student’s programme"
   },
-  "inst.prog.views": "Views",
-  "@inst.prog.views": {
-    "description": "Accessible name of the row of view toggles"
-  },
   "inst.prog.view.outline": "Outline",
   "@inst.prog.view.outline": {
     "description": "View: the programme as an outline of requirements"

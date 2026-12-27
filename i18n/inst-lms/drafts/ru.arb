@@ -158,7 +158,6 @@
   "inst.lms.pick.notTeacher": "Добавлять материалы может только преподаватель курса.",
   "inst.lms.role.teacher": "Преподаватель",
   "inst.lms.role.learner": "Ученик",
-  "inst.lms.views.label": "Вид",
   "inst.lms.roster.title": "Список класса из LMS",
   "inst.lms.roster.lead": "Список курса этого класса в {lms}.",
   "inst.lms.roster.notLinked": "Этот класс не связан с курсом на платформе обучения.",

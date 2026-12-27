@@ -8,7 +8,7 @@ import type { CredCheckProgressOutput } from '../../../contracts/generated/ops-s
 import type { Explained, Missing } from '../../../contracts/graduation.ts';
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
-import { bar, ring } from './p5-kit.ts';
+import { bar, ring } from '../../../ui/screens/inst/p5-kit.ts';
 import { GradScreen, loadGradCatalogue, requirements, type AuditRow, type GradCatalogue } from './grad-kit.ts';
 
 type Courses = CredCheckProgressOutput['courses'];

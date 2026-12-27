@@ -177,5 +177,6 @@
   "inst.space.group.graduation": "Abschluss & Nachweise",
   "inst.space.group.marks": "Noten",
   "inst.space.group.registration": "Anmeldung",
-  "inst.space.group.degree": "Mein Abschluss"
+  "inst.space.group.degree": "Mein Abschluss",
+  "inst.views": "Ansichten"
 }

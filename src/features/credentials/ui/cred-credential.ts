@@ -8,7 +8,7 @@ import { REVOKE_REASONS, type RevokeReason } from '../../../contracts/credential
 import { icon } from '../../../ui/kit/icons.ts';
 import { InstCommand, InstLoad, instTip } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { checkAddress, copyText, saveFile } from './p5-kit.ts';
+import { checkAddress, copyText, saveFile } from '../../../ui/screens/inst/p5-kit.ts';
 import { CredScreen, type Credential } from './cred-kit.ts';
 
 export class CredCredential extends CredScreen {

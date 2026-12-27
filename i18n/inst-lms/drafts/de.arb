@@ -158,7 +158,6 @@
   "inst.lms.pick.notTeacher": "Nur eine Lehrkraft des Kurses kann Inhalte hinzufügen.",
   "inst.lms.role.teacher": "Lehrkraft",
   "inst.lms.role.learner": "Lernende:r",
-  "inst.lms.views.label": "Ansicht",
   "inst.lms.roster.title": "Klassenliste aus dem LMS",
   "inst.lms.roster.lead": "Die Liste des Kurses dieser Klasse in {lms}.",
   "inst.lms.roster.notLinked": "Diese Klasse ist mit keinem Kurs einer Lernplattform verbunden.",

@@ -158,7 +158,6 @@
   "inst.lms.pick.notTeacher": "Seul un enseignant du cours peut ajouter du contenu.",
   "inst.lms.role.teacher": "Enseignant",
   "inst.lms.role.learner": "Apprenant",
-  "inst.lms.views.label": "Vue",
   "inst.lms.roster.title": "Liste de classe du LMS",
   "inst.lms.roster.lead": "La liste du cours de cette classe dans {lms}.",
   "inst.lms.roster.notLinked": "Cette classe n’est liée à aucun cours d’une plateforme d’apprentissage.",

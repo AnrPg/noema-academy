@@ -14,7 +14,7 @@ import type {
   OrgGetTreeOutput,
 } from '../../../contracts/generated/ops-sdk.ts';
 import { icon } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, errorText, InstScreen, instViews, keepView, keptView, type InstView } from '../../../ui/screens/inst/kit.ts';
+import { adoptInstCss, errorText, InstViewsScreen } from '../../../ui/screens/inst/kit.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
 
 export type Course = EnrolListCoursesOutput['courses'][number];
@@ -561,15 +561,13 @@ export const PROG_CSS = css`
 `;
 
 /** the base of the screens of "prog": their words, their sheet, their views, the course over the page */
-export class ProgScreen extends InstScreen {
-  static override properties = { ...InstScreen.properties, view: { state: true }, open: { state: true } };
-  declare view: string;
+export class ProgScreen extends InstViewsScreen {
+  static override properties = { ...InstViewsScreen.properties, open: { state: true } };
   /** the course open over the page (null: none) */
   declare open: string | null;
 
   constructor() {
     super();
-    this.view = '';
     this.open = null;
   }
 
@@ -598,20 +596,6 @@ export class ProgScreen extends InstScreen {
     for (const [k, v] of Object.entries(r.params ?? {})) if (typeof v === 'string' || typeof v === 'number') params[k] = v;
     const said = this.t(r.key, params);
     return said === r.key ? r.message : said;
-  }
-
-  /** the page's views: the one kept on this device, a switch to the others */
-  views(page: string, views: readonly InstView[]): TemplateResult {
-    if (!this.view || !views.some(v => v.key === this.view))
-      this.view = keptView(
-        page,
-        views.map(v => v.key),
-        views[0]?.key ?? '',
-      );
-    return instViews(this.p('views'), views, this.view, k => {
-      this.view = k;
-      keepView(page, k);
-    });
   }
 
   /**

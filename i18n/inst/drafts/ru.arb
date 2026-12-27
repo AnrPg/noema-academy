@@ -177,5 +177,6 @@
   "inst.space.group.graduation": "Выпуск и документы",
   "inst.space.group.marks": "Оценки",
   "inst.space.group.registration": "Запись на курсы",
-  "inst.space.group.degree": "Моя степень"
+  "inst.space.group.degree": "Моя степень",
+  "inst.views": "Виды"
 }

@@ -7,8 +7,8 @@
  * that become one, tables that become cards at 640 px, the answer of a check.
  */
 import { css, html, nothing, svg, type TemplateResult } from 'lit';
-import { icon } from '../../../ui/kit/icons.ts';
-import { adoptInstCss, errorText, InstScreen, instViews, keepView, keptView, type InstView } from '../../../ui/screens/inst/kit.ts';
+import { icon } from '../../kit/icons.ts';
+import { adoptInstCss, errorText, InstViewsScreen } from './kit.ts';
 import type { I18n } from '../../../ports/i18n.ts';
 
 export type Params = Readonly<Record<string, string | number>>;
@@ -91,17 +91,10 @@ export const bar = (
     ${extra}
   </div>`;
 
-/** the base of the screens of "grad", "cred" and "qa": their words, their sheet, their views */
-export class P5Screen extends InstScreen {
-  static override properties = { ...InstScreen.properties, view: { state: true } };
-  declare view: string;
+/** the base of the screens of "grad", "cred" and "qa": their words, their sheet (their views: InstViewsScreen) */
+export class P5Screen extends InstViewsScreen {
   /** the area's words: 'inst.grad.', 'inst.creds.', 'inst.quality.' */
   protected wordsAt = 'inst.grad.';
-
-  constructor() {
-    super();
-    this.view = '';
-  }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -128,20 +121,6 @@ export class P5Screen extends InstScreen {
 
   day(when: string | number): string {
     return this.i18n.format.date(when, { dateStyle: 'medium' });
-  }
-
-  /** the page's views: the one kept on this device, a switch to the others (docs/adr/103) */
-  views(page: string, views: readonly InstView[]): TemplateResult {
-    if (!this.view || !views.some(v => v.key === this.view))
-      this.view = keptView(
-        page,
-        views.map(v => v.key),
-        views[0]?.key ?? '',
-      );
-    return instViews(this.t('inst.p5.views'), views, this.view, k => {
-      this.view = k;
-      keepView(page, k);
-    });
   }
 
   /** a button with a line icon and its words */

@@ -177,5 +177,6 @@
   "inst.space.group.graduation": "Diplômes et certifications",
   "inst.space.group.marks": "Notes",
   "inst.space.group.registration": "Inscription",
-  "inst.space.group.degree": "Mon diplôme"
+  "inst.space.group.degree": "Mon diplôme",
+  "inst.views": "Vues"
 }

@@ -158,7 +158,6 @@
   "inst.lms.pick.notTeacher": "Μόνο εκπαιδευτικός του μαθήματος μπορεί να προσθέσει περιεχόμενο.",
   "inst.lms.role.teacher": "Εκπαιδευτικός",
   "inst.lms.role.learner": "Μαθητής",
-  "inst.lms.views.label": "Προβολή",
   "inst.lms.roster.title": "Λίστα τάξης από το LMS",
   "inst.lms.roster.lead": "Η λίστα του μαθήματος αυτής της τάξης στο {lms}.",
   "inst.lms.roster.notLinked": "Αυτή η τάξη δεν συνδέεται με μάθημα σε πλατφόρμα μάθησης.",

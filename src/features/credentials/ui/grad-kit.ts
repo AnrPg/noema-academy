@@ -13,7 +13,7 @@ import type {
 } from '../../../contracts/generated/ops-sdk.ts';
 import type { CourseSet, Explained, Missing, NodeKind, TranscriptSnapshot } from '../../../contracts/graduation.ts';
 import type { InstContext } from '../../../ui/screens/inst/registry.ts';
-import { P5Screen } from './p5-kit.ts';
+import { P5Screen } from '../../../ui/screens/inst/p5-kit.ts';
 
 export type Course = EnrolListCoursesOutput['courses'][number];
 export type Programme = EnrolListProgrammesOutput['programmes'][number];

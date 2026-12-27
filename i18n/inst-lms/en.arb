@@ -632,10 +632,6 @@
   "@inst.lms.role.learner": {
     "description": "Role pill"
   },
-  "inst.lms.views.label": "View",
-  "@inst.lms.views.label": {
-    "description": "Label of the view switch"
-  },
   "inst.lms.roster.title": "Class list from the LMS",
   "@inst.lms.roster.title": {
     "description": "Heading of the class list page"

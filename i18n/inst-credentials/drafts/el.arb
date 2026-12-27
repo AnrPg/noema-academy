@@ -263,6 +263,5 @@
   "inst.creds.check.go": "Έλεγχος",
   "inst.creds.check.checking": "Γίνεται έλεγχος…",
   "inst.creds.check.needSomething": "Γράψε τον κωδικό ή διάλεξε ένα αρχείο.",
-  "inst.creds.check.tooBig": "Το αρχείο είναι πολύ μεγάλο (έως 2 MB).",
-  "inst.p5.views": "Προβολές"
+  "inst.creds.check.tooBig": "Το αρχείο είναι πολύ μεγάλο (έως 2 MB)."
 }
