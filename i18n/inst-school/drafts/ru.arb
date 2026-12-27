@@ -225,5 +225,5 @@
   "inst.school.brand.askTeam": "Спросить команду Noema Academy",
   "inst.school.rooms.inBuilding": "Здание {building}",
   "inst.school.rooms.onFloor": "Этаж {floor}",
-  "inst.school.problem.too_many_uploads": "Сегодня загружено слишком много логотипов. Используйте один из них или попробуйте завтра."
+  "inst.school.problem.too_many_uploads": "Сегодня загружено слишком много логотипов. Используй один из них или попробуй завтра."
 }
