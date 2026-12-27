@@ -44,6 +44,7 @@
   "inst.cred.problem.not_a_learner": "Этот человек здесь не учится.",
   "inst.cred.problem.award_decided": "По этой выдаче решение уже принято.",
   "inst.cred.problem.already_revoked": "Он уже отозван: отзыв нельзя изменить.",
+  "inst.cred.problem.supersede_unknown": "Заменой может быть только другая действующая академическая выписка того же учащегося по той же программе.",
   "inst.cred.problem.revoked": "Этот документ отозван, его нельзя добавить в кошелёк.",
   "inst.cred.problem.expired": "Срок действия этого документа истёк.",
   "inst.cred.problem.credential_unknown": "Документа с таким кодом нет.",

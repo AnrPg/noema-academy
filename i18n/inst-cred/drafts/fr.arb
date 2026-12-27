@@ -44,6 +44,7 @@
   "inst.cred.problem.not_a_learner": "Cette personne n’apprend pas ici.",
   "inst.cred.problem.award_decided": "Cette attribution a déjà été décidée.",
   "inst.cred.problem.already_revoked": "Elle est déjà révoquée : une révocation ne change pas.",
+  "inst.cred.problem.supersede_unknown": "Le remplacement doit être un autre relevé de notes encore valide du même apprenant et du même programme.",
   "inst.cred.problem.revoked": "Cette attestation a été révoquée : elle ne peut pas aller dans un portefeuille.",
   "inst.cred.problem.expired": "Cette attestation a expiré.",
   "inst.cred.problem.credential_unknown": "Aucune attestation n’a ce code.",

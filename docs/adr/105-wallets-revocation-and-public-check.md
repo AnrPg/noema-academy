@@ -14,7 +14,11 @@
   (`statusPurpose` revocation, `statusListIndex`, `statusListCredential`
   `NOEMA_API_PUBLIC_URL/cred/v1/status/<tenant>/<list>`). A list has 131,072 places (the spec's minimum, 16 KB); a place
   is drawn at random (the spec's advice against correlation) and never given twice (unique in the database), a new list
-  opens when one is three quarters full.
+  opens when one is three quarters full. The place is taken by `inst.cred_take_place` in the issuing transaction: it
+  counts every credential and transcript of the institution whoever asks (row-level security would hide another unit's,
+  so a unit's office could not see a list was full), under a lock of the institution held to the end of the transaction,
+  so two issues at once never draw one place (phase-5 review S1-14). Transcripts take their places from the same lists
+  (ADR 102, review S1-09), and a list's bits are the credentials' and the transcripts'.
 - GET of the list answers a `BitstringStatusListCredential` (`encodedList`: multibase base64url `u` of the GZIP of the
   bits, index 0 the left-most bit), secured with eddsa-jcs-2022 by the institution's key. It is made at most once a
   minute: `validFrom` the minute, `validUntil` five minutes later, `ttl` 60,000 ms, `Cache-Control: public, max-age=60`
@@ -41,7 +45,9 @@
   credential request with a `jwt` proof (`typ` openid4vci-proof+jwt, its key in `jwk` or a `did:jwk`/`did:key` kid,
   `aud` the issuer, `iat`, the `nonce`). The credential endpoint answers `{credentials: [{credential}]}`: a copy bound to
   the proof's key (`credentialSubject.id` its DID), its own id, the same status entry, signed again. The code and the
-  offer are used once (database state offered → token → issued). The access token and the c_nonce are JWS of the
+  offer are used once (database state offered → token → issued); a code is taken only at the token endpoint of the
+  institution whose offer it is (a code sent to another issuer's endpoint is neither used up nor counted, review S1-16),
+  and an offer is only ever for its credential's holder (a trigger, review S1-18). The access token and the c_nonce are JWS of the
   tenant's key (no table); `invalid_proof`, `invalid_nonce`, `invalid_token`, `invalid_grant` as the spec names them.
   Events CredentialOfferedToWallet; cred.get_credential_offer shows where an offer stands.
 
@@ -49,7 +55,8 @@
 
 - cred.public_verify needs no sign-in (an anonymous operation, a stranger's 1 MiB body): by the code (the QR), by the
   PDF (its code read from the file, and whether the file is the one issued), or by the credential's file (its JSON or
-  VC-JWT: the issuer and status entry read from it). It also checks a transcript's code (`tr_…`, ADR 102).
+  VC-JWT: the issuer and status entry read from it). It also checks a transcript's code (`tr_…`, ADR 102): revoked, with
+  the code of the transcript that replaces it, if one was named (`supersededBy`).
 - The answer first: `valid`, `revoked` (when, why), `expired`, `not_found` or `invalid` (a signature that does not hold
   under the institution's published key, checked again each time). Then the institution, what it is for, the day issued
   and its validity — and of the holder only their **initials**; given a name, whether it matches. Nothing else of the

@@ -44,6 +44,7 @@
   "inst.cred.problem.not_a_learner": "Diese Person lernt hier nicht.",
   "inst.cred.problem.award_decided": "Über diese Vergabe wurde schon entschieden.",
   "inst.cred.problem.already_revoked": "Er ist schon widerrufen: Ein Widerruf lässt sich nicht ändern.",
+  "inst.cred.problem.supersede_unknown": "Ersatz kann nur eine andere, noch gültige Leistungsübersicht derselben lernenden Person und desselben Studiengangs sein.",
   "inst.cred.problem.revoked": "Dieser Nachweis wurde widerrufen und kann nicht in eine Wallet.",
   "inst.cred.problem.expired": "Dieser Nachweis ist abgelaufen.",
   "inst.cred.problem.credential_unknown": "Es gibt keinen Nachweis mit diesem Code.",

@@ -180,6 +180,10 @@
   "@inst.cred.problem.already_revoked": {
     "description": "Refusal: the credential is already revoked; a revocation is final."
   },
+  "inst.cred.problem.supersede_unknown": "The replacement must be another transcript of the same learner and programme that is still in force.",
+  "@inst.cred.problem.supersede_unknown": {
+    "description": "A refusal of cred.revoke_transcript (phase-5 review S1-09): the transcript named as the replacement is unknown, revoked, or of another learner or programme. One sentence."
+  },
   "inst.cred.problem.revoked": "This credential was revoked, so it can’t go to a wallet.",
   "@inst.cred.problem.revoked": {
     "description": "Refusal: a revoked credential cannot go to a wallet."

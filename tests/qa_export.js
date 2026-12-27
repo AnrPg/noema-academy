@@ -76,7 +76,11 @@ const ok = (cond, what) => {
   handleEnrolmentLifeOperations(bus, { ...deps, random, cipher: ephemeralCipher() });
   handleProgrammeOperations(bus, { ...deps, cipher: ephemeralCipher() });
   handleClassroomOperations(bus, deps);
-  handleLessonOperations(bus, { ...deps, random, hmac: async (key, msg) => crypto.createHmac('sha256', Buffer.from(key, 'hex')).update(msg).digest('hex') });
+  handleLessonOperations(bus, {
+    ...deps,
+    random,
+    hmac: async (key, msg) => crypto.createHmac('sha256', Buffer.from(key, 'hex')).update(msg).digest('hex'),
+  });
   handleFeatureSwitchOperations(bus, deps);
   handleAccessOperations(bus, deps);
   handleUnitRoleOperations(bus, deps);
@@ -90,6 +94,7 @@ const ok = (cond, what) => {
     printer: pdfPrinter(),
     words,
     checkBase: 'https://noema.test/#/check/',
+    apiBase: 'https://api.noema.test',
   });
   handleJobOperations(bus, { store: jobs, transact: platform, now: clock, newId });
   // as src/composition/api.ts and noema-worker-node.ts wire them
@@ -144,7 +149,16 @@ const ok = (cond, what) => {
     ),
   );
   const L = ['l1', 'l2', 'l3', 'l4', 'l5', 'l6', 'l7'];
-  for (const [p, role] of [['a', 'admin'], ['s', 'staff'], ['d', 'teacher'], ['h', 'teacher'], ['t', 'teacher'], ['u', 'teacher'], ...L.map(l => [l, 'learner']), ['l8', 'learner']])
+  for (const [p, role] of [
+    ['a', 'admin'],
+    ['s', 'staff'],
+    ['d', 'teacher'],
+    ['h', 'teacher'],
+    ['t', 'teacher'],
+    ['u', 'teacher'],
+    ...L.map(l => [l, 'learner']),
+    ['l8', 'learner'],
+  ])
     await store.transact('o', tx =>
       tx.tenancy.addMembership({ tenantId, personId: p, roles: [role], status: 'active', createdAt: now, updatedAt: now }),
     );
@@ -177,7 +191,11 @@ const ok = (cond, what) => {
 
   /* the programme: two compulsory courses and an elective, offered as sections in the autumn */
   const C = {};
-  for (const [k, ects] of [['PH101', 6], ['PH102', 6], ['PH210', 5]])
+  for (const [k, ects] of [
+    ['PH101', 6],
+    ['PH102', 6],
+    ['PH210', 5],
+  ])
     C[k] = data(await call('enrol.define_course', { tenantId, code: k, title: `Course ${k}`, ects, unitId: faculty.id }, 's'));
   const prog = data(
     await call(
@@ -200,7 +218,10 @@ const ok = (cond, what) => {
   );
   ok(!!prog?.id, 'the office defines the programme');
   const cls = {};
-  for (const [k, teacher] of [['PH101', 't'], ['PH102', 'u']]) {
+  for (const [k, teacher] of [
+    ['PH101', 't'],
+    ['PH102', 'u'],
+  ]) {
     cls[k] = data(await call('class.create_space', { tenantId, title: k }, teacher)).id;
     await mk(faculty.id, 'class', k, { classId: cls[k] });
     const off = await call('enrol.offer_section', { tenantId, classId: cls[k], courseId: C[k].id, places: 30, termId: autumn }, 's');
@@ -218,40 +239,70 @@ const ok = (cond, what) => {
   }
   for (const l of L.slice(0, 6)) await call('enrol.enrol_in_section', { tenantId, classId: cls.PH102, personId: l }, 's');
   // PH101's gradebook (0–10); attendance at three lessons; l7 is absent from all
-  await call('grade.define_categories', { tenantId, classId: cls.PH101, categories: [{ key: 'exam', name: 'Exam', weight: 100 }], scale: 'gr10' }, 't');
+  await call(
+    'grade.define_categories',
+    { tenantId, classId: cls.PH101, categories: [{ key: 'exam', name: 'Exam', weight: 100 }], scale: 'gr10' },
+    't',
+  );
   const marks = { l1: '9', l2: '8', l3: '7', l4: '6', l5: '6', l6: '5', l7: '3' };
   for (const l of L)
-    await call('grade.record', { tenantId, classId: cls.PH101, learnerId: l, category: 'exam', value: marks[l], takenAt: iso(now - 2 * DAY) }, 't');
+    await call(
+      'grade.record',
+      { tenantId, classId: cls.PH101, learnerId: l, category: 'exam', value: marks[l], takenAt: iso(now - 2 * DAY) },
+      't',
+    );
   for (const d of [3, 5, 7])
     await call(
       'class.record_attendance',
-      { tenantId, classId: cls.PH101, startsAt: iso(now - d * DAY), marks: L.map(l => ({ learnerId: l, mark: l === 'l7' ? 'absent' : 'present' })) },
+      {
+        tenantId,
+        classId: cls.PH101,
+        startsAt: iso(now - d * DAY),
+        marks: L.map(l => ({ learnerId: l, mark: l === 'l7' ? 'absent' : 'present' })),
+      },
       't',
     );
   // an anonymous evaluation of PH101, answered by six, closed after a week
   const form = data(
     await call(
       'report.save_evaluation_form',
-      { tenantId, title: 'End of course', questions: [{ id: 'q1', kind: 'likert', prompt: 'Clear lessons', options: [], multiple: false, required: true }], revision: 0 },
+      {
+        tenantId,
+        title: 'End of course',
+        questions: [{ id: 'q1', kind: 'likert', prompt: 'Clear lessons', options: [], multiple: false, required: true }],
+        revision: 0,
+      },
       'o',
     ),
   );
-  const ev = data(await call('report.open_evaluation', { tenantId, formId: form?.id, classId: cls.PH101, closesAt: iso(now + 7 * DAY) }, 'o'));
+  const ev = data(
+    await call('report.open_evaluation', { tenantId, formId: form?.id, classId: cls.PH101, closesAt: iso(now + 7 * DAY) }, 'o'),
+  );
   for (const [i, l] of L.slice(0, 6).entries())
     await call('report.submit_evaluation', { tenantId, evaluationId: ev?.id, answers: { q1: [5, 4, 4, 3, 5, 4][i] } }, l);
   // l1–l6 complete PH101
   for (const l of L.slice(0, 6)) {
-    const reg = data(await call('enrol.get_programme_progress', { tenantId, personId: l }, 's'))?.courses?.find(c => c.courseId === C.PH101.id);
+    const reg = data(await call('enrol.get_programme_progress', { tenantId, personId: l }, 's'))?.courses?.find(
+      c => c.courseId === C.PH101.id,
+    );
     const g = await call('enrol.graduate', { tenantId, enrolmentId: reg?.enrolmentId, revision: 1, reason: 'Passed' }, 's');
     ok(code(g) === 'ok', `${l} completes PH101: ${why(g)}`);
   }
   now += 9 * DAY; // 20 January: the evaluation closed
   // the graduation rule (PH101 passed) and transcripts for three
   const rule = data(
-    await call('cred.define_rule', { tenantId, programmeId: prog.id, name: 'BSc', tree: { kind: 'course_passed', courseId: C.PH101.id } }, 's'),
+    await call(
+      'cred.define_rule',
+      { tenantId, programmeId: prog.id, name: 'BSc', tree: { kind: 'course_passed', courseId: C.PH101.id } },
+      's',
+    ),
   );
   await call('cred.publish_rule_version', { tenantId, ruleId: rule?.id, revision: 1, intakeYear: 2026 }, 's');
-  const iss = await call('cred.issue_transcript', { tenantId, programmeId: prog.id, personIds: ['l1', 'l2', 'l3'], language: 'en', onlyMet: true }, 'o');
+  const iss = await call(
+    'cred.issue_transcript',
+    { tenantId, programmeId: prog.id, personIds: ['l1', 'l2', 'l3'], language: 'en', onlyMet: true },
+    'o',
+  );
   ok(iss.ok, `three transcripts are issued: ${why(iss)}`);
   now = Date.UTC(2027, 0, 26, 12); // 26 January
 
@@ -280,7 +331,10 @@ const ok = (cond, what) => {
     list?.templates.every(t => t.fields.every(f => Q.QA_SOURCES.includes(f.source) && Q.QA_MEASURES[f.measure].source === f.source)),
     'every field declares its measure and the source it comes from',
   );
-  ok(list?.templates.every(t => ['en', 'el', 'ru', 'de', 'fr'].every(l => typeof t.title[l] === 'string')), 'each template speaks five languages');
+  ok(
+    list?.templates.every(t => ['en', 'el', 'ru', 'de', 'fr'].every(l => typeof t.title[l] === 'string')),
+    'each template speaks five languages',
+  );
   ok(list?.minGroup === 5 && list?.sources.every(s => s.available), 'the minimum group is five; every source is on');
 
   /* 3 · the preview: values, suppression and the gap check */
@@ -297,29 +351,49 @@ const ok = (cond, what) => {
   const bins = v('s1_3.grade_distribution')?.bins ?? [];
   ok(bins.length > 0 && bins.every(b => b.count === 0 || b.count >= 5), 'the distribution’s small bins are merged');
   ok(v('s1_3.attendance_rate')?.value === 8571 && v('s1_7.lessons_held')?.value === 3, 'attendance: 6 of 7 at three lessons');
-  ok(v('s1_3.evaluation_answers')?.value === 6 && v('s1_3.evaluation_likert_mean')?.value === 417, 'the evaluation: six answers, mean 4.17');
+  ok(
+    v('s1_3.evaluation_answers')?.value === 6 && v('s1_3.evaluation_likert_mean')?.value === 417,
+    'the evaluation: six answers, mean 4.17',
+  );
   ok(v('s1_9.evaluations_held')?.value === 1 && v('s1_9.evaluations_shown')?.value === 1, 'one evaluation held and shown');
   ok(v('s1_5.teaching_staff')?.value === 2 && v('s1_5.learners_per_teacher')?.value === 350, 'two teachers, 3.5 learners each');
   const grads = v('s1_4.graduates');
   ok(grads?.status === 'suppressed' && grads.reason === 'min_group' && grads.value === null, 'three graduates: suppressed and marked');
   ok(v('s1_4.time_to_degree_months')?.status === 'suppressed', 'their time to degree too');
   ok(v('s1_2.graduation_rule_published')?.value === 1 && v('s1_9.graduation_rule_versions')?.value === 1, 'the rule is published');
-  ok(v('s1_2.ects_required')?.value === 240 && v('s1_2.ects_compulsory')?.value === 12 && v('s1_2.ects_elective')?.value === 5, 'the structure');
+  ok(
+    v('s1_2.ects_required')?.value === 240 && v('s1_2.ects_compulsory')?.value === 12 && v('s1_2.ects_elective')?.value === 5,
+    'the structure',
+  );
   const gapKeys = P?.manifest.gaps.map(g => `${g.key}:${g.reason}`);
   ok(
     JSON.stringify(gapKeys) ===
-      JSON.stringify(['s1_1.policy:manual', 's1_6.resources:manual', 's1_8.public_information:manual', 's1_9.review:manual', 's1_10.external_review:manual']),
+      JSON.stringify([
+        's1_1.policy:manual',
+        's1_6.resources:manual',
+        's1_8.public_information:manual',
+        's1_9.review:manual',
+        's1_10.external_review:manual',
+      ]),
     `the gap check lists the fields with no value in the template’s order: ${JSON.stringify(gapKeys)}`,
   );
   ok(
     P?.manifest.counts.fields === Q.QA_MEASURE_IDS.length - 1 + 5 && P.manifest.counts.suppressed === 2 && P.manifest.counts.gaps === 5,
     `the counts: ${JSON.stringify(P?.manifest.counts)}`,
   );
-  ok(P?.manifest.scope.until === '2027-01-25T22:00:00.000Z' && P.manifest.scope.asOf === '2027-01-25', 'the data stop at the end of the as-of day (Athens)');
+  ok(
+    P?.manifest.scope.until === '2027-01-25T22:00:00.000Z' && P.manifest.scope.asOf === '2027-01-25',
+    'the data stop at the end of the as-of day (Athens)',
+  );
   // no person is named anywhere: not the teachers, not the learners
   const people = new Set(['o', 'a', 's', 'd', 'h', 't', 'u', 'l8', ...L]);
   const strings = [];
-  const walk = x => (Array.isArray(x) ? x.forEach(walk) : x && typeof x === 'object' ? Object.values(x).forEach(walk) : typeof x === 'string' && strings.push(x));
+  const walk = x =>
+    Array.isArray(x)
+      ? x.forEach(walk)
+      : x && typeof x === 'object'
+        ? Object.values(x).forEach(walk)
+        : typeof x === 'string' && strings.push(x);
   walk(P);
   ok(!strings.some(s => people.has(s)), 'the pack names no one: teachers are counted, never ranked');
 
@@ -341,10 +415,7 @@ const ok = (cond, what) => {
   refused(await call('report.preview_qa_pack', { ...req, termIds: ['cp_nowhere1'] }, 'o'), 'term_unknown', 'an unknown term');
   refused(await call('report.export_qa_pack', { ...req, asOf: '2027-01-27' }, 'o'), 'as_of_future', 'an as-of day in the future');
   refused(await call('report.preview_qa_pack', { ...req, asOf: '2026-08-31' }, 'o'), 'as_of_before', 'an as-of day before the first term');
-  ok(
-    (await audits()).filter(e => e.action === 'report.preview_qa_pack' && e.outcome === 'denied').length >= 4,
-    'each refusal is audited',
-  );
+  ok((await audits()).filter(e => e.action === 'report.preview_qa_pack' && e.outcome === 'denied').length >= 4, 'each refusal is audited');
 
   /* 6 · the export: a job, its event, the worker, the receipt */
   const before = (await all()).length;
@@ -352,20 +423,31 @@ const ok = (cond, what) => {
   ok(ex.ok && data(ex)?.state === 'queued' && ex.value.receipt.events.length === 1, `the export is queued with its event: ${why(ex)}`);
   const queued = (await all()).slice(before);
   ok(
-    queued.some(e => e.type === 'noema.report.QaPackExportRequested.v1' && e.data.jobId === data(ex)?.id && !JSON.stringify(e.data).includes('"o"')),
+    queued.some(
+      e => e.type === 'noema.report.QaPackExportRequested.v1' && e.data.jobId === data(ex)?.id && !JSON.stringify(e.data).includes('"o"'),
+    ),
     'QaPackExportRequested names ids only',
   );
-  ok((await audits()).some(e => e.action === 'report.export_qa_pack' && e.outcome === 'ok'), 'the request is audited');
+  ok(
+    (await audits()).some(e => e.action === 'report.export_qa_pack' && e.outcome === 'ok'),
+    'the request is audited',
+  );
   ok(await worker.runJob(), 'the worker runs the job');
   const job1 = data(await call('jobs.get', { id: data(ex)?.id }, 'o'));
   const R1 = job1?.result;
-  ok(job1?.state === 'done' && R1?.checksum === P?.checksum, `the job is done; its checksum is the preview’s: ${job1?.state} ${JSON.stringify(job1?.error ?? '')}`);
+  ok(
+    job1?.state === 'done' && R1?.checksum === P?.checksum,
+    `the job is done; its checksum is the preview’s: ${job1?.state} ${JSON.stringify(job1?.error ?? '')}`,
+  );
   ok(
     JSON.stringify(R1?.files.map(f => f.name)) === JSON.stringify(['manifest.json', 'data.json', 'fields.csv', 'gaps.csv']),
     'the files in a fixed order',
   );
   const sha = t => crypto.createHash('sha256').update(t, 'utf8').digest('hex');
-  ok(sha(R1?.files[0].content ?? '') === R1?.checksum && R1?.receipt.sha256 === R1?.checksum, 'the checksum is the manifest’s sha-256, kept on the receipt');
+  ok(
+    sha(R1?.files[0].content ?? '') === R1?.checksum && R1?.receipt.sha256 === R1?.checksum,
+    'the checksum is the manifest’s sha-256, kept on the receipt',
+  );
   const manifest = JSON.parse(R1?.files[0].content ?? '{}');
   ok(
     manifest.files?.length === 3 &&
@@ -376,7 +458,10 @@ const ok = (cond, what) => {
     'the manifest lists every other file with its size and sha-256',
   );
   ok(!R1?.files.some(f => f.content.includes('2027-01-26')), 'no instant of the clock in the pack');
-  ok((await all()).some(e => e.type === 'noema.integ.ExportReady.v1' && e.data.exportId === R1?.receipt.id), 'ExportReady when it is kept');
+  ok(
+    (await all()).some(e => e.type === 'noema.integ.ExportReady.v1' && e.data.exportId === R1?.receipt.id),
+    'ExportReady when it is kept',
+  );
   ok((await audits()).filter(e => e.action === 'report.export_qa_pack' && e.outcome === 'ok').length === 2, 'the receipt is audited too');
 
   /* 7 · reproduces identically: later, by another reader, from the receipt */
@@ -396,7 +481,8 @@ const ok = (cond, what) => {
   ok(again?.same === true && again.files?.length === 4, 'integ.get_export makes it again from its receipt: the same');
   const hist = data(await call('report.list_qa_exports', { tenantId, programmeId: prog.id }, 'o'));
   ok(
-    hist?.exports.length === 2 && hist.exports.every(e => e.checksum === R1?.checksum && e.asOf === '2027-01-25' && e.templateId === 'esg-2015@1'),
+    hist?.exports.length === 2 &&
+      hist.exports.every(e => e.checksum === R1?.checksum && e.asOf === '2027-01-25' && e.templateId === 'esg-2015@1'),
     'the history: two packs with their checksums',
   );
   ok(code(await call('report.list_qa_exports', { tenantId }, 't')) === 'auth.forbidden', 'a teacher reads no history');
@@ -408,12 +494,19 @@ const ok = (cond, what) => {
     ['s1_4.graduates', 's1_2.graduation_rule_published'].every(k => byKey(off?.fields ?? [], k)?.reason === 'switched_off'),
     'graduation off: its fields are gaps (switched_off)',
   );
-  ok(data(await call('report.list_qa_templates', { tenantId }, 'o'))?.sources.find(s => s.source === 'graduation.graduates')?.available === false, 'the list says so');
+  ok(
+    data(await call('report.list_qa_templates', { tenantId }, 'o'))?.sources.find(s => s.source === 'graduation.graduates')?.available ===
+      false,
+    'the list says so',
+  );
   await call('org.set_feature', { tenantId, feature: 'graduation', enabled: true }, 'o');
 
   /* 9 · the HAHE template, and one a deployment registers */
   const hahe = data(await call('report.preview_qa_pack', { ...req, templateId: 'hahe-programme@1' }, 'o'));
-  ok(hahe?.manifest.template.standard.name === 'HAHE' && byKey(hahe.fields, 'p8.success')?.value === 8571, 'HAHE’s template: success is the pass rate');
+  ok(
+    hahe?.manifest.template.standard.name === 'HAHE' && byKey(hahe.fields, 'p8.success')?.value === 8571,
+    'HAHE’s template: success is the pass rate',
+  );
   const mine = {
     id: 'senate-board@1',
     version: '1.2.0',
@@ -437,10 +530,19 @@ const ok = (cond, what) => {
     ]),
   });
   const ids2 = data(await bus2.call('report.list_qa_templates', { tenantId }, who('o')))?.templates.map(t => t.id);
-  ok(JSON.stringify(ids2) === JSON.stringify(['esg-2015@1', 'hahe-programme@1', 'senate-board@1']), `a registered template is offered, an invalid one not: ${JSON.stringify(ids2)}`);
+  ok(
+    JSON.stringify(ids2) === JSON.stringify(['esg-2015@1', 'hahe-programme@1', 'senate-board@1']),
+    `a registered template is offered, an invalid one not: ${JSON.stringify(ids2)}`,
+  );
   const sen = data(await bus2.call('report.preview_qa_pack', { ...req, templateId: 'senate-board@1' }, who('o')));
-  ok(sen?.fields.length === 2 && sen.fields[0].value === 7 && sen.fields[1].status === 'suppressed', 'its pack is made by the same measures');
-  ok(why(await bus2.call('report.preview_qa_pack', { ...req, templateId: 'broken@1' }, who('o'))) === 'template_unknown', 'the invalid one is unknown');
+  ok(
+    sen?.fields.length === 2 && sen.fields[0].value === 7 && sen.fields[1].status === 'suppressed',
+    'its pack is made by the same measures',
+  );
+  ok(
+    why(await bus2.call('report.preview_qa_pack', { ...req, templateId: 'broken@1' }, who('o'))) === 'template_unknown',
+    'the invalid one is unknown',
+  );
 
   /* 10 · every refusal has its words, and every measure, source, status, reason and unit, in five languages */
   const arb = loc => JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/inst-qa', loc === 'en' ? 'en.arb' : `drafts/${loc}.arb`), 'utf8'));

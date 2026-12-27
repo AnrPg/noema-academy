@@ -207,7 +207,7 @@ export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) =
     const tx = form.get('tx_code');
     const now = d.now();
     const taken = await d.transact(NOBODY, t =>
-      t.credentials.takeOffer(sha256Hex(code), tx === null ? null : sha256Hex(tx), now, CL.maxTxAttempts),
+      t.credentials.takeOffer(tenantId, sha256Hex(code), tx === null ? null : sha256Hex(tx), now, CL.maxTxAttempts),
     );
     if (!taken.ok) {
       if (taken.reason === 'tx_needed' || taken.reason === 'tx_unexpected') return oauthError('invalid_request', taken.reason);

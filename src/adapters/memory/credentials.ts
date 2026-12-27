@@ -6,7 +6,14 @@
  * memory tenancy's (src/adapters/memory/tenancy.ts), so a unit of work's rollback undoes them.
  */
 import { policyOf, rowAllowed, type RowFacts } from '../../contracts/authz.ts';
-import type { Award, Credential, MicroCredential, PublicFacts, WalletOffer } from '../../contracts/credentials.ts';
+import {
+  CRED_LIMITS,
+  type Award,
+  type Credential,
+  type MicroCredential,
+  type PublicFacts,
+  type WalletOffer,
+} from '../../contracts/credentials.ts';
 import type { Transcript } from '../../contracts/graduation.ts';
 import type { Course, Programme } from '../../contracts/programmes.ts';
 import type { Tenant } from '../../contracts/tenancy.ts';
@@ -40,6 +47,31 @@ interface Db {
     programmes: Map<string, Programme>;
     transcripts: Map<string, Transcript>;
   };
+}
+
+/** a place in the tenant's status lists is a credential's or a transcript's */
+function placeIsTaken(db: Db, t: string, list: number, index: number): boolean {
+  for (const c of db.t.credentials.values()) if (c.tenantId === t && c.statusList === list && c.statusIndex === index) return true;
+  for (const x of db.t.transcripts.values()) if (x.tenantId === t && x.status.list === list && x.status.index === index) return true;
+  return false;
+}
+
+/** inst.cred_take_place: the first list under three quarters full (else a new one), a free index at random */
+export function takePlace(db: Db, f: RowFacts, t: string): { list: number; index: number } {
+  if (!f.holds(t)) throw new Error('cred_take_place: not a member');
+  const size = CRED_LIMITS.statusListSize;
+  const used = new Map<number, number>();
+  for (const c of db.t.credentials.values()) if (c.tenantId === t) used.set(c.statusList, (used.get(c.statusList) ?? 0) + 1);
+  for (const x of db.t.transcripts.values()) if (x.tenantId === t) used.set(x.status.list, (used.get(x.status.list) ?? 0) + 1);
+  const lists = [...used].sort((a, b) => a[0] - b[0]);
+  const list = lists.find(([, n]) => n < Math.floor((size * 3) / 4))?.[0] ?? (lists.length ? Math.max(...lists.map(([l]) => l)) + 1 : 1);
+  const r = new Uint32Array(1);
+  for (let i = 0; i < 64; i++) {
+    globalThis.crypto.getRandomValues(r);
+    const index = (r[0] ?? 0) % size;
+    if (!placeIsTaken(db, t, list, index)) return { list, index };
+  }
+  throw new Error('cred_take_place: no free place found');
 }
 
 const refused = (what: string): Promise<never> => Promise.reject(new Error(`row-level security refuses ${what}`));
@@ -215,6 +247,7 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
     return c.unitId;
   };
   const newest = (a: Credential, b: Credential): number => b.issuedAt - a.issuedAt || b.id.localeCompare(a.id);
+  const placeTaken = (t: string, list: number, index: number): boolean => placeIsTaken(db, t, list, index);
 
   return {
     saveMicro(m, expected) {
@@ -243,21 +276,14 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
       if (db.t.credentials.has(c.id)) return Promise.reject(new Error('credentials: the id is taken'));
       if (c.achievement.microId && db.t.microCredentials.get(c.achievement.microId)?.tenantId !== c.tenantId)
         return Promise.reject(new Error('credentials: no micro-credential'));
-      if (
-        [...db.t.credentials.values()].some(
-          o => o.tenantId === c.tenantId && o.statusList === c.statusList && o.statusIndex === c.statusIndex,
-        )
-      )
-        return Promise.resolve('index_taken');
+      if (placeTaken(c.tenantId, c.statusList, c.statusIndex)) return Promise.reject(new Error('credentials: the place is taken'));
       const row = { ...json(c), unitId: unitOf(c) };
       if (!rowAllowed(P.credential.insert, credentialRow(row), f)) return refused('this credential');
       db.t.credentials.set(c.id, row);
-      return Promise.resolve('ok');
+      return Promise.resolve();
     },
-    statusUsage(tenantId) {
-      const used = new Map<number, number>();
-      for (const c of db.t.credentials.values()) if (c.tenantId === tenantId) used.set(c.statusList, (used.get(c.statusList) ?? 0) + 1);
-      return Promise.resolve([...used].sort((a, b) => a[0] - b[0]).map(([list, n]) => ({ list, used: n })));
+    takePlace(tenantId) {
+      return Promise.resolve(takePlace(db, f, tenantId));
     },
     credentials(tenantId, filter) {
       return Promise.resolve(
@@ -335,6 +361,8 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
     addOffer(o) {
       const c = db.t.credentials.get(o.credentialId);
       if (!c || c.tenantId !== o.tenantId) return Promise.reject(new Error('credential_offers: no credential'));
+      // inst.credential_offer_holder (phase-5 review S1-18): an offer is for its credential's holder
+      if (c.personId !== o.personId) return Promise.reject(new Error("credential_offers: an offer is for its credential's holder"));
       if (db.t.credentialOffers.has(o.id) || [...db.t.credentialOffers.values()].some(x => x.codeHash === o.codeHash))
         return Promise.reject(new Error('credential_offers: taken'));
       if (!rowAllowed(P.offer.insert, offerRow(o), f)) return refused('this offer');
@@ -372,6 +400,7 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
           validUntil: c.validUntil,
           revokedAt: c.revoked?.at ?? null,
           revokeReason: c.revoked?.reason ?? null,
+          supersededBy: null,
           vc: json(c.vc),
           transcript: null,
           pdfDigest: c.pdfDigest,
@@ -380,18 +409,21 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
       }
       const t = /^tr_/.test(id) ? db.t.transcripts.get(id) : undefined;
       if (!t) return Promise.resolve(null);
+      // emptied by the erasure of its learner (006): only that it was revoked
+      const s = Object.keys(t.snapshot).length ? t.snapshot : null;
       return Promise.resolve({
         kind: 'transcript',
         id: t.id,
         tenantId: t.tenantId,
-        issuer: t.snapshot.institution,
-        title: `${t.snapshot.words.title} · ${t.snapshot.programme.name}`,
-        holderName: t.snapshot.learnerName,
+        issuer: s?.institution ?? db.t.tenants.get(t.tenantId)?.name ?? '',
+        title: s ? `${s.words.title} · ${s.programme.name}` : '',
+        holderName: s?.learnerName ?? '',
         issuedAt: t.issuedAt,
         validFrom: t.issuedAt,
         validUntil: null,
-        revokedAt: null,
-        revokeReason: null,
+        revokedAt: t.revoked?.at ?? null,
+        revokeReason: t.revoked?.reason ?? null,
+        supersededBy: t.supersededBy,
         vc: null,
         transcript: { digest: t.digest, kid: t.signature.kid, value: t.signature.value },
         pdfDigest: t.pdfDigest,
@@ -399,15 +431,25 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
     },
     issuer(tenantId) {
       const t = db.t.tenants.get(tenantId);
-      return Promise.resolve(t && [...db.t.credentials.values()].some(c => c.tenantId === tenantId) ? { name: t.name } : null);
+      const any =
+        [...db.t.credentials.values()].some(c => c.tenantId === tenantId) ||
+        [...db.t.transcripts.values()].some(x => x.tenantId === tenantId);
+      return Promise.resolve(t && any ? { name: t.name } : null);
     },
     revokedIndexes(tenantId, list) {
-      const xs = [...db.t.credentials.values()].filter(c => c.tenantId === tenantId && c.statusList === list);
+      const xs = [
+        ...[...db.t.credentials.values()]
+          .filter(c => c.tenantId === tenantId && c.statusList === list)
+          .map(c => ({ index: c.statusIndex, revoked: c.revoked !== null })),
+        ...[...db.t.transcripts.values()]
+          .filter(x => x.tenantId === tenantId && x.status.list === list)
+          .map(x => ({ index: x.status.index, revoked: x.revoked !== null })),
+      ];
       if (!xs.length) return Promise.resolve(null);
       return Promise.resolve(
         xs
-          .filter(c => c.revoked)
-          .map(c => c.statusIndex)
+          .filter(x => x.revoked)
+          .map(x => x.index)
           .sort((a, b) => a - b),
       );
     },
@@ -422,8 +464,8 @@ export function credentialsFor(db: Db, f: RowFacts): CredentialStore {
         expiresAt: o.expiresAt,
       });
     },
-    takeOffer(codeHash, txCodeHash, now, maxAttempts) {
-      const o = [...db.t.credentialOffers.values()].find(x => x.codeHash === codeHash);
+    takeOffer(tenantId, codeHash, txCodeHash, now, maxAttempts) {
+      const o = [...db.t.credentialOffers.values()].find(x => x.codeHash === codeHash && x.tenantId === tenantId);
       const c = o ? db.t.credentials.get(o.credentialId) : undefined;
       if (!o || o.state !== 'offered' || o.expiresAt <= now || o.attempts >= maxAttempts || !c || c.revoked)
         return Promise.resolve({ ok: false, reason: 'invalid' });

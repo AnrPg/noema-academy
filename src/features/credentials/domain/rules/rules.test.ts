@@ -352,6 +352,7 @@ test('the transcript document: the same snapshot prints the same document; pages
     audit: { ruleId: 'rl_abcdef', version: 1, met: true },
     issuedOn: '2027-03-04',
     words,
+    status: null,
   };
   const sig = { alg: 'EdDSA' as const, kid: 'k1', value: 'x'.repeat(86) };
   const a = transcriptDocument(snap, 'd'.repeat(64), sig, 'https://noema-academy.com/check');

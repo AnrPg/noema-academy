@@ -471,6 +471,7 @@ export const FEATURE_OPERATIONS: Readonly<Record<FeatureId, readonly string[]>> 
     'cred.list_scenarios',
     'cred.preview_transcript',
     'cred.issue_transcript',
+    'cred.revoke_transcript',
   ],
   // certificates, verifiable credentials, micro-credentials and wallet offers (docs/adr/104, 105); off, nothing is defined,
   // awarded, issued, offered or revoked and no list is read; what was issued stays, and stays checkable: cred.public_verify

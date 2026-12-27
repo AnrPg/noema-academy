@@ -168,7 +168,7 @@ process.on('exit', () => {
   const checkBase = 'https://noema.test/#/check/';
   const vc = nodeVcCrypto();
   const printer = pdfPrinter();
-  handleGraduationOperations(bus, { ...deps, signer, printer, words, checkBase });
+  handleGraduationOperations(bus, { ...deps, signer, printer, words, checkBase, apiBase });
   handleCredentialOperations(bus, { ...deps, random, signer, printer, vc, words, apiBase, checkBase });
   const endpoints = credentialEndpoints({ transact: store.transact, now: clock, random, signer, vc, apiBase });
   const http = async (method, url, { body, headers } = {}) => {
@@ -820,7 +820,10 @@ process.on('exit', () => {
   /* 12 · review 1 (phase 5, slice S1) */
   for (const u of [entry.statusListCredential, issuerUrl, `${issuerUrl}/jwks`]) {
     const head = await http('HEAD', u);
-    ok(head.status === 200 && head.text === '' && head.headers.get('content-type'), `S1-26: HEAD ${u.slice(apiBase.length)}: headers, no body`);
+    ok(
+      head.status === 200 && head.text === '' && head.headers.get('content-type'),
+      `S1-26: HEAD ${u.slice(apiBase.length)}: headers, no body`,
+    );
   }
 
   /* 11 · events and words */

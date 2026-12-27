@@ -154,6 +154,9 @@ const issuedProps = {
   kid: str(),
   issuedAt: WHEN,
   issuedBy: PERSON,
+  revokedAt: WHEN,
+  revokeReason: oneOf([...REVOKE_REASONS]),
+  supersededBy: TRANSCRIPT_ID,
 };
 const issuedView = obj(issuedProps, ['id', 'personId', 'programmeId', 'language', 'digest', 'pdfDigest', 'kid', 'issuedAt']);
 
@@ -465,6 +468,38 @@ export const CREDENTIAL_RULE_OPERATIONS: readonly OperationDescriptor[] = [
     ],
     runs: 'server',
   }),
+  command({
+    name: 'cred.revoke_transcript',
+    context: 'C9',
+    summary: `Revoke an issued transcript, for good, with a reason (issued in error, misconduct, replaced, withdrawn, other), a note and, when it is replaced, the later transcript of the same learner and programme that replaces it: its bit is set in the institution's status list (shared with the credentials), so its check page and every verifier show it revoked (and replaced) within ${String(CL.revocationVisibleMs / 60_000)} minutes; the learner is told. The office.`,
+    audiences: ['admin'],
+    input: obj(
+      {
+        tenantId: TENANT_ID,
+        transcriptId: TRANSCRIPT_ID,
+        reason: oneOf([...REVOKE_REASONS]),
+        note: str({ maxLength: CL.maxNote }),
+        supersededBy: TRANSCRIPT_ID,
+      },
+      ['tenantId', 'transcriptId', 'reason'],
+    ),
+    output: obj(
+      { transcriptId: TRANSCRIPT_ID, revokedAt: WHEN, reason: oneOf([...REVOKE_REASONS]), supersededBy: TRANSCRIPT_ID, visibleBy: WHEN },
+      ['transcriptId', 'revokedAt', 'reason', 'visibleBy'],
+    ),
+    errors: [...errors, 'auth.forbidden'],
+    emits: ['TranscriptRevoked'],
+    risk: { aiActHighRisk: false, humanOversight: 'approve' },
+    nextActions: ['cred.preview_transcript'],
+    examples: [
+      {
+        title: 'Replace Anna’s transcript after a grade was corrected',
+        audience: 'admin',
+        input: { tenantId: 'tn_abc123', transcriptId: 'tr_abcdefgh', reason: 'replaced', supersededBy: 'tr_ijklmnop' },
+      },
+    ],
+    runs: 'server',
+  }),
 ];
 
 /* ── C1-CRED: certificates, verifiable credentials, micro-credentials, wallets (docs/adr/104, 105) ─────────────────── */
@@ -656,6 +691,8 @@ const publicAnswer = obj(
     validUntil: str(),
     revokedOn: str(),
     revokeReason: oneOf([...REVOKE_REASONS]),
+    /** a revoked transcript: the code of the transcript that replaces it */
+    supersededBy: TRANSCRIPT_ID,
     /** the signature checked again by the institution's published key */
     signatureValid: bool(),
     /** a file given: it is the credential the institution issued (not changed) */

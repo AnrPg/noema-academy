@@ -1860,6 +1860,7 @@ drop policy if exists transcripts_remove on inst.transcripts;
 drop policy if exists transcripts_own on inst.transcripts;
 create policy transcripts_read on inst.transcripts for select using (person_id = inst.current_person() or inst.person_related(tenant_id, 'guardian_of', person_id) or (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
 create policy transcripts_create on inst.transcripts for insert with check (issued_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
+create policy transcripts_change on inst.transcripts for update using (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')) with check (revoked_by = inst.current_person() and (inst.person_holds(tenant_id, array['owner', 'admin', 'staff']) or inst.person_may_in_unit(tenant_id, unit_id, 'enrolment.manage')));
 
 -- micro_credentials
 alter table inst.micro_credentials enable row level security;

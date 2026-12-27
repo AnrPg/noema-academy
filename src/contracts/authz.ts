@@ -2675,13 +2675,16 @@ export const TABLE_POLICIES: readonly TablePolicy[] = [
     },
   },
   // an issued transcript: the learner, their guardians, the office or whoever may manage enrolments in the programme's
-  // unit read it; the same staff issue it; never changed or deleted
+  // unit read it; the same staff issue it and revoke it (only the revocation's columns are granted, once: 064's
+  // trigger); never deleted (phase-5 review S1-09)
   {
     table: 'transcripts',
     select: {
       any: [{ self: 'person_id' }, { related: { tenant: 'tenant_id', relation: 'guardian_of', object: 'person_id' } }, registrarOrUnit],
     },
     insert: { all: [{ self: 'issued_by' }, registrarOrUnit] },
+    update: registrarOrUnit,
+    updateCheck: { all: [{ self: 'revoked_by' }, registrarOrUnit] },
   },
   // ── certificates, verifiable credentials and micro-credentials (C1-CRED, docs/adr/104, 105) ─────────────────────────
   // a micro-credential's definition: every member reads it (what can be earned); the office, or whoever may manage

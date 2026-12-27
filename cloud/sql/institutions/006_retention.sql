@@ -799,13 +799,19 @@ begin
       execute 'update inst.wellbeing_reviews set reviewed_by = $3 where tenant_id = $1 and reviewed_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('wellbeing_reviews_reviewed_by', n);
     end if;
-    -- graduation rules, scenarios and transcripts (064_graduation.sql): the person's what-if scenarios and the transcripts
-    -- issued to them go; their name on the rules, versions, scenarios and transcripts they wrote stays, anonymised
+    -- graduation rules, scenarios and transcripts (064_graduation.sql): the person's what-if scenarios go; a transcript
+    -- issued to them keeps its place in the status list, revoked (reason withdrawn) and emptied of everything about them
+    -- (its snapshot), so no copy stays valid and the place is never given again (phase-5 review S1-09); their name on the
+    -- rules, versions, scenarios and transcripts they wrote or revoked stays, anonymised
     if to_regclass('inst.transcripts') is not null then
       execute 'delete from inst.what_if_scenarios where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
       get diagnostics n = row_count; e := e || jsonb_build_object('what_if_scenarios', n);
-      execute 'delete from inst.transcripts where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id;
-      get diagnostics n = row_count; e := e || jsonb_build_object('transcripts', n);
+      execute 'update inst.transcripts set person_id = $3, snapshot = ''{}''::jsonb, revoked_at = coalesce(revoked_at, $4), '
+           || 'revoked_by = coalesce(revoked_by, $3), revoke_reason = coalesce(revoke_reason, ''withdrawn''), revoke_note = '''' '
+           || 'where tenant_id = $1 and person_id = $2' using r.tenant_id, r.subject_id, v_anon, p_at;
+      get diagnostics n = row_count; a := a || jsonb_build_object('transcripts_holder', n);
+      execute 'update inst.transcripts set revoked_by = $3 where tenant_id = $1 and revoked_by = $2' using r.tenant_id, r.subject_id, v_anon;
+      get diagnostics n = row_count; a := a || jsonb_build_object('transcripts_revoked_by', n);
       execute 'update inst.what_if_scenarios set updated_by = $3 where tenant_id = $1 and updated_by = $2' using r.tenant_id, r.subject_id, v_anon;
       get diagnostics n = row_count; a := a || jsonb_build_object('what_if_scenarios_updated_by', n);
       execute 'update inst.transcripts set issued_by = $3 where tenant_id = $1 and issued_by = $2' using r.tenant_id, r.subject_id, v_anon;

@@ -4537,6 +4537,19 @@
       }
     },
     {
+      "name": "TranscriptRevoked",
+      "type": "noema.grade.TranscriptRevoked.v1",
+      "context": "C9",
+      "consumers": ["C10"],
+      "from": ["cred.revoke_transcript"],
+      "process": false,
+      "codes": ["Η3"],
+      "privacy": "ids_only",
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
       "name": "TutorAvailabilitySet",
       "type": "noema.tutor.TutorAvailabilitySet.v1",
       "context": "C12",

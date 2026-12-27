@@ -791,7 +791,8 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       reviewedWordsFrom(env.NOEMA_CRED_I18N_DIR ?? join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'i18n', 'inst-cred'));
     const checkBase = `${(env.NOEMA_SITE_URL ?? 'https://noema-academy.com').replace(/\/+$/, '')}/#/check/`;
     const printer = pdfPrinter(font ? { font } : {});
-    handleGraduationOperations(own, { transact: tenancy, now, newId, signer, printer, words: credWords, checkBase });
+    const credApiBase = env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com';
+    handleGraduationOperations(own, { transact: tenancy, now, newId, signer, printer, words: credWords, checkBase, apiBase: credApiBase });
     // certificates, verifiable credentials (Open Badges 3.0), micro-credentials, wallet offers (OID4VCI 1.0) and revocation
     // (Bitstring Status List) with the same key (C1-CRED, docs/adr/104, 105)
     const credDeps = {
@@ -800,7 +801,7 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       random: (n: number) => crypto.getRandomValues(new Uint8Array(n)),
       signer,
       vc: nodeVcCrypto(),
-      apiBase: env.NOEMA_API_PUBLIC_URL ?? 'https://api.noema-academy.com',
+      apiBase: credApiBase,
     };
     handleCredentialOperations(own, { ...credDeps, newId, printer, words: credWords, checkBase });
     credEndpoints = credentialEndpoints(credDeps);

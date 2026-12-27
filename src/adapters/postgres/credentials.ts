@@ -4,26 +4,27 @@
  * credential is updated only in its revocation's columns, and only while it is not revoked; the public answers go
  * through 066's security-definer functions. Statements are parameterised.
  */
-import type {
-  Achievement,
-  Award,
-  AwardState,
-  CertificateWord,
-  Credential,
-  CredentialFormat,
-  CredentialKind,
-  CredentialLanguage,
-  CriterionResult,
-  Criterion,
-  MicroCredential,
-  MicroSource,
-  OfferState,
-  PublicFacts,
-  RedeemedOffer,
-  RevokeReason,
-  WalletConfiguration,
-  WalletOffer,
-  AwardMode,
+import {
+  CRED_LIMITS as CL,
+  type Achievement,
+  type Award,
+  type AwardState,
+  type CertificateWord,
+  type Credential,
+  type CredentialFormat,
+  type CredentialKind,
+  type CredentialLanguage,
+  type CriterionResult,
+  type Criterion,
+  type MicroCredential,
+  type MicroSource,
+  type OfferState,
+  type PublicFacts,
+  type RedeemedOffer,
+  type RevokeReason,
+  type WalletConfiguration,
+  type WalletOffer,
+  type AwardMode,
 } from '../../contracts/credentials.ts';
 import type { CredentialStore, OfferTaken, PeekedOffer } from '../../ports/credentials.ts';
 import type { SqlClient } from '../../ports/sql.ts';
@@ -263,13 +264,12 @@ export function pgCredentialStore(tx: SqlClient): CredentialStore {
       return rows.map(microOf);
     },
     async issue(c) {
-      const rows = await tx.query(
+      await tx.query(
         `insert into inst.credentials (id, tenant_id, unit_id, person_id, holder_name, kind, micro_id, course_id, programme_id,
                 achievement, language, formats, status_list, status_index, valid_from, valid_until, vc, jwt, edc, words, pdf_digest,
                 kid, award_id, issued_by, issued_at)
            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, ($10::text)::jsonb, $11, $12, $13, $14, $15, $16, ($17::text)::jsonb, $18,
-                   ($19::text)::jsonb, ($20::text)::jsonb, $21, $22, $23, $24, $25)
-           on conflict (tenant_id, status_list, status_index) do nothing returning 1`,
+                   ($19::text)::jsonb, ($20::text)::jsonb, $21, $22, $23, $24, $25)`,
         [
           c.id,
           c.tenantId,
@@ -298,15 +298,15 @@ export function pgCredentialStore(tx: SqlClient): CredentialStore {
           c.issuedAt,
         ],
       );
-      return rows.length === 1 ? 'ok' : 'index_taken';
     },
-    async statusUsage(tenantId) {
-      // the places given, counted by the database through the public function's peer: a count per list of the tenant
-      const rows = await tx.query<{ list: number; used: Ms }>(
-        `select status_list as list, count(*) as used from inst.credentials where tenant_id = $1 group by status_list order by status_list`,
-        [tenantId],
-      );
-      return rows.map(r => ({ list: r.list, used: n(r.used) }));
+    async takePlace(tenantId) {
+      const rows = await tx.query<{ p: { list: number; index: number } }>('select inst.cred_take_place($1, $2) as p', [
+        tenantId,
+        CL.statusListSize,
+      ]);
+      const p = rows[0]?.p;
+      if (!p) throw new Error('cred_take_place: no answer');
+      return { list: p.list, index: p.index };
     },
     async credentials(tenantId, filter) {
       const rows = await tx.query<CredentialRow>(
@@ -438,8 +438,9 @@ export function pgCredentialStore(tx: SqlClient): CredentialStore {
       const r = rows[0]?.r ?? null;
       return r ? { ...r, expiresAt: n(r.expiresAt) } : null;
     },
-    async takeOffer(codeHash, txCodeHash, now, maxAttempts) {
-      const rows = await tx.query<{ r: OfferTaken }>('select inst.cred_offer_take($1, $2, $3, $4) as r', [
+    async takeOffer(tenantId, codeHash, txCodeHash, now, maxAttempts) {
+      const rows = await tx.query<{ r: OfferTaken }>('select inst.cred_offer_take($1, $2, $3, $4, $5) as r', [
+        tenantId,
         codeHash,
         txCodeHash,
         now,

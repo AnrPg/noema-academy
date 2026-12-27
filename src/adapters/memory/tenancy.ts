@@ -2071,7 +2071,7 @@ function retentionFor(db: { t: Tables }, person: string, opts: MemoryTenancyOpti
           Object.assign(erased, progs.erased);
           Object.assign(anonymised, progs.anonymised);
           // graduation: scenarios and transcripts (064_graduation.sql)
-          const grad = eraseGraduation(db, t, who, anon);
+          const grad = eraseGraduation(db, t, who, anon, at);
           Object.assign(erased, grad.erased);
           Object.assign(anonymised, grad.anonymised);
           // credentials: offers and awards go; a credential keeps its place, revoked and emptied (066_credentials.sql)

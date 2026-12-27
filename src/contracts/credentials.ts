@@ -273,6 +273,8 @@ export interface PublicFacts {
   readonly validUntil: number | null;
   readonly revokedAt: number | null;
   readonly revokeReason: RevokeReason | null;
+  /** a revoked transcript: the transcript that replaces it (null: none named, or a credential) */
+  readonly supersededBy: string | null;
   /** a credential's signed OpenBadgeCredential, checked again; a transcript's digest and signature */
   readonly vc: Readonly<Record<string, unknown>> | null;
   readonly transcript: { readonly digest: string; readonly kid: string; readonly value: string } | null;

@@ -576,6 +576,7 @@ Input:
           "TermOpened",
           "TimetableChanged",
           "TranscriptIssued",
+          "TranscriptRevoked",
           "TutorAvailabilitySet",
           "VariantsGenerated",
           "VideoLinkAttached",
@@ -595,7 +596,7 @@ Input:
         ]
       },
       "minItems": 1,
-      "maxItems": 266
+      "maxItems": 267
     },
     "description": {
       "type": "string",

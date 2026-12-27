@@ -37,10 +37,15 @@ export interface CredentialStore {
   saveMicro(m: MicroCredential, expected: number): Promise<boolean>;
   /** The tenant's micro-credentials (those named, or all), by name. */
   micros(tenantId: string, filter?: { readonly ids?: readonly string[] }): Promise<readonly MicroCredential[]>;
-  /** Keep an issued credential; index_taken: its place in the status list is another's (pick another). */
-  issue(c: Credential): Promise<'ok' | 'index_taken'>;
-  /** How many places each of the tenant's status lists has given (counted by the store), by list. */
-  statusUsage(tenantId: string): Promise<readonly { readonly list: number; readonly used: number }[]>;
+  /** Keep an issued credential, at the place in the status list `takePlace` gave it in this unit of work. */
+  issue(c: Credential): Promise<void>;
+  /**
+   * A free place in the tenant's status lists for one credential or transcript (inst.cred_take_place): counted over all
+   * of the tenant's credentials and transcripts whoever asks, the first list under three quarters full or a new one, the
+   * index at random; the tenant is held to the end of the unit of work, so no two issues take one place (phase-5 review
+   * S1-09, S1-14). Only a member of the tenant asks.
+   */
+  takePlace(tenantId: string): Promise<{ readonly list: number; readonly index: number }>;
   /** The credentials the person may read in a tenant (of a holder, those named, of a micro-credential), newest first. */
   credentials(
     tenantId: string,
@@ -71,8 +76,11 @@ export interface CredentialStore {
   revokedIndexes(tenantId: string, list: number): Promise<readonly number[] | null>;
   /** A wallet fetching an offer: the offer of a pre-authorized code (its SHA-256) while it waits (null: none). */
   peekOffer(codeHash: string, now: number): Promise<PeekedOffer | null>;
-  /** The token endpoint: a pre-authorized code's SHA-256 (and a transaction code's) for its offer, once. */
-  takeOffer(codeHash: string, txCodeHash: string | null, now: number, maxAttempts: number): Promise<OfferTaken>;
+  /**
+   * The token endpoint of a tenant: a pre-authorized code's SHA-256 (and a transaction code's) for its offer, once; an
+   * offer of another tenant is not touched (phase-5 review S1-16).
+   */
+  takeOffer(tenantId: string, codeHash: string, txCodeHash: string | null, now: number, maxAttempts: number): Promise<OfferTaken>;
   /** The credential endpoint: an offer whose token is fresh issues its copy to the holder, once (null: not so). */
   redeemOffer(offerId: string, holder: string, now: number, tokenTtlMs: number): Promise<RedeemedOffer | null>;
 }

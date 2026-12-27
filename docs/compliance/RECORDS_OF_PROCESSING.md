@@ -443,9 +443,11 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   digest, signature and the PDF's digest; the PDF itself is printed again when asked and not kept); staff: who wrote a
   rule, published a version, saved a scenario or issued a transcript.
 - **Recipients:** none (a learner may hand their transcript to whom they choose).
-- **Retention:** with the tenant; on a person's erasure their scenarios and the transcripts issued to them are deleted and
-  their name on the rules, versions, scenarios and transcripts they wrote is anonymised; their scenarios and transcripts
-  are part of their export (`what_if_scenarios`, `transcripts`).
+- **Retention:** with the tenant; on a person's erasure their scenarios are deleted, and a transcript issued to them keeps
+  only its place in the status list, revoked and emptied of its snapshot (so a copy handed on is answered revoked), and
+  their name on the rules, versions, scenarios and transcripts they wrote or revoked is anonymised; their scenarios and
+  transcripts are part of their export (`what_if_scenarios`, `transcripts`). A transcript's revocation (who, when, why,
+  the one replacing it) is kept with it.
 
 ### P39 · Certificates, micro-credentials, wallets and the public check
 

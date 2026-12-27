@@ -341,19 +341,6 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
 
   /* ── issuing ──────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-  /** a free place in the tenant's status lists, at random (the Bitstring Status List's advice against correlation) */
-  const placeFor = async (tx: TenancyTx, tenantId: string, avoid: ReadonlySet<string>): Promise<{ list: number; index: number }> => {
-    const usage = await tx.credentials.statusUsage(tenantId);
-    const open = usage.find(u => u.used < CL.statusListSize * 0.75);
-    const list = open?.list ?? (usage.length ? Math.max(...usage.map(u => u.list)) + 1 : 1);
-    for (;;) {
-      const r = d.random(4);
-      const index = (((r[0] ?? 0) << 24) | ((r[1] ?? 0) << 16) | ((r[2] ?? 0) << 8) | (r[3] ?? 0)) >>> 0;
-      const at = index % CL.statusListSize;
-      if (!avoid.has(`${String(list)}:${String(at)}`)) return { list, index: at };
-    }
-  };
-
   interface Issuing {
     readonly tenant: Tenant;
     readonly personId: string;
@@ -377,9 +364,9 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
     const tz = await timeZone(tx, s.tenant);
     const issuer = issuerOf(s.tenant);
     const id = randomId('cr_');
-    const taken = new Set<string>();
-    for (let attempt = 0; attempt < 32; attempt++) {
-      const place = await placeFor(tx, s.tenant.id, taken);
+    // one place, held for this unit of work (phase-5 review S1-14)
+    const place = await tx.credentials.takePlace(s.tenant.id);
+    {
       const a = s.achievement;
       const facts = {
         id,
@@ -440,10 +427,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         issuedAt: now,
         revoked: null,
       };
-      if ((await tx.credentials.issue(c)) === 'index_taken') {
-        taken.add(`${String(place.list)}:${String(place.index)}`);
-        continue;
-      }
+      await tx.credentials.issue(c);
       await tell(tx, {
         tenantId: s.tenant.id,
         kind: 'cred.issued',
@@ -462,7 +446,6 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
       });
       return { c, pdf, ev };
     }
-    throw new Error('no free place in the status list after 32 tries');
   };
 
   /** what a credential's view shows (with the PDF when asked and kept) */
@@ -1458,6 +1441,7 @@ export function handleCredentialOperations(bus: OperationBus, d: CredentialDeps)
         ...(f.validUntil !== null ? { validUntil: await dayIn(tx, f.tenantId, f.validUntil) } : {}),
         ...(f.revokedAt !== null ? { revokedOn: await dayIn(tx, f.tenantId, f.revokedAt) } : {}),
         ...(f.revokeReason ? { revokeReason: f.revokeReason } : {}),
+        ...(f.supersededBy ? { supersededBy: f.supersededBy } : {}),
         signatureValid: genuine,
         ...(pdfDigest !== null ? { matchesIssued: pdfDigest === f.pdfDigest } : {}),
       });
