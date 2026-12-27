@@ -95,6 +95,16 @@ function page(status: number, title: string, body: string, nonce: string, formAc
   });
 }
 
+/**
+ * The body cap and rate limit of an LTI path (phase-5 review S1-01): the forms a browser posts carry at most an id_token
+ * and its state; the login, which anyone may start, takes one from the per-client limit.
+ */
+export function ltiRoute(path: string, method: string): { maxBodyBytes: number; limited: boolean } | null {
+  if (path === LTI_PATHS.login) return { maxBodyBytes: L.maxFormBytes, limited: true };
+  if (path === LTI_PATHS.launch || path === LTI_PATHS.deepLinkReturn) return { maxBodyBytes: L.maxFormBytes, limited: false };
+  return method === 'GET' || method === 'HEAD' ? null : { maxBodyBytes: 0, limited: false };
+}
+
 /** The tool's LTI endpoints; null for any other path. */
 export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Response> {
   const tool = toolConfig(d.apiBase, d.keys !== null);
@@ -127,8 +137,8 @@ export function ltiEndpoints(d: LtiEndpointDeps): (req: Request) => Promise<Resp
   const formOf = async (req: Request): Promise<URLSearchParams | null> => {
     const type = (req.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase();
     if (type !== 'application/x-www-form-urlencoded') return null;
-    const text = await req.text();
-    return text.length > L.maxIdTokenBytes * 2 ? null : new URLSearchParams(text);
+    // the body was read under its cap before it reached us (ltiRoute, src/interfaces/public-body.ts)
+    return new URLSearchParams(await req.text());
   };
 
   const cookieOf = (req: Request, name: string): string | null => {

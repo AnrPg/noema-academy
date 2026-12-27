@@ -24,7 +24,7 @@ import { scimEndpoint, SCIM_PREFIX } from '../features/integrations/application/
 import { calendarFeedEndpoint, handleCalendarOperations, type CalendarDeps } from '../features/integrations/application/calendar.ts';
 import { CALENDAR_FEED_PREFIX, CALENDAR_LIMITS } from '../contracts/calendar.ts';
 import { handleLtiOperations, type LtiDeps } from '../features/integrations/application/lti/lti.ts';
-import { ltiEndpoints } from '../features/integrations/application/lti/endpoints.ts';
+import { ltiEndpoints, ltiRoute } from '../features/integrations/application/lti/endpoints.ts';
 import { LTI_PREFIX } from '../contracts/lti.ts';
 import { ephemeralLtiKeys, lazyLtiToolKeys, parseLtiKeys } from '../adapters/lti/keys.ts';
 import { ltiAdvantage } from '../adapters/lti/advantage.ts';
@@ -54,7 +54,7 @@ import { handleEnrolmentLifeOperations } from '../features/enrolment/application
 import { handleProgrammeOperations } from '../features/enrolment/application/programmes.ts';
 import { handleGraduationOperations } from '../features/credentials/application/rules/rules.ts';
 import { handleCredentialOperations } from '../features/credentials/application/vc/credentials.ts';
-import { CRED_ROUTES, credentialEndpoints } from '../features/credentials/application/vc/endpoints.ts';
+import { CRED_ROUTES, credRoute, credentialEndpoints } from '../features/credentials/application/vc/endpoints.ts';
 import { nodeVcCrypto } from '../adapters/vc/node-vc.ts';
 import { ephemeralSigningKeys, lazySigner, parseSigningKeys } from '../adapters/signer/ed25519.ts';
 import { pdfPrinter, readTrueType, type TrueType } from '../adapters/pdf/pdf.ts';
@@ -153,6 +153,7 @@ import type { TokenVerifier, VerifiedToken } from '../ports/auth.ts';
 import type { RateLimiter } from '../ports/rate-limit.ts';
 import type { Tracer } from '../ports/telemetry.ts';
 import { bodyBudgetOf, bodyLimitsOf } from '../interfaces/body.ts';
+import { guardPublic } from '../interfaces/public-body.ts';
 import { createHttpApi, type HttpApi } from '../interfaces/http/api.ts';
 import { createMcpServer, type McpServer } from '../interfaces/mcp/server.ts';
 import type { ServerDeps } from '../interfaces/invoke.ts';
@@ -160,7 +161,12 @@ import type { Principal } from '../features/platform/application/operation-bus.t
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 /** The server's settings, from the environment (docs/API_SERVER.md). */
+/** calls a minute one client may make to the public LTI login and the wallets' OID4VCI exchange (S1-01) */
+export const PUBLIC_CALLS_PER_MINUTE = 60;
+
 export interface ApiEnv {
+  /** proxies in front of the API whose X-Forwarded-For entries name the client (0: the socket's peer; at most 5) */
+  readonly NOEMA_TRUSTED_PROXY_HOPS?: string;
   readonly NOEMA_API_VERSION?: string;
   readonly NOEMA_ENVIRONMENT?: string;
   /** Node's own: `production` is a production server too (as NOEMA_ENVIRONMENT=production) */
@@ -1043,6 +1049,14 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
   // one budget of bytes in flight for the process, shared by HTTP and MCP (docs/adr/029 "Body limits")
   const bodyBudget = bodyBudgetOf(env);
   const http = createHttpApi(deps, { allowedOrigins, ready, bodyLimits, bodyBudget });
+  // the public LTI and credential endpoints a stranger posts to: small caps under the same budget, a per-client limit
+  // (phase-5 review S1-01, docs/adr/029 "Public endpoints")
+  const publicLimiter = memoryRateLimiter({ name: 'public_endpoints', limit: PUBLIC_CALLS_PER_MINUTE, windowSec: 60 }, now);
+  const trustedHops = Math.max(0, Math.min(5, Number.parseInt(env.NOEMA_TRUSTED_PROXY_HOPS ?? '0', 10) || 0));
+  const ltiGuarded = lti ? guardPublic(lti, { route: ltiRoute, budget: bodyBudget, limiter: publicLimiter, trustedHops }) : null;
+  const credGuarded = credEndpoints
+    ? guardPublic(credEndpoints, { route: credRoute, budget: bodyBudget, limiter: publicLimiter, trustedHops })
+    : null;
   const mcp = createMcpServer(deps, { allowedOrigins, instructions: INSTRUCTIONS, bodyLimits, bodyBudget });
   return {
     http,
@@ -1060,9 +1074,9 @@ export function createApi(env: ApiEnv, parts: ApiParts = {}): Api {
       // a person's calendar feed (docs/adr/085): iCalendar for calendar apps, the address itself the secret
       if (calendarFeed && path.startsWith(`${CALENDAR_FEED_PREFIX}/`)) return calendarFeed(req);
       // LTI 1.3 (docs/adr/092): the login, the launch, the tool's JWKS and the deep-linking return page
-      if (lti && path.startsWith(`${LTI_PREFIX}/`)) return lti(req);
+      if (ltiGuarded && path.startsWith(`${LTI_PREFIX}/`)) return ltiGuarded(req);
       // verifiable credentials (docs/adr/104, 105): the issuer, its keys, its status lists and a wallet's OID4VCI exchange
-      if (credEndpoints && CRED_ROUTES.some(p => path.startsWith(p))) return credEndpoints(req);
+      if (credGuarded && CRED_ROUTES.some(p => path.startsWith(p))) return credGuarded(req);
       return http.handle(req);
     },
   };

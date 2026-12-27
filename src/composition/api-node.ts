@@ -12,6 +12,7 @@ import { terminalProxy } from './api-terminal.ts';
 import { runnerStream, runnerTerminal } from '../adapters/runner-http/workspaces-http.ts';
 import { streamProxy } from './api-stream.ts';
 import { MIN_SECRET_CHARS } from '../adapters/runner-http/signature.ts';
+import { PEER_HEADER } from '../interfaces/public-body.ts';
 import { refuseUpgrade } from '../adapters/websocket/websocket.ts';
 
 /** what all the headers of one request may take (Node's default is 16 KB): a tool check carries the learner's key in
@@ -28,6 +29,8 @@ export const MAX_HEADER_BYTES = 32 * 1024;
 export function toRequest(req: IncomingMessage, origin: string): { readonly request: Request; readonly discard: () => void } {
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+  // the client's address as the socket knows it, never as a caller claims it (src/interfaces/public-body.ts)
+  headers.set(PEER_HEADER, req.socket.remoteAddress ?? 'unknown');
   const method = req.method ?? 'GET';
   const url = new URL(req.url ?? '/', origin);
   let open = true;

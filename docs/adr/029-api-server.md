@@ -207,3 +207,15 @@ the answer rather than a reset. The owner's decision stands: users may upload up
   line the Noema Companion gave the device, up to 1 MB (`COMPANION_LIM.lineBytes`), whose quotes are escaped in the body,
   with the task's checks and the rest of the input. It holds for every signed-in caller there; every other input of the
   operation is far smaller.
+
+## Public endpoints outside the registry (phase-5 review S1-01, 2026-12-27)
+
+The LTI 1.3 endpoints (`/lti/v1/*`, docs/adr/092) and the verifiable credentials' endpoints (`/cred/v1/*` and the two
+well-known prefixes, docs/adr/104, 105) are routed before the HTTP API, so they never met its body limits. Every body a
+stranger posts to them is now read by `src/interfaces/public-body.ts` through the same counting reader and the same
+process budget, under a cap of the route: 80 KiB for the LTI login, launch and deep-linking return (an id_token is at most
+64 KiB), 8 KiB for the OID4VCI token request, 64 KiB for the credential request, nothing for the nonce; a body over its
+cap is refused (413) before it is read, a full budget is 503. The routes a stranger could flood (the LTI login, the
+token, the nonce, the credential and an offer by reference) take one call from a per-client limit of 60 a minute
+(`public_endpoints`); the client is the socket's peer that the Node server writes into `x-noema-peer` (an incoming one is
+replaced), or the entry `NOEMA_TRUSTED_PROXY_HOPS` from the right of `X-Forwarded-For` behind trusted proxies.

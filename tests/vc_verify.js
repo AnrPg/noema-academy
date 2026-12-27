@@ -817,6 +817,12 @@ process.on('exit', () => {
   );
   ok(code(await run('cred.verify_certificate', { tenantId, personId: 'l' }, 'm')) === 'auth.forbidden', 'another learner reads none');
 
+  /* 12 · review 1 (phase 5, slice S1) */
+  for (const u of [entry.statusListCredential, issuerUrl, `${issuerUrl}/jwks`]) {
+    const head = await http('HEAD', u);
+    ok(head.status === 200 && head.text === '' && head.headers.get('content-type'), `S1-26: HEAD ${u.slice(apiBase.length)}: headers, no body`);
+  }
+
   /* 11 · events and words */
   for (const op of [
     'cred.define_micro',

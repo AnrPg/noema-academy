@@ -167,6 +167,8 @@ export const LTI_LIMITS = Object.freeze({
   jwksCacheMs: 600_000,
   jwksRetryMs: 30_000,
   maxIdTokenBytes: 64 * 1024,
+  /** the body of a form a stranger posts (the login, the launch, the deep-linking return): an id_token and its state */
+  maxFormBytes: 80 * 1024,
   maxUrl: 2000,
   maxDeployments: 50,
   maxPlatforms: 20,

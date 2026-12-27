@@ -60,6 +60,20 @@ const notFound = (): Response => json({ error: 'not_found' }, 404, { 'cache-cont
 /** the path prefixes the API server routes here */
 export const CRED_ROUTES = [`${CRED_PREFIX}/`, `${WELL_KNOWN.issuer}/`, `${WELL_KNOWN.authorizationServer}/`] as const;
 
+/**
+ * The body cap and rate limit of a credential path (phase-5 review S1-01): a wallet's token and credential requests are
+ * small; the token, the credential, the nonce and an offer by reference take one from the per-client limit.
+ */
+export function credRoute(path: string, method: string): { maxBodyBytes: number; limited: boolean } | null {
+  const m = /\/(token|nonce|credential|offers\/[^/]+)$/.exec(path);
+  const what = m?.[1]?.startsWith('offers/') ? 'offers' : m?.[1];
+  const get = method === 'GET' || method === 'HEAD';
+  if (what === 'token') return { maxBodyBytes: CL.maxTokenBodyBytes, limited: true };
+  if (what === 'credential') return { maxBodyBytes: CL.maxCredentialBodyBytes, limited: true };
+  if (what === 'nonce' || what === 'offers') return { maxBodyBytes: 0, limited: true };
+  return get ? null : { maxBodyBytes: 0, limited: false };
+}
+
 export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) => Promise<Response> {
   const base = d.apiBase.replace(/\/+$/, '');
   /** a signed status list per tenant, list and minute: the same bytes for every verifier in that minute */
@@ -268,6 +282,12 @@ export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) =
   };
 
   return async (req: Request): Promise<Response> => {
+    const res = await answer(req);
+    // HEAD: the headers of the GET, no body (phase-5 review S1-26)
+    return req.method === 'HEAD' ? new Response(null, { status: res.status, headers: res.headers }) : res;
+  };
+
+  async function answer(req: Request): Promise<Response> {
     const url = new URL(req.url);
     let path = url.pathname;
     if (req.method === 'OPTIONS')
@@ -300,5 +320,5 @@ export function credentialEndpoints(d: CredentialEndpointDeps): (req: Request) =
     } catch {
       return json({ error: 'server_error' }, 500, NO_STORE);
     }
-  };
+  }
 }

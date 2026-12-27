@@ -51,6 +51,9 @@ export const CRED_LIMITS = Object.freeze({
   txCodeLength: 6,
   /** wrong transaction codes before the offer stops answering */
   maxTxAttempts: 5,
+  /** the bodies a wallet posts: a token request (a code and a transaction code), a credential request (a key proof) */
+  maxTokenBodyBytes: 8 * 1024,
+  maxCredentialBodyBytes: 64 * 1024,
   /** the entries of one status list (the Bitstring Status List's minimum, 16 KiB) */
   statusListSize: 131_072,
   /** the status list's ttl and its HTTP max-age: a revocation is seen within revocationVisibleMs */
