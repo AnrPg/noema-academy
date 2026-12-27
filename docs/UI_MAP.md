@@ -481,3 +481,40 @@ Organisation › Academic for the office; a learner's pages are under Grades.
 | **Register for courses** (`prog/register`, a learner) | Basket with checks (default) · Build your week · Guided steps; my courses this term with Drop |
 
 `tests/inst_phase5_prog.js` is this area's gate (320 and 1280 px, axe, five languages).
+
+### Graduation and transcripts (`#/inst/grad…`, a university; docs/adr/101, 103)
+Organisation › Academic for the office; a learner's pages are under Grades.
+| Screen | What it does |
+|---|---|
+| **Graduation rules** (`grad`) | Nested blocks (default) · Table with versions |
+| **Transcripts** (`grad/transcripts`, owner and admin) | Preview and sign (default) · Batch, a row opens its preview |
+| **Degree audit** (`grad/audit`, a learner) | Progress per requirement (default) · Map |
+| **What if** (`grad/whatif`, a learner) | Change and compare (default) · Scenarios |
+| **My transcript** (`grad/transcript`, a learner) | The document |
+
+`tests/inst_phase5_grad.js` is this area's gate (320 and 1280 px, axe, five languages).
+
+### Certificates and credentials (`#/inst/cred…`; docs/adr/104, 105, 103)
+Organisation › Academic for the office; a learner's credential is under Grades, every credential for life in My learning.
+| Screen | What it does |
+|---|---|
+| **Micro-credentials** (`cred`; badges at a school or a centre) | A card per micro-credential with how many were issued and wait for review; New |
+| **Definition** (`cred/micro/<id>`) | Form from outcomes (default) · Badge preview beside · From a module or Roadmap |
+| **Award** (`cred/micro/<id>/award`) | Automatic, with review (default; the switch) · Who meets it · One student's evidence |
+| **Certificates** (`cred/certificates`) | Preview, then issue (default) · Template and batch · PDF and digital together |
+| **Issued** (`cred/issued`) | By learner or by micro-credential; each opens its page |
+| **Credential** (`cred/credential/<id>`) | Its facts, the PDF, the check link; Revoke with a reason |
+| **My credential** (`grades/credentials/<id>`, a learner) | The credential, Add to wallet (QR, link, code), Share |
+| **My credentials** (`#/credentials`, from My learning) | Every credential, for life |
+| **Public check** (`#/check/<code>`, signed out) | The answer first · Check any credential |
+
+`tests/inst_phase5_cred.js` is this area's gate (320 and 1280 px, axe, five languages).
+
+### Quality assurance (`#/inst/qa…`, a university, owner and admin; docs/adr/106, 103)
+Organisation › Academic.
+| Screen | What it does |
+|---|---|
+| **QA exports** (`qa`, `?template=` to start with one) | Steps with a gap check (default) · Run with a preview · History with checksums, made again |
+| **QA templates** (`qa/templates`) | A plugin catalogue; a tile opens its sections and fields, then exports with it |
+
+`tests/inst_phase5_qa.js` is this area's gate (320 and 1280 px, axe, five languages).

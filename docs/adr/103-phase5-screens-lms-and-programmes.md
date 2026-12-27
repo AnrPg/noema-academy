@@ -104,8 +104,53 @@
   launches) and src/composition/inst-fake-university.ts (the BSc in Physics); tests/inst_phase5_lms.js and
   tests/inst_phase5_prog.js (320 and 1280 px, axe, five languages) are the areas' gates.
 
+### The second part (2026-12-27): graduation and transcripts, certificates and credentials, quality assurance
+
+UI-5's second part follows the first's patterns (views as toggles with the chosen letter as default, kept per page;
+Organisation's Academic group for the office; a learner's pages under Grades), with the owner's choices in the sections
+"Graduation & transcripts", "Certificates & credentials" and "Quality assurance" of the same CHOICES.md, every note.
+
+- **Three areas, three lazy pieces**: `grad` (build/inst-grad.js), `cred` (build/inst-cred.js), both in
+  src/features/credentials/ui, and `qa` (build/inst-qa.js, src/features/analytics/ui); their entries in grad-inst.ts,
+  cred-inst.ts and qa-inst.ts, their elements in grad-elements.ts, cred-elements.ts and qa-elements.ts. Organisation ›
+  Academic names the areas `prog`, `grad`, `cred` and `qa`. `grad` and `qa` are 64 KB of budget each; `cred` is 80 KB
+  (it carries the QR encoder the PDF prints with, the certificate's likeness and the public check), measured at 70.3 KB.
+  What the three share is src/features/credentials/ui/p5-kit.ts (`P5Screen`: the area's words by prefix, words per
+  tenant kind, a refusal's own words, numbers and dates, the views; one sheet under `.ia-p5`).
+- **Graduation and transcripts** (a university): the rules as nested blocks (default) and as a table with their
+  versions; the degree audit as progress per requirement (default) and as a map; what if as change and compare
+  (default) and as scenarios; the office's transcripts as preview and sign (default) and as a batch whose rows open the
+  preview; the learner's transcript as the document. A requirement without its own label is named by its kind
+  (`inst.grad.req.<kind>`).
+- **Certificates and credentials** (a school, a centre, a university; a micro-credential is a "badge" at a school or a
+  centre): a micro-credential's definition as a form from outcomes (default), with the badge beside, and from a module
+  or Roadmap (its outcomes filled in to trim); awarding as automatic with review (default, a switch for automatic), who
+  meets it and one student's evidence; issuing a certificate as preview then issue (default), template and batch, and
+  PDF and digital together (the wallet's offer at once); the credentials issued, read by learner or by
+  micro-credential; one credential's page, where it is revoked with a reason (the holder is always told).
+- **Outside an institution, drawn by the root** (src/composition/inst-root.ts `page`, src/composition/inst-door.ts):
+  the public check `#/check/<code>` (signed out: the answer first, and check any credential by its code or file) and
+  the learner's credentials for life `#/credentials`, reached from My learning (Progress shows a link when the
+  institutions switch is on and the person is signed in). Inside an institution a learner's credential is
+  `grades/credentials/<id>`, the address a notification links to. The check page exists only with the institutions
+  switch on.
+- **Quality assurance** (a university; owner and admin): the export as steps with a gap check (default: choose the
+  template, the programme, the terms and the as-of day; check the gaps, each with what is missing, where it comes from
+  and the screen that fixes it; export, then the checksum and the files), run with a preview (every figure by section)
+  and the history with checksums (made again, it says whether the bytes came out the same; run again with the same
+  choice). The templates are a plugin catalogue: each tile opens its sections and fields, where each figure comes
+  from and whether the app gives it today, and exports with it. Templates are built in and versioned with the app
+  (ADR 106): nothing is installed or switched on from the catalogue.
+- **Demo data for the gates**: src/composition/inst-fake-credentials.ts (the BSc's graduation rule, a Calculus
+  certificate and one revoked, the modules' outcomes with gradebook evidence, two micro-credentials, the year's two
+  terms) and `FakeInstitutions.runJobs()` in src/composition/inst-fake.ts (the worker runs the export jobs queued);
+  tests/inst_phase5_grad.js, tests/inst_phase5_cred.js and tests/inst_phase5_qa.js (320 and 1280 px, axe, five
+  languages) are the areas' gates. tests/a11y.js lists no institution screens; these are covered by their gates' axe.
+
 ## Consequences
 
 - The catalogue's filters that need no new data are worked out in the app from what the learner's progress says:
   passed (completed), active (running), failed (ended without passing and not dropped), deactivated (a retired course),
   other departments (a course of another unit than the learner's programme), electives (of the learner's programme).
+- The second part's words are three i18n components: inst-grad, inst-credentials and inst-quality (the backend's own
+  stay in inst-cred and inst-qa), each in en, el, ru, de and fr and checked for the informal register.

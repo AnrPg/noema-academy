@@ -95,7 +95,7 @@
   "inst.grad.scale.percent": "ποσοστό",
   "inst.grad.scale.letter_af": "A–F",
   "inst.grad.scale.ects": "βαθμοί ECTS",
-  "inst.grad.scale.own": "δική σας κλίμακα",
+  "inst.grad.scale.own": "δική του κλίμακα",
   "inst.grad.edit.course": "Μάθημα",
   "inst.grad.edit.minGrade": "Τουλάχιστον",
   "inst.grad.edit.scale": "Κλίμακα",
