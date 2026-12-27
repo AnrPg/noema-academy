@@ -312,7 +312,7 @@ declare
   n   bigint;
   run text[] := coalesce(p_categories, array['oversight_items', 'withdrawn_consents', 'guardian_requests', 'erasure_receipts',
                   'shared_learning', 'notifications', 'webhook_deliveries', 'submissions', 'grades', 'class_posts', 'tutor_ledger',
-                  'oral_checks', 'wellbeing_alerts', 'lrs_statements', 'security_events']);
+                  'oral_checks', 'wellbeing_alerts', 'lrs_statements', 'wallet_offers', 'lti_scores', 'security_events']);
   lim integer := greatest(1, least(coalesce(p_limit, 5000), 50000));
   floor_ms bigint;
 begin
@@ -467,6 +467,26 @@ begin
                                    where p.tenant_id = x.tenant_id and p.category = ''lrs_statements''), 30)
        limit $2)' using p_now, lim;
     get diagnostics n = row_count; out := out || jsonb_build_object('lrs_statements', n);
+  end if;
+  -- wallet offers (066_credentials.sql), with the wallet's key (its DID), counted from their redemption, else their end
+  -- (phase-5 review S1-19)
+  if 'wallet_offers' = any (run) and to_regclass('inst.credential_offers') is not null then
+    execute 'delete from inst.credential_offers d where d.ctid in (
+      select x.ctid from inst.credential_offers x
+       where coalesce(x.issued_at, x.expires_at) < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                   where p.tenant_id = x.tenant_id and p.category = ''wallet_offers''), 30)
+       limit $2)' using p_now, lim;
+    get diagnostics n = row_count; out := out || jsonb_build_object('wallet_offers', n);
+  end if;
+  -- the grades sent to learning platforms (056_lti.sql), sent or failed, counted from then (phase-5 review S1-19)
+  if 'lti_scores' = any (run) and to_regclass('inst.lti_scores') is not null then
+    execute 'delete from inst.lti_scores d where d.ctid in (
+      select x.ctid from inst.lti_scores x
+       where x.status in (''sent'', ''failed'')
+         and x.updated_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                   where p.tenant_id = x.tenant_id and p.category = ''lti_scores''), 365)
+       limit $2)' using p_now, lim;
+    get diagnostics n = row_count; out := out || jsonb_build_object('lti_scores', n);
   end if;
   -- the outsiders' refusals (028), after 90 days (R2-S1-06: ADR 023 promised it, nothing called it)
   if 'security_events' = any (run) then

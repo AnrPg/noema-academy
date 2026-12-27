@@ -266,6 +266,24 @@ export function credentialsContract(name: string, make: TenancyFactory, dueOf?: 
       },
     );
 
+    test('retention: a wallet offer goes 30 days after its redemption or its end (phase-5 review S1-19)', async () => {
+      const run = await school();
+      const DAY = 86_400_000;
+      await run('s', tx => tx.credentials.saveMicro(micro(), 0));
+      await run('s', tx => tx.credentials.issue(credential('cr_0000000000000001', 'l', 0)));
+      const old = T0 - 40 * DAY;
+      await run('l', tx => tx.credentials.addOffer(offer('of_0000000000000001', { createdAt: old, expiresAt: old + 600_000 })));
+      await run('l', tx =>
+        tx.credentials.addOffer(offer('of_0000000000000002', { codeHash: H('5'), createdAt: T0 - DAY, expiresAt: T0 - DAY + 600_000 })),
+      );
+      const swept = await run('service:retention', tx => tx.retention.sweep(T0));
+      assert.equal(swept['wallet_offers'], 1);
+      assert.deepEqual(
+        (await run('l', tx => tx.credentials.offers(TN, {}))).map(o => o.id),
+        ['of_0000000000000002'],
+      );
+    });
+
     test('nobody: the public facts, the issuer once it issued, an offer taken once and redeemed once', async () => {
       const run = await school();
       assert.equal(await run('p', tx => tx.credentials.issuer(TN)), null);

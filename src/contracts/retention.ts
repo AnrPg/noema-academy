@@ -135,6 +135,22 @@ export const RETENTION_CATEGORIES: readonly RetentionCategory[] = Object.freeze(
     basis:
       'The record of what was sent to the school’s learning record store is kept while it may be sent again or looked into (GDPR art. 5(1)(e)).',
   },
+  {
+    id: 'wallet_offers',
+    defaultDays: 30,
+    minDays: 1,
+    maxDays: 365,
+    basis:
+      'An offer of a credential to a wallet, with the wallet’s key, is kept, counted from its redemption or else its end, only while a failed transfer may be looked into; the credential itself stays (GDPR art. 5(1)(c), 5(1)(e)).',
+  },
+  {
+    id: 'lti_scores',
+    defaultDays: 365,
+    minDays: 30,
+    maxDays: 1825,
+    basis:
+      'A grade sent to a learning platform, and what the platform answered, is kept, counted from when it was sent or failed, while a teacher may check it arrived; the grade itself stays in the gradebook (GDPR art. 5(1)(e)).',
+  },
 ]);
 export type RetentionCategoryId = (typeof RETENTION_CATEGORIES)[number]['id'];
 export const retentionCategory = (id: string): RetentionCategory | undefined => RETENTION_CATEGORIES.find(c => c.id === id);

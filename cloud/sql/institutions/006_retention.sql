@@ -1163,6 +1163,27 @@ begin
       using p_now, p_limit;
     get diagnostics n = row_count; out := out || jsonb_build_object('lrs_statements', n);
   end if;
+  -- wallet offers, from their redemption, else their end (default 30 days); the grades sent to learning platforms, sent or
+  -- failed, from then (default a year) (phase-5 review S1-19)
+  if to_regclass('inst.credential_offers') is not null then
+    execute 'delete from inst.credential_offers d where d.ctid in (
+              select x.ctid from inst.credential_offers x
+              where coalesce(x.issued_at, x.expires_at) < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''wallet_offers''), 30)
+              limit $2)'
+      using p_now, p_limit;
+    get diagnostics n = row_count; out := out || jsonb_build_object('wallet_offers', n);
+  end if;
+  if to_regclass('inst.lti_scores') is not null then
+    execute 'delete from inst.lti_scores d where d.ctid in (
+              select x.ctid from inst.lti_scores x
+              where x.status in (''sent'', ''failed'')
+                and x.updated_at < $1 - 86400000::bigint * coalesce((select days from inst.retention_policies p
+                                                                     where p.tenant_id = x.tenant_id and p.category = ''lti_scores''), 365)
+              limit $2)'
+      using p_now, p_limit;
+    get diagnostics n = row_count; out := out || jsonb_build_object('lti_scores', n);
+  end if;
   -- an erased client kept for its money (the erasure's tutoring step), once its newest entry is old enough: it goes
   -- with its ledger, packages and bookings (the foreign keys' cascade)
   if to_regclass('inst.tutor_ledger') is not null then

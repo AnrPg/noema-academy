@@ -345,6 +345,16 @@ export function ltiContract(name: string, make: TenancyFactory, queueOf?: () => 
       );
       const after = await run('t', tx => tx.lti.scores(TN, 'lli_essay001'));
       assert.equal(after.find(s => s.id === 'lsc_score001')?.status, 'sent');
+      // retention (phase-5 review S1-19): a score sent or failed goes a year after; one still waiting stays
+      const long = T0 - 400 * 86_400_000;
+      await run('t', tx => tx.lti.addScores([score('lsc_score003', { createdAt: long, nextAt: long })]));
+      assert.deepEqual(
+        (await q.claim(long, 10, 10)).map(w => w.score.id),
+        ['lsc_score003'],
+      );
+      await q.finish('lsc_score003', 1, { status: 'sent', at: long, retryAt: null, httpStatus: 200, error: null, lineItemUrl: null });
+      assert.equal((await run('service:retention', tx => tx.retention.sweep(T0)))['lti_scores'], 1);
+      assert.deepEqual((await run('t', tx => tx.lti.scores(TN, 'lli_essay001'))).map(s => s.id).sort(), ['lsc_score001', 'lsc_score002']);
     });
 
     test('a class’s line items and scores; a platform’s health (the managers’)', async () => {

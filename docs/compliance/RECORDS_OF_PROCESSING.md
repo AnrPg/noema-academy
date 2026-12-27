@@ -377,7 +377,9 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
   registered a platform; teachers: who queued scores. The course roster read from the platform is shown and not kept.
 - **Recipients:** the school's learning platform (its gradebook receives the scores a teacher sends; the school is its
   controller).
-- **Retention:** with the tenant; a launch is deleted a day after it was made; on a person's erasure their links,
+- **Retention:** with the tenant; a launch is deleted a day after it was made; a score sent or failed is deleted a year
+  after (retention category `lti_scores`, 30 days to 5 years: the grade itself stays in the gradebook, P10; phase-5
+  review S1-19); on a person's erasure their links,
   launches and queued scores are deleted and their name as the one who registered a platform or queued scores is
   anonymised; their links are part of their export (`lti_accounts`).
 
@@ -463,7 +465,10 @@ school relies on public task (art. 6(1)(e)) and uses consent where the law asks 
 - **Recipients:** none (a learner may hand a credential to whom they choose, or put it in a wallet of their choice);
   whoever checks a credential sees its status, the institution, what it is for, the dates and the holder's initials only;
   the status list is public and says only which places are revoked.
-- **Retention:** with the tenant; on a person's erasure their offers and awards are deleted and the credentials issued to
+- **Retention:** with the tenant; an offer to a wallet, with the wallet's key (a DID that would recognise the wallet
+  across issuers), is deleted 30 days after it was redeemed or ran out (retention category `wallet_offers`, 1 to 365
+  days: only while a failed transfer may be looked into; phase-5 review S1-19); on a person's erasure their offers and
+  awards are deleted and the credentials issued to
   them are revoked and emptied of their name and documents (the place in the status list stays, so no copy stays valid);
   their name on what they defined, awarded or issued is anonymised; their credentials and awards are part of their export
   (`credentials`, `credential_awards`).

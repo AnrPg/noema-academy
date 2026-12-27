@@ -54,6 +54,9 @@
   key are cryptographically alike, and the issuer URL in what is signed is what binds them (review S1-25);
   `invalid_proof`, `invalid_nonce`, `invalid_token`, `invalid_grant` as the spec names them. Events
   CredentialOfferedToWallet; cred.get_credential_offer shows where an offer stands.
+- An offer is kept 30 days after it was redeemed or ran out (retention category `wallet_offers`, a tenant sets 1 to 365
+  days; phase-5 review S1-19): it holds the wallet's key once taken, a DID that would recognise the wallet across
+  issuers, and is needed only while a failed transfer may be looked into. The credential itself stays.
 
 ### The public check
 
