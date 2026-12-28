@@ -31,6 +31,11 @@ test('the outbox insert casts its event through text', () => {
   assert.match(src, /insert into inst\.outbox \([^)]*\) values \(\$1, \$2, \$3, \$4, \(\$5::text\)::jsonb\)/);
 });
 
+test('pgmq.send names its delay as an integer (pgmq 1.5 also has send(text, jsonb, timestamptz) and send(text, jsonb, jsonb))', () => {
+  const src = readFileSync(new URL('dispatch.ts', dir), 'utf-8');
+  assert.match(src, /pgmq\.send\(\$1, \(\$2::text\)::jsonb, \$3::integer\)/);
+});
+
 const url = process.env['NOEMA_TEST_DATABASE_URL'];
 if (!url) {
   test('the outbox keeps an event as an object: postgres (skipped: no NOEMA_TEST_DATABASE_URL)', { skip: true }, () => undefined);
