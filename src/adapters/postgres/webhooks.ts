@@ -136,7 +136,11 @@ export function pgWebhookStore(tx: SqlClient): WebhookStore {
 export function pgWebhookQueue(sql: SqlClient): WebhookQueue {
   return {
     async fanout(e, body, now) {
-      const rows = await sql.query<{ n: number }>('select inst.webhook_fanout($1::jsonb, $2, $3) as n', [JSON.stringify(e), body, now]);
+      const rows = await sql.query<{ n: number }>('select inst.webhook_fanout(($1::text)::jsonb, $2, $3) as n', [
+        JSON.stringify(e),
+        body,
+        now,
+      ]);
       return rows[0]?.n ?? 0;
     },
     async claim(now, limit) {

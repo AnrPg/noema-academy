@@ -84,8 +84,15 @@ export function createWorker(d: WorkerDeps): Worker {
     },
     async tick() {
       const pass = (o: { readonly outbox: ServerOutbox; readonly queue: MessageQueue }) => dispatch({ ...o, subscriptions });
-      const r = (d.dispatchOnce ? await d.dispatchOnce(pass) : await pass(d)) ?? { messages: 0 };
+      const r = (d.dispatchOnce ? await d.dispatchOnce(pass) : await pass(d)) ?? { messages: 0, unreadable: [] };
       metric('noema.dispatch.messages', r.messages, 'platform.dispatch');
+      // an event that could not be read was set aside so the ones after it go: an error, for the alerts (its seq says
+      // which row of inst.outbox to look at)
+      if (r.unreadable.length)
+        d.tracer.log('error', 'noema.dispatch.unreadable', {
+          'noema.events': r.unreadable.length,
+          'noema.outbox.seq': r.unreadable[0] ?? 0,
+        });
       let consumed = 0;
       for (const [id, h] of handlers) {
         const c = await consume({ queue: d.queue, inbox: d.inbox, now: d.now }, id, h);

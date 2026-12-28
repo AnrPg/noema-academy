@@ -5,6 +5,8 @@ import { pgDispatchOnce, pgInbox, pgJobStore, pgOutbox, pgQueue, pgTaskLease } f
 import { NoemaError } from '../kernel/errors.ts';
 import { errorAttributes } from '../interfaces/invoke.ts';
 import { createTracer, discardTracer } from '../adapters/otel/tracer.ts';
+import { scrub } from '../adapters/otel/pii.ts';
+import type { Tracer } from '../ports/telemetry.ts';
 import { otlpSink } from '../adapters/otel/otlp.ts';
 import { filesFrom, otlpHeaders } from './settings.ts';
 import { pgFileGarbage } from '../adapters/postgres/submissions.ts';
@@ -78,6 +80,41 @@ export async function hmacHex(keyHex: string, message: string): Promise<string> 
   return Buffer.from(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message))).toString('hex');
 }
 
+/**
+ * The worker's warnings and errors on stderr too (`kubectl logs`), whether or not a collector is configured: a loop that
+ * failed every second used to say so only to OTLP (the outbox's rollback alerts of 2026-12). One JSON line, with the
+ * attributes the PII allowlist lets out (src/adapters/otel/pii.ts) and nothing else. The same line (name and error code)
+ * is written at most once per `everyMs`; the next one says how many were held back meanwhile.
+ */
+export function withStderrLogs(
+  t: Tracer,
+  now: () => number,
+  write: (line: string) => void = line => {
+    process.stderr.write(line);
+  },
+  everyMs = 60_000,
+): Tracer {
+  const last = new Map<string, { at: number; held: number }>();
+  return {
+    ...t,
+    log(level, name, attributes, span) {
+      t.log(level, name, attributes, span);
+      if (level !== 'warn' && level !== 'error') return;
+      const attrs = scrub(attributes).attributes;
+      const key = `${name}|${String(attrs['error.code'] ?? '')}`;
+      const at = now();
+      const seen = last.get(key);
+      if (seen && at - seen.at < everyMs) {
+        seen.held++;
+        return;
+      }
+      last.set(key, { at, held: 0 });
+      const held = seen?.held ? { 'noema.held_back': seen.held } : {};
+      write(JSON.stringify({ time: new Date(at).toISOString(), level, event: name, ...attrs, ...held }) + '\n');
+    },
+  };
+}
+
 export function runWorker(env: NodeJS.ProcessEnv): void {
   const url = env['NOEMA_DATABASE_URL'];
   if (!url) throw new Error('NOEMA_DATABASE_URL is not set');
@@ -92,7 +129,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
     process.exit(1);
   });
   const endpoint = env['OTEL_EXPORTER_OTLP_ENDPOINT'];
-  const tracer = endpoint
+  const otelTracer = endpoint
     ? createTracer({
         sink: otlpSink({
           endpoint,
@@ -108,6 +145,7 @@ export function runWorker(env: NodeJS.ProcessEnv): void {
         random: randomFill,
       })
     : discardTracer(Date.now, randomFill);
+  const tracer = withStderrLogs(otelTracer, Date.now);
   const worker = createWorker({
     outbox: pgOutbox(sql),
     queue: pgQueue(sql),

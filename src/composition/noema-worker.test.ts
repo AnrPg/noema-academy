@@ -42,7 +42,7 @@ test('dispatch: no subscriber → no message (the event stays in the outbox unti
   const p = plumbing();
   await p.outbox.append([ev('JobCancelled')]);
   let r = await dispatch(p);
-  assert.deepEqual(r, { read: 1, queued: 0, messages: 0, unsubscribed: 1 });
+  assert.deepEqual(r, { read: 1, queued: 0, messages: 0, unsubscribed: 1, unreadable: [] });
   assert.equal(p.outbox.rows()[0]?.dispatched, true);
   assert.equal(p.outbox.rows()[0]?.queued, false);
 
@@ -51,11 +51,11 @@ test('dispatch: no subscriber → no message (the event stays in the outbox unti
   p.subscriptions.add({ id: 'other', kind: 'webhook', events: ['AssignmentPublished'] });
   await p.outbox.append([ev('JobCancelled')]);
   r = await dispatch(p);
-  assert.deepEqual(r, { read: 1, queued: 1, messages: 2, unsubscribed: 0 });
+  assert.deepEqual(r, { read: 1, queued: 1, messages: 2, unsubscribed: 0, unreadable: [] });
   assert.equal(p.queue.size('audit'), 1);
   assert.equal(p.queue.size('projection_jobs'), 1);
   assert.equal(p.queue.size('other'), 0);
-  assert.deepEqual(await dispatch(p), { read: 0, queued: 0, messages: 0, unsubscribed: 0 }, 'an event is dispatched once');
+  assert.deepEqual(await dispatch(p), { read: 0, queued: 0, messages: 0, unsubscribed: 0, unreadable: [] }, 'an event is dispatched once');
 
   // retention: dispatched events older than the window go
   p.clock.advance(31 * 86_400_000);
@@ -296,4 +296,53 @@ test('S1-R2-15: the worker does not load the API’s composition (it imports nei
   const src = (f: string): string => readFileSync(new URL(f, import.meta.url), 'utf8');
   for (const f of ['./noema-worker-node.ts', './noema-worker.ts', './settings.ts', '../contracts/scopes.ts'])
     assert.doesNotMatch(src(f), /from '\.\/api\.ts'|from '\.\.\/composition\/api\.ts'/, f);
+});
+
+test('dispatch: an event it cannot read is set aside and reported, and the events after it still go (the 2026-12 outbox)', async () => {
+  const p = plumbing();
+  p.subscriptions.add({ id: 'audit', kind: 'context', events: ['JobCancelled'] });
+  const good = ev('JobCancelled');
+  const marked: { seqs: readonly number[]; queued: boolean }[] = [];
+  const outbox = {
+    ...p.outbox,
+    pending: () =>
+      Promise.resolve([
+        { seq: 1, event: JSON.stringify(good) as unknown as CloudEvent, at: T0 },
+        { seq: 2, event: null as unknown as CloudEvent, at: T0 },
+        { seq: 3, event: good, at: T0 },
+      ]),
+    markDispatched: (seqs: readonly number[], queued: boolean) => (marked.push({ seqs, queued }), Promise.resolve()),
+  };
+  const r = await dispatch({ outbox, queue: p.queue, subscriptions: p.subscriptions });
+  assert.deepEqual(r, { read: 3, queued: 1, messages: 1, unsubscribed: 0, unreadable: [1, 2] });
+  assert.equal(p.queue.size('audit'), 1);
+  assert.deepEqual(marked, [
+    { seqs: [3], queued: true },
+    { seqs: [1, 2], queued: false },
+  ]);
+});
+
+test('worker logs: warnings and errors also go to stderr, allowlisted, the same line once a minute', async () => {
+  const { withStderrLogs } = await import('./noema-worker-node.ts');
+  const base = memoryTracer(() => T0);
+  let now = T0;
+  const lines: string[] = [];
+  const t = withStderrLogs(
+    base,
+    () => now,
+    l => lines.push(l),
+  );
+  t.log('info', 'noema.worker.tick', {});
+  t.log('error', 'noema.worker.tick', { 'error.code': 'internal.unexpected', student: 'Ana' });
+  t.log('error', 'noema.worker.tick', { 'error.code': 'internal.unexpected' });
+  now += 61_000;
+  t.log('error', 'noema.worker.tick', { 'error.code': 'internal.unexpected' });
+  assert.equal(lines.length, 2);
+  const first = JSON.parse(lines[0] ?? '{}') as Record<string, unknown>;
+  assert.equal(first['event'], 'noema.worker.tick');
+  assert.equal(first['error.code'], 'internal.unexpected');
+  assert.equal(first['student'], undefined, 'nothing outside the allowlist');
+  assert.equal((JSON.parse(lines[1] ?? '{}') as Record<string, unknown>)['noema.held_back'], 1);
+  await t.flush();
+  assert.equal(base.batches.flatMap(b => b.logs).length, 4, 'every line still goes to the tracer');
 });

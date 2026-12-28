@@ -5,6 +5,9 @@
  *
  * • A queue only with a subscriber: an event nobody subscribes to is marked dispatched and stays in the outbox until
  *   retention purges it; it is never enqueued.
+ * • An event the dispatcher cannot read (not an object with a string type and source) is set aside the same way and
+ *   reported by its seq: it never holds up the events after it (the outbox of 2026-12, whose events were JSON strings,
+ *   rolled back every pass and dispatched nothing).
  * • At least once on the wire, once in effect: a consumer claims each event id in its inbox (with a lease, so the claim
  *   of a worker that died is taken over) and marks it done only after the handler succeeded, so a message delivered
  *   twice runs once and none is lost; a handler that fails releases its claim and the message shows again after a
@@ -64,7 +67,17 @@ export interface DispatchReport {
   readonly messages: number;
   /** events left in the outbox for retention (no subscriber) */
   readonly unsubscribed: number;
+  /** the seqs of events that could not be read: set aside (marked dispatched, never queued), for the alerts */
+  readonly unreadable: readonly number[];
 }
+
+/** an event the dispatcher can route: an object whose type and source are strings */
+const readable = (e: unknown): e is CloudEvent =>
+  typeof e === 'object' &&
+  e !== null &&
+  !Array.isArray(e) &&
+  typeof (e as { type?: unknown }).type === 'string' &&
+  typeof (e as { source?: unknown }).source === 'string';
 
 /** One pass of the dispatcher: up to `batch` outbox events into their subscribers' queues. */
 export async function dispatch(
@@ -74,8 +87,13 @@ export async function dispatch(
   const rows = await d.outbox.pending(batch);
   const queued: number[] = [];
   const skipped: number[] = [];
+  const unreadable: number[] = [];
   let messages = 0;
   for (const row of rows) {
+    if (!readable(row.event)) {
+      unreadable.push(row.seq);
+      continue;
+    }
     const subs = d.subscriptions.of(row.event);
     if (!subs.length) {
       skipped.push(row.seq);
@@ -88,8 +106,8 @@ export async function dispatch(
     queued.push(row.seq);
   }
   if (queued.length) await d.outbox.markDispatched(queued, true);
-  if (skipped.length) await d.outbox.markDispatched(skipped, false);
-  return { read: rows.length, queued: queued.length, messages, unsubscribed: skipped.length };
+  if (skipped.length || unreadable.length) await d.outbox.markDispatched([...skipped, ...unreadable], false);
+  return { read: rows.length, queued: queued.length, messages, unsubscribed: skipped.length, unreadable };
 }
 
 export type EventHandler = (event: CloudEvent) => Promise<void>;
