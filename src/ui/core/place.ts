@@ -37,11 +37,16 @@ export interface Placement {
   readonly maxWidth: number;
 }
 
-export function place(anchor: Box, panel: Size, viewport: Size, o: PlaceOptions): Placement {
+/** The space a panel may use: the window, or the part of it that shows (visibleArea(), its top and left past 0). */
+export type Viewport = Size & { readonly top?: number; readonly left?: number };
+
+export function place(anchor: Box, panel: Size, viewport: Viewport, o: PlaceOptions): Placement {
   const gap = o.gap ?? 6,
     margin = o.margin ?? 8;
-  const below = viewport.height - (anchor.top + anchor.height) - gap - margin;
-  const above = anchor.top - gap - margin;
+  const vt = viewport.top ?? 0,
+    vl = viewport.left ?? 0;
+  const below = vt + viewport.height - (anchor.top + anchor.height) - gap - margin;
+  const above = anchor.top - vt - gap - margin;
   const want = o.side ?? 'below';
   const fits = (room: number): boolean => panel.height <= room;
   const side: 'below' | 'above' =
@@ -56,6 +61,6 @@ export function place(anchor: Box, panel: Size, viewport: Size, o: PlaceOptions)
   const startEdge = o.dir === 'rtl' ? anchor.left + anchor.width - width : anchor.left;
   const endEdge = o.dir === 'rtl' ? anchor.left : anchor.left + anchor.width - width;
   const raw = align === 'center' ? anchor.left + (anchor.width - width) / 2 : align === 'start' ? startEdge : endEdge;
-  const left = Math.min(Math.max(raw, margin), viewport.width - margin - width);
+  const left = Math.min(Math.max(raw, vl + margin), vl + viewport.width - margin - width);
   return { left: Math.round(left), top: Math.round(top), side, maxHeight: Math.floor(room), maxWidth };
 }

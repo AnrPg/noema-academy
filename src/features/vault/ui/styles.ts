@@ -329,13 +329,13 @@ export const VAULT_CSS = css`
   }
   .vt-preview iframe {
     width: 100%;
-    height: 70vh;
+    height: calc(var(--fit-h, 100dvh) * 0.7);
     border: 0;
   }
   .vt-preview img,
   .vt-preview video {
     max-width: 100%;
-    max-height: 70vh;
+    max-height: calc(var(--fit-h, 100dvh) * 0.7);
     object-fit: contain;
   }
   .vt-preview audio {
@@ -344,7 +344,7 @@ export const VAULT_CSS = css`
   .vt-preview pre {
     width: 100%;
     align-self: stretch;
-    max-height: 70vh;
+    max-height: calc(var(--fit-h, 100dvh) * 0.7);
     overflow: auto;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

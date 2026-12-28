@@ -314,12 +314,12 @@
 .vw-mailhead + .vw-frame {
   position: relative;
   inset: auto;
-  height: 70vh;
+  height: calc(var(--fit-h, 100dvh) * 0.7);
   width: min(860px, 100%);
 }
 .vw-media {
   max-width: 100%;
-  max-height: 80vh;
+  max-height: calc(var(--fit-h, 100dvh) * 0.8);
 }
 .vw-yt {
   background: #000;

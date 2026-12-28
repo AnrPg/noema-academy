@@ -16,7 +16,7 @@
   font-weight: 600;
 }
 .cm-attachchips {
-  max-height: 42vh;
+  max-height: calc(var(--fit-h, 100dvh) * 0.42);
   overflow: auto;
   margin: var(--space-2) 0;
 }
@@ -29,7 +29,7 @@
   gap: 6px;
   margin: 10px 0;
   padding-inline-start: 22px;
-  max-height: 48vh;
+  max-height: calc(var(--fit-h, 100dvh) * 0.48);
   overflow: auto;
 }
 .cm-attachlist li {

@@ -12,6 +12,7 @@ import { NoemaElement } from '../core/element.ts';
 import { uid } from '../core/focus.ts';
 import { openOverlay } from '../core/overlays.ts';
 import { place } from '../core/place.ts';
+import { visibleArea } from '../core/viewport.ts';
 import { base, panel } from '../core/styles.ts';
 import { icon } from './icons.ts';
 
@@ -113,12 +114,10 @@ export class NoemaTip extends NoemaElement {
     if (!p || !b || !w) return;
     const a = b.getBoundingClientRect(),
       r = p.getBoundingClientRect();
-    const at = place(
-      { left: a.left, top: a.top, width: a.width, height: a.height },
-      { width: r.width, height: r.height },
-      { width: w.innerWidth, height: w.innerHeight },
-      { dir: this.uiDir, align: 'center' },
-    );
+    const at = place({ left: a.left, top: a.top, width: a.width, height: a.height }, { width: r.width, height: r.height }, visibleArea(w), {
+      dir: this.uiDir,
+      align: 'center',
+    });
     Object.assign(p.style, { left: `${at.left}px`, top: `${at.top}px`, maxWidth: `${at.maxWidth}px` });
   };
 

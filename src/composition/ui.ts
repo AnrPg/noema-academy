@@ -8,6 +8,11 @@ import { noemaI18n } from '../adapters/browser/i18n.ts';
 import { conversationsWindow, type MountedTutor } from './conversations-window.ts';
 import { mdElement } from './tutor-page.ts';
 import { createApp } from './ui-root.ts';
+import { trackVisibleArea, watchFloating } from '../ui/core/viewport.ts';
+
+// every dialog, sheet, menu and popover of every screen fits the part of the screen that shows (docs/UI_MAP.md "Small screens")
+trackVisibleArea(window);
+watchFloating(document);
 
 const app = createApp();
 const page = window as unknown as Record<string, unknown>;

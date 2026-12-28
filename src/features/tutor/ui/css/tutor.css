@@ -543,7 +543,7 @@ body.ns-on .drawer .composer .send {
     inset-inline-start: 0;
     inset-inline-end: 0;
     width: 100%;
-    height: 88dvh;
+    height: min(88dvh, calc(var(--fit-h, 100dvh) - 24px));
     border-inline-start: 0;
     border-top: 1px solid var(--line);
     border-radius: 22px 22px 0 0;

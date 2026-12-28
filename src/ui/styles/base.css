@@ -1720,7 +1720,7 @@ textarea.answer:focus {
 }
 .modal .box.kmapbox {
   max-width: 760px;
-  max-height: 86vh;
+  max-height: calc(var(--fit-h, 100dvh) - 2 * var(--space-4));
   overflow: auto;
 }
 .kmapch {
@@ -2364,14 +2364,17 @@ select.sel {
   inset: 0;
   z-index: var(--z-modal);
   display: grid;
-  place-items: center;
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: var(--space-4);
   background: rgba(15, 17, 25, 0.45);
   animation: viewIn 0.25s;
 }
 .modal .box {
   width: min(560px, 100%);
-  max-height: 90vh;
+  margin: auto; /* in the middle, and never past the top when taller (place-items: center would cut it) */
+  max-height: calc(var(--fit-h, 100dvh) - 2 * var(--space-4));
+  overscroll-behavior: contain;
   overflow: auto;
   background: var(--card);
   border-radius: 24px;

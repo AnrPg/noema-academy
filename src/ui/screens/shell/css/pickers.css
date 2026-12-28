@@ -29,7 +29,8 @@
   inset: 0;
   z-index: 100;
   display: grid;
-  place-items: center;
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: var(--space-4);
   background: color-mix(in srgb, var(--bg) 70%, rgba(20, 22, 30, 0.55));
   backdrop-filter: blur(10px);
@@ -85,7 +86,9 @@
 }
 .noema-ovbox {
   width: min(760px, 100%);
-  max-height: 92vh;
+  margin: auto; /* in the middle, and never past the top when taller */
+  max-height: calc(var(--fit-h, 100dvh) - 2 * var(--space-4));
+  overscroll-behavior: contain;
   overflow: auto;
   background: var(--card);
   border: 1px solid var(--line);

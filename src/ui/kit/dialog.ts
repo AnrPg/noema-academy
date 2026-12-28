@@ -49,8 +49,11 @@ export class NoemaDialog extends NoemaElement {
         display: contents;
       }
       dialog {
+        /* in the part of the screen that shows (src/ui/core/viewport.ts): above the keyboard, under the browser's bars */
+        top: var(--vvt, 0px);
+        bottom: max(0px, calc(100% - var(--vvt, 0px) - var(--vvh, 100%)));
         width: min(520px, calc(100vw - 32px));
-        max-height: min(86dvh, 820px);
+        max-height: min(calc(var(--fit-h, 100dvh) - 32px), 820px);
         padding: 0;
         border: 1px solid var(--u-line);
         border-radius: var(--u-r);
@@ -81,6 +84,7 @@ export class NoemaDialog extends NoemaElement {
           width: 100vw;
           max-width: 100vw;
           margin: auto 0 0;
+          max-height: calc(var(--fit-h, 100dvh) - 24px);
           border-end-start-radius: 0;
           border-end-end-radius: 0;
           padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -89,8 +93,8 @@ export class NoemaDialog extends NoemaElement {
       @media (min-width: 760px) {
         :host([placement='sheet']) dialog {
           width: 440px;
-          height: 100dvh;
-          max-height: 100dvh;
+          height: var(--fit-h, 100dvh);
+          max-height: var(--fit-h, 100dvh);
           margin: 0 0 0 auto;
           margin-inline: auto 0;
           border-start-end-radius: 0;
@@ -128,7 +132,9 @@ export class NoemaDialog extends NoemaElement {
       .body {
         padding: 6px 20px 16px;
         overflow: auto;
+        overscroll-behavior: contain;
         flex: 1;
+        min-height: 0;
         line-height: 1.5;
       }
       .actions {

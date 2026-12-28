@@ -8,6 +8,7 @@ import { deepActiveElement, rememberFocus } from '../core/focus.ts';
 import { moveIndex, typeahead } from '../core/keys.ts';
 import { openOverlay, openOverlays } from '../core/overlays.ts';
 import { place } from '../core/place.ts';
+import { fitInside, visibleArea } from '../core/viewport.ts';
 import { provideServices, requestServices } from '../core/services.ts';
 import { createRouter, memoryHash } from '../router/router.ts';
 import { defineRoutes, splitHash, type ParamsOf } from '../router/routes.ts';
@@ -83,6 +84,52 @@ describe('place', () => {
   test('centred tips', () => {
     const p = place({ left: 100, top: 10, width: 24, height: 24 }, { width: 100, height: 40 }, phone, { dir: 'ltr', align: 'center' });
     assert.equal(p.left, 62);
+  });
+});
+
+describe('the visible area', () => {
+  test('place() inside a visible area that starts below the top (a bar over the page): never above it', () => {
+    const area = { top: 56, left: 0, width: 390, height: 616 };
+    const p = place({ left: 10, top: 600, width: 40, height: 40 }, { width: 200, height: 900 }, area, { dir: 'ltr' });
+    assert.equal(p.side, 'above');
+    assert.equal(p.maxHeight, 600 - 6 - 8 - 56);
+    assert.ok(p.top + Math.min(900, p.maxHeight) <= 600 - 6);
+  });
+  test('visibleArea(): the window when there is no visualViewport (no bars, no keyboard)', () => {
+    const a = visibleArea(window);
+    assert.equal(a.top, 0);
+    assert.ok(a.height > 0 && a.width > 0);
+  });
+  const phone = { top: 0, left: 0, width: 360, height: 560 };
+  test('fitInside(): a panel that is inside stays where it is', () => {
+    assert.deepEqual(fitInside({ left: 20, top: 100, width: 200, height: 200 }, 200, phone, null), { dx: 0, dy: 0, maxHeight: null });
+  });
+  test('fitInside(): a list past the foot under its button goes above it when there is more room there', () => {
+    const anchor = { left: 300, top: 470, width: 44, height: 44 };
+    const panel = { left: 120, top: 520, width: 230, height: 300 };
+    const f = fitInside(panel, 300, phone, anchor);
+    assert.equal(panel.top + f.dy + 300, 470 - 6, 'its foot 6 px above the button');
+    assert.equal(f.maxHeight, null, 'whole: it fits above');
+  });
+  test('fitInside(): taller than the room on both sides: the larger side, its height cut, it scrolls', () => {
+    const anchor = { left: 10, top: 250, width: 40, height: 40 };
+    const f = fitInside({ left: 10, top: 296, width: 260, height: 900 }, 900, phone, anchor);
+    assert.equal(f.maxHeight, 560 - 296 - 8, 'below has more room (264 vs 236)');
+    assert.equal(f.dy, 0);
+  });
+  test('fitInside(): no button known: pushed inside, never past the top', () => {
+    const f = fitInside({ left: 200, top: 500, width: 250, height: 120 }, 120, phone, null);
+    assert.equal(500 + f.dy + 120, 560 - 8);
+    assert.equal(200 + f.dx + 250, 360 - 8, 'and inside the width');
+    const g = fitInside({ left: 0, top: 300, width: 100, height: 2000 }, 2000, phone, null);
+    assert.equal(300 + g.dy, 8);
+    assert.equal(g.maxHeight, 560 - 16);
+  });
+  test('fitInside(): a panel that already scrolls (its own max-height) may grow back to the height of its content', () => {
+    const anchor = { left: 300, top: 470, width: 44, height: 44 };
+    const f = fitInside({ left: 120, top: 520, width: 230, height: 220 }, 400, phone, anchor);
+    assert.equal(f.maxHeight, null, 'the 400 px it wants fit above the button');
+    assert.equal(520 + f.dy, 470 - 6 - 400);
   });
 });
 
