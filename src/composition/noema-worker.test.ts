@@ -346,3 +346,21 @@ test('worker logs: warnings and errors also go to stderr, allowlisted, the same 
   await t.flush();
   assert.equal(base.batches.flatMap(b => b.logs).length, 4, 'every line still goes to the tracer');
 });
+
+test("every queue the worker subscribes to is created by the institution SQL (pgmq.create needs the owner, not the worker's role)", async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const { WEBHOOK_SUBSCRIBER } = await import('../features/integrations/application/webhooks.ts');
+  const { LRS_SUBSCRIBER } = await import('../features/integrations/application/lrs/deliver.ts');
+  const { ERASURE_SUBSCRIBER } = await import('../features/compliance/application/retention.ts');
+  const { CRED_SWEEP_SUBSCRIBER } = await import('../features/credentials/application/vc/sweep.ts');
+  const dir = new URL('../../cloud/sql/institutions/', import.meta.url);
+  const sql = readdirSync(dir)
+    .filter(f => f.endsWith('.sql'))
+    .map(f => readFileSync(new URL(f, dir), 'utf-8'))
+    .join('\n');
+  const ids = [WEBHOOK_SUBSCRIBER, LRS_SUBSCRIBER.id, ERASURE_SUBSCRIBER.id, CRED_SWEEP_SUBSCRIBER.id];
+  assert.deepEqual(
+    ids.filter(id => !sql.includes(`pgmq.create('${id}')`)),
+    [],
+  );
+});
