@@ -21,7 +21,7 @@ export function pgOutbox(sql: SqlClient): ServerOutbox {
     async append(events: readonly CloudEvent[]) {
       for (const e of events)
         await sql.query(
-          'insert into inst.outbox (event_id, type, source, tenant_id, event) values ($1, $2, $3, $4, $5) on conflict (event_id) do nothing',
+          'insert into inst.outbox (event_id, type, source, tenant_id, event) values ($1, $2, $3, $4, ($5::text)::jsonb) on conflict (event_id) do nothing',
           [e.id, e.type, e.source, e.tenantid ?? null, JSON.stringify(e)],
         );
     },
@@ -66,7 +66,7 @@ export function pgQueue(sql: SqlClient): MessageQueue {
     ensure,
     async send(q, body, delaySec = 0) {
       await ensure(q);
-      const rows = await sql.query<{ send: string | number }>('select pgmq.send($1, $2::jsonb, $3) as send', [
+      const rows = await sql.query<{ send: string | number }>('select pgmq.send($1, ($2::text)::jsonb, $3) as send', [
         q,
         JSON.stringify(body),
         delaySec,
@@ -175,7 +175,7 @@ export function pgJobStore(sql: SqlClient): JobStore {
     async create(j: NewJob, now) {
       const r = await one(
         `insert into inst.jobs (id, operation, owner, tenant_id, input, state, run_after, created_at, updated_at)
-         values ($1, $2, $3, $4, $5::jsonb, 'queued', $6, $7, $7) returning *`,
+         values ($1, $2, $3, $4, ($5::text)::jsonb, 'queued', $6, $7, $7) returning *`,
         [
           j.id,
           j.operation,
@@ -220,7 +220,7 @@ export function pgJobStore(sql: SqlClient): JobStore {
     },
     async checkpoint(id, worker, progress, state, now, leaseMs) {
       const rows = await sql.query(
-        `update inst.jobs set progress = $3, checkpoint = $4::jsonb, updated_at = $5,
+        `update inst.jobs set progress = $3, checkpoint = ($4::text)::jsonb, updated_at = $5,
                 lease_until = $5::timestamptz + make_interval(secs => $6::double precision / 1000)
          where id = $1 and worker = $2 and state = 'running' returning 1`,
         [id, worker, progress, JSON.stringify(state ?? null), iso(now), leaseMs],
@@ -229,7 +229,7 @@ export function pgJobStore(sql: SqlClient): JobStore {
     },
     async finish(id, worker, outcome, now) {
       const rows = await sql.query(
-        `update inst.jobs set state = $3, result = $4::jsonb, error = $5::jsonb, updated_at = $6, lease_until = null,
+        `update inst.jobs set state = $3, result = ($4::text)::jsonb, error = ($5::text)::jsonb, updated_at = $6, lease_until = null,
                 progress = case when $3 = 'done' then 1 else progress end
          where id = $1 and worker = $2 and state = 'running' returning 1`,
         [

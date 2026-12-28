@@ -292,7 +292,7 @@ export function pgLessonStore(tx: SqlClient): LessonStore {
     async addGroups(groups) {
       for (const g of groups)
         await tx.query(
-          `insert into inst.class_groups (${GROUP}) values ($1, $2, $3, $4, $5, $6::text[], $7, $8::jsonb, $9, $10, $11, $12, $13, $14, $15)`,
+          `insert into inst.class_groups (${GROUP}) values ($1, $2, $3, $4, $5, $6::text[], $7, ($8::text)::jsonb, $9, $10, $11, $12, $13, $14, $15)`,
           [
             g.id,
             g.tenantId,
