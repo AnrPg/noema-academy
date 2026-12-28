@@ -66,7 +66,7 @@ export function pgQueue(sql: SqlClient): MessageQueue {
     ensure,
     async send(q, body, delaySec = 0) {
       await ensure(q);
-      const rows = await sql.query<{ send: string | number }>('select pgmq.send($1, ($2::text)::jsonb, $3) as send', [
+      const rows = await sql.query<{ send: string | number }>('select pgmq.send($1, ($2::text)::jsonb, $3::integer) as send', [
         q,
         JSON.stringify(body),
         delaySec,
