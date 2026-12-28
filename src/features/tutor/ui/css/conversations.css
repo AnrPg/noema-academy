@@ -4,7 +4,7 @@
 /* a window in the middle of the screen: the conversations with the tutor, every subject grouped by Roadmap and step (shell.js convos) */
 .ns-modal.ns-mdwin {
   width: min(760px, calc(100% - 32px));
-  height: min(84vh, 820px);
+  height: min(calc(var(--fit-h, 100dvh) * 0.84), 820px);
   padding: 0;
   gap: 0;
   overflow: hidden;

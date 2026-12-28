@@ -310,6 +310,8 @@
   z-index: 40;
   display: flex;
   flex-direction: column;
+  overflow-y: auto; /* on a short screen the whole panel scrolls: the box to write in never falls off its foot */
+  overscroll-behavior: contain;
   gap: 8px;
   padding: 12px;
   background: var(--bg, #fff);

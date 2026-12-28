@@ -231,7 +231,7 @@ export const REPORT_CSS = css`
   .nr-bigshot img {
     display: block;
     max-width: 100%;
-    max-height: 70vh;
+    max-height: calc(var(--fit-h, 100dvh) * 0.7);
     border: 1px solid var(--u-line);
     border-radius: 12px;
   }

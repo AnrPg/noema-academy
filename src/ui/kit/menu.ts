@@ -19,6 +19,7 @@ import { uid } from '../core/focus.ts';
 import { isPrintable, moveIndex, typeahead } from '../core/keys.ts';
 import { openOverlay } from '../core/overlays.ts';
 import { place } from '../core/place.ts';
+import { visibleArea } from '../core/viewport.ts';
 import { base, control, panel } from '../core/styles.ts';
 import { icon, isIconName } from './icons.ts';
 
@@ -363,12 +364,10 @@ export class NoemaMenu extends NoemaElement {
     p.style.maxHeight = '';
     const a = t.getBoundingClientRect(),
       r = p.getBoundingClientRect();
-    const at = place(
-      { left: a.left, top: a.top, width: a.width, height: a.height },
-      { width: r.width, height: r.height },
-      { width: w.innerWidth, height: w.innerHeight },
-      { dir: this.uiDir, align: this.align },
-    );
+    const at = place({ left: a.left, top: a.top, width: a.width, height: a.height }, { width: r.width, height: r.height }, visibleArea(w), {
+      dir: this.uiDir,
+      align: this.align,
+    });
     Object.assign(p.style, { left: `${at.left}px`, top: `${at.top}px`, maxHeight: `${at.maxHeight}px`, maxWidth: `${at.maxWidth}px` });
   };
 

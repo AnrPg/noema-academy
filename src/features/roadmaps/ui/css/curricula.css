@@ -116,7 +116,7 @@
 .noema-ovbox.cm-full {
   width: 100vw;
   max-width: none;
-  height: 100dvh;
+  height: var(--fit-h, 100dvh);
   max-height: none;
   border-radius: 0;
   padding: 0;

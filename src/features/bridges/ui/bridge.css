@@ -165,7 +165,7 @@
   right: 8px;
   bottom: 8px;
   width: auto;
-  max-height: 70vh;
+  max-height: calc(var(--fit-h, 100dvh) * 0.7);
   overflow: auto;
 }
 .nb-cardhead {

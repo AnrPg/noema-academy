@@ -209,6 +209,22 @@ still too wide (one huge fraction) is drawn smaller until it fits — never a si
 formulas as short steps or aligned lines (src/features/tutor/domain/prompts.ts). Formulas are taken out of the text before the
 Markdown runs (src/features/study/ui/text.ts protectMath), so its _ * \\ | never break them.
 
+### Popups fit the part of the screen that shows
+On a phone the browser's address bar, its bottom toolbar, the system's navigation bar and the keyboard take part of the window, so
+`100vh` (and often `innerHeight`) is taller than what shows. src/ui/core/viewport.ts measures what shows (visualViewport, less the
+safe areas) and keeps it in `--vvh` / `--vvt` on `<html>`; fit.css builds `--fit-h` from them. The rules, on every screen and on a
+computer too:
+- every dialog, sheet, window and side panel is at most `--fit-h` tall, sits in the part that shows (above the keyboard, under a
+  bar over the page) and scrolls inside; its row of buttons (`.row`, `.ns-fitrow`, `.actions`, `.acts`, `.foot` as the last child of
+  `.modal .box`, `.noema-ovbox`, `.ns-modal`, `.ns-mdbody`) stays pinned at its foot; the kit's `<noema-dialog>` keeps its actions
+  outside the scrolling text. A height for something that floats uses `var(--fit-h)`, never `vh`;
+- a menu, list, tip or popover that opens next to a control is moved inside the part that shows when any of it falls outside:
+  above its control when there is more room there, else shorter with its own scroll (viewport.ts `watchFloating`: the selectors
+  in `FLOATING`, any `[role=menu]`, `[role=listbox]` or `[data-fit]`). The kit's `<noema-menu>` and `<noema-tip>` place
+  themselves with place() inside `visibleArea()`. A new kind of popover uses the kit, or carries `data-fit`;
+- a bar with an open ⋮ list rises above the companion's layer, which would cover the list.
+tests/overlay_fit.js checks it on a 320 px phone, a phone whose browser bars take 104 px, a phone held sideways and a desktop.
+
 ### The tutor's chat
 The reader stays where they read: a new turn brings the learner's message to the top and the answer grows below it without
 moving the page; ↓ (round, over the end of the talk) brings back the latest; ■ replaces ➤ while it writes. Under each message,

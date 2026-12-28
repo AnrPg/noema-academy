@@ -44,6 +44,7 @@ suites() {
   run enginelib node "$ROOT/tests/enginelib.js"         # the engine library of sim-spec@1: the core, the catalogue, the golden checks of every engine (docs/INTERACTIVE_LIBRARY.md)
   run h5p_import python3 "$ROOT/tests/h5p_import.py"   # H5P import into the exercise types (docs/INTERACTIVE_AUTHORING.md §H5P)
   run shell node "$ROOT/tests/shell.js" "$T"
+  run overlay_fit node "$ROOT/tests/overlay_fit.js" "$T"   # every dialog, sheet, window, menu and popover fits the part of the screen that shows: 320 px, browser bars over the page, sideways, desktop (src/ui/core/viewport.ts, docs/UI_MAP.md "Popups fit the part of the screen that shows")
   run visual_render node "$ROOT/tests/visual_render.js"   # the visual blind solve: a picture exercise rendered as the learner sees it, masks on, nothing of the key (Q5d)
   run subject_switch node "$ROOT/tests/subject_switch.js" "$T"   # opening another subject reopens that one, even over a slow network
   run notices node "$ROOT/tests/notices.js" "$T"   # news (a step ready, a new part…): at most 2 toasts at once, the rest in the 🔔 until cleared
