@@ -12,7 +12,7 @@ scripts/svgkit.py).
 """
 import json, os, zipfile
 
-PLUGIN_VERSION = '1.6.0'
+PLUGIN_VERSION = '1.7.0'
 DESCRIPTION = ('Noema Academy: a demanding personal tutor over your own sources in this chat (tutor mode), turn study sources into '
                'interactive subject packs and Roadmaps, index large books once on the server '
                '(search, chunk-by-chunk reading, a checked coverage ledger), and add languages to language courses — saved straight '
@@ -123,6 +123,8 @@ def build_plugins(root, site_url, pack_zip, lang_zip, out_dir):
     """→ the two zip paths."""
     os.makedirs(out_dir, exist_ok=True)
     mcp_url = site_url.rstrip('/') + '/mcp'
+    # Codex hides a plugin's tools past a byte budget of tool definitions (src/connector/listing.ts): it connects to the compact endpoint
+    codex_mcp_url = mcp_url + '/compact'
     skills = {
         'noema-pack-builder': _skill_files(pack_zip, 'noema-pack-builder'),
         'noema-language-builder': _skill_files(lang_zip, 'noema-language-builder'),
@@ -164,7 +166,7 @@ def build_plugins(root, site_url, pack_zip, lang_zip, out_dir):
                 'extensions': {'com.openai': {'interface': {'displayName': 'Noema Academy', 'shortDescription': 'Study packs, Roadmaps and an index of your study sources',
                                                             'category': 'Education', 'websiteURL': site_url}}}}
     mcp_portable = {'$schema': 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
-                    'mcpServers': {'noema-academy': {'type': 'streamable-http', 'url': mcp_url}}}
+                    'mcpServers': {'noema-academy': {'type': 'streamable-http', 'url': codex_mcp_url}}}
     legacy = {**meta, 'skills': './skills/', 'mcpServers': './.mcp.json',
               'interface': {'displayName': 'Noema Academy', 'shortDescription': 'Study packs, Roadmaps and an index of your study sources', 'category': 'Education'}}
     market = {'name': 'noema-academy-local', 'interface': {'displayName': 'Noema Academy'},
@@ -175,12 +177,12 @@ def build_plugins(root, site_url, pack_zip, lang_zip, out_dir):
         _write(z, base + 'plugin.json', json.dumps(portable, indent=2, ensure_ascii=False) + '\n')
         _write(z, base + 'mcp.json', json.dumps(mcp_portable, indent=2) + '\n')
         _write(z, base + '.codex-plugin/plugin.json', json.dumps(legacy, indent=2, ensure_ascii=False) + '\n')
-        _write(z, base + '.mcp.json', json.dumps({'mcpServers': {'noema-academy': {'type': 'streamable-http', 'url': mcp_url}}}, indent=2) + '\n')
+        _write(z, base + '.mcp.json', json.dumps({'mcpServers': {'noema-academy': {'type': 'streamable-http', 'url': codex_mcp_url}}}, indent=2) + '\n')
         _write(z, '.agents/plugins/marketplace.json', json.dumps(market, indent=2) + '\n')
         _write(z, 'README.md', readme('Unzip into your repository (or your home folder: then the marketplace is ~/.agents/plugins/marketplace.json '
                                       'and the plugin ~/.codex/plugins/noema-academy), restart Codex, and enable it in `.codex/config.toml`:\n\n'
                                       '```toml\n[plugins."noema-academy@noema-academy-local"]\nenabled = true\n```\n\n'
-                                      'Without plugins: `codex mcp add noema-academy --url ' + mcp_url + '` and copy skills/* into ~/.codex/skills/.'))
+                                      'Without plugins: `codex mcp add noema-academy --url ' + codex_mcp_url + '` and copy skills/* into ~/.codex/skills/.'))
         for name, files in skills.items():
             for rel, data in files: _write(z, f'{base}skills/{name}/{rel}', data)
     os.replace(codex + '.tmp', codex)
