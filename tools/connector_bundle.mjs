@@ -15,7 +15,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const ENTRY = 'src/composition/connector.ts';
 /** The paths the function answers on (the MCP endpoint and the OAuth protected-resource metadata, src/connector/router.ts):
     a literal `export const config` at the end of the bundle, where Netlify reads it statically. */
-export const NETLIFY_CONFIG = 'export const config = { path: ["/mcp", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"] };';
+export const NETLIFY_CONFIG = 'export const config = { path: ["/mcp", "/mcp/compact", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource/mcp/compact"] };';
 
 function plugin(root, data) {
   return {

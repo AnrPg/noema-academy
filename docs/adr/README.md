@@ -111,3 +111,4 @@ One file per decision, numbered in order; a number is never reused. A decision t
 | [105](105-wallets-revocation-and-public-check.md) | Wallet offers over OID4VCI, revocation with a Bitstring Status List, and the public check page | accepted |
 | [106](106-quality-assurance-exports.md) | Quality-assurance packs of a programme: templates as plugins, reproducible exports | accepted |
 | [107](107-start-teaching-self-serve-practice.md) | "Start teaching": a learner opens their own tutoring practice from the app | accepted |
+| [108](108-compact-connector-endpoint-for-codex.md) | A compact connector endpoint for clients that cap tool definitions (OpenAI Codex) | accepted |

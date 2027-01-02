@@ -1,9 +1,11 @@
 /* The MCP router: Streamable HTTP, stateless, JSON responses (POST /mcp), the OAuth protected-resource metadata the
-   clients discover the sign-in from, and JSON-RPC dispatch to the tools and prompts. */
+   clients discover the sign-in from, and JSON-RPC dispatch to the tools and prompts. POST /mcp/compact is the same server
+   with the compact tool list (listing.ts) for clients that cap the size of tool definitions (OpenAI Codex). */
 import { trimSlash, type ConnectorEnv } from './env.ts';
 import { PROMPTS } from './prompts.ts';
 import { INSTRUCTIONS, PROTOCOLS, SERVER_INFO } from './protocol.ts';
 import { currentUser, Supabase, SupabaseError, type AuthUser } from './services/supabase.ts';
+import { listed } from './listing.ts';
 import { fail, type Args, type Tool, type ToolContext, type ToolResult } from './tool.ts';
 import { message, rec } from './util.ts';
 import { checkArgs } from './validate.ts';
@@ -30,8 +32,8 @@ type RpcReply = { jsonrpc: '2.0'; id: string | number | null; result?: unknown; 
 
 export interface Router {
   handler(req: Request): Promise<Response>;
-  /** One JSON-RPC message for a signed-in user (tests call it directly). */
-  dispatch(m: unknown, ctx: () => ToolContext): Promise<RpcReply | null>;
+  /** One JSON-RPC message for a signed-in user (tests call it directly); compact: as /mcp/compact answers it. */
+  dispatch(m: unknown, ctx: () => ToolContext, compact?: boolean): Promise<RpcReply | null>;
 }
 
 /** how the scope question of a corpus starts (features/corpus/domain/corpus.ts scopeQuestion) */
@@ -43,6 +45,17 @@ export async function callTool(tool: Tool, args: unknown, ctx: ToolContext): Pro
   // a refusal of the arguments gets the tool's after too: its description no longer says what to do next
   if (!c.ok) return withAfter(tool, fail(`Invalid arguments for ${tool.definition.name}:\n- ${c.problems.join('\n- ')}`), rec(args));
   return withAfter(tool, await tool.handler(c.value, ctx), c.value);
+}
+
+/** the path of the compact endpoint (listing.ts) */
+export const COMPACT_PATH = '/mcp/compact';
+
+/** an answer of the compact endpoint: the tool's text that its compact definition left out, as a content item of its own
+ *  after the answer (a JSON answer stays parseable; the scope question of a corpus stays the only answer) */
+export function withMore(more: string, r: ToolResult): ToolResult {
+  const first = r.content[0];
+  if (!more || (first?.type === 'text' && first.text.startsWith(SCOPE_MARK))) return r;
+  return { ...r, content: [...r.content, { type: 'text', text: 'About this tool: ' + more }] };
 }
 
 /** a tool's answer with its "after" sentences (what to do with it), moved out of the description every turn carries */
@@ -58,21 +71,25 @@ export function withAfter(tool: Tool, r: ToolResult, args: Args = {}): ToolResul
 
 export function createRouter(env: ConnectorEnv, tools: readonly Tool[], context: (token: string, user: AuthUser) => ToolContext): Router {
   const site = trimSlash(env.config.siteUrl);
-  const MCP_URL = site + '/mcp',
-    PRM_URL = site + '/.well-known/oauth-protected-resource/mcp';
-  const PRM = {
-    resource: MCP_URL,
+  // the protected-resource metadata of an endpoint (/mcp or /mcp/compact): the same sign-in, its own resource
+  const prm = (path: string) => ({
+    resource: site + path,
     authorization_servers: [trimSlash(env.config.supabaseUrl) + '/auth/v1'],
     bearer_methods_supported: ['header'],
     scopes_supported: ['openid', 'email', 'profile'],
     resource_name: 'noema-academy',
     resource_documentation: env.config.siteUrl,
-  };
-  const challenge = { 'www-authenticate': `Bearer resource_metadata="${PRM_URL}"` };
+  });
+  const challenge = (path: string) => ({
+    'www-authenticate': `Bearer resource_metadata="${site}/.well-known/oauth-protected-resource${path}"`,
+  });
   const definitions = tools.map(t => t.definition);
+  const compactList = tools.map(listed);
+  const compactDefinitions = compactList.map(l => l.definition);
+  const moreOf = new Map(compactList.map(l => [l.definition.name, l.more]));
   const byName = new Map(tools.map(t => [t.definition.name, t]));
 
-  async function dispatch(raw: unknown, ctx: () => ToolContext): Promise<RpcReply | null> {
+  async function dispatch(raw: unknown, ctx: () => ToolContext, compact = false): Promise<RpcReply | null> {
     const m = asMessage(raw);
     if (!m || m.jsonrpc !== '2.0' || typeof m.method !== 'string')
       return { jsonrpc: '2.0', id: m?.id ?? null, error: { code: -32600, message: 'Invalid request' } };
@@ -97,11 +114,12 @@ export function createRouter(env: ConnectorEnv, tools: readonly Tool[], context:
         case 'ping':
           return ok({});
         case 'tools/list':
-          return ok({ tools: definitions });
+          return ok({ tools: compact ? compactDefinitions : definitions });
         case 'tools/call': {
           const t = byName.get(String(m.params?.name));
           if (!t) return { jsonrpc: '2.0', id, error: { code: -32602, message: 'Unknown tool: ' + String(m.params?.name) } };
-          return ok(await callTool(t, m.params?.arguments, ctx()));
+          const r = await callTool(t, m.params?.arguments, ctx());
+          return ok(compact ? withMore(moreOf.get(t.definition.name) ?? '', r) : r);
         }
         case 'resources/list':
           return ok({ resources: [] });
@@ -127,7 +145,10 @@ export function createRouter(env: ConnectorEnv, tools: readonly Tool[], context:
   async function handler(req: Request): Promise<Response> {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (url.pathname.startsWith('/.well-known/oauth-protected-resource')) return J(PRM);
+    const path = url.pathname.replace(/\/+$/, '');
+    const compact = path.endsWith(COMPACT_PATH);
+    const endpoint = compact ? COMPACT_PATH : '/mcp';
+    if (path.startsWith('/.well-known/oauth-protected-resource')) return J(prm(endpoint));
     if (req.method === 'GET' || req.method === 'DELETE')
       return new Response('noema-academy MCP endpoint: POST JSON-RPC (Streamable HTTP).', {
         status: 405,
@@ -136,7 +157,11 @@ export function createRouter(env: ConnectorEnv, tools: readonly Tool[], context:
     if (req.method !== 'POST') return new Response(null, { status: 405, headers: CORS });
     const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
     const unauth = (): Response =>
-      J({ jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Sign in to noema-academy: authorization required' } }, 401, challenge);
+      J(
+        { jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Sign in to noema-academy: authorization required' } },
+        401,
+        challenge(endpoint),
+      );
     if (!token) return unauth();
     let user: AuthUser | null;
     try {
@@ -162,7 +187,7 @@ export function createRouter(env: ConnectorEnv, tools: readonly Tool[], context:
     const signed = user;
     let made: ToolContext | null = null;
     const ctx = (): ToolContext => (made ??= context(token, signed));
-    const out = (await Promise.all(batch.map(m => dispatch(m, ctx)))).filter((x): x is RpcReply => x !== null);
+    const out = (await Promise.all(batch.map(m => dispatch(m, ctx, compact)))).filter((x): x is RpcReply => x !== null);
     if (!out.length) return new Response(null, { status: 202, headers: CORS });
     return J(Array.isArray(msg) ? out : out[0]);
   }

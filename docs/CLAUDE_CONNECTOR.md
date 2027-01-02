@@ -285,6 +285,13 @@ network policy must allow these hosts — allow them up front, or every download
 The connector reaches only these two (plus the image hosts `noema_image_search` names). Pictures from the web (`noema_image_fetch`)
 go through `/api/img`, so the sandbox needs no other host for them.
 
+### The compact endpoint (OpenAI Codex)
+OpenAI Codex hides a plugin's MCP tools once their definitions pass 64,000 bytes for all plugins together (8,000 per tool), and the
+full tool list is about 80,000 bytes. `/mcp/compact` serves the same connector with a compact list (about 31,000 bytes,
+`src/connector/listing.ts`): each description cut to its opening sentences, long argument descriptions left out of the list. The
+rest of each tool's text comes back word for word with every answer of that tool ("About this tool: …"). The Codex plugin of
+`tools/plugins.py` connects there; Claude uses `/mcp`. ADR 108.
+
 ### Long sessions: reconnects and slow calls
 * **A reconnect** (the connector's tools disappear mid-task, then come back): nothing is lost. Load the tools again (in Claude
   Code: ToolSearch `noema`) and repeat the last call — every writing tool is a saga (above) or a compare-and-swap, so a call that
